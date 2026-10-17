@@ -1,0 +1,489 @@
+{
+  "schema_version": 1,
+  "engine_version": "0.1.0",
+  "valid": true,
+  "complete": true,
+  "http_tls_verified": false,
+  "evidence": {
+    "url": "http://self-signed.badssl.com",
+    "final_url": "https://self-signed.badssl.com/",
+    "status_code": 200,
+    "headers": [
+      [
+        "server",
+        "nginx/1.10.3 (Ubuntu)"
+      ],
+      [
+        "date",
+        "Sat, 17 Oct 2026 11:25:14 GMT"
+      ],
+      [
+        "content-type",
+        "text/html"
+      ],
+      [
+        "last-modified",
+        "Tue, 13 Oct 2026 21:00:30 GMT"
+      ],
+      [
+        "transfer-encoding",
+        "chunked"
+      ],
+      [
+        "connection",
+        "keep-alive"
+      ],
+      [
+        "etag",
+        "W/\"6ace9bee-1f6\""
+      ],
+      [
+        "cache-control",
+        "no-store"
+      ],
+      [
+        "content-encoding",
+        "gzip"
+      ]
+    ],
+    "redirect_chain": [
+      "http://self-signed.badssl.com",
+      "https://self-signed.badssl.com/"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "url": "http://self-signed.badssl.com",
+        "status_code": 301,
+        "verified": true,
+        "error": null
+      },
+      {
+        "method": "GET",
+        "url": "https://self-signed.badssl.com/",
+        "status_code": null,
+        "verified": true,
+        "error": "ConnectError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1081)"
+      },
+      {
+        "method": "GET",
+        "url": "https://self-signed.badssl.com/",
+        "status_code": 200,
+        "verified": false,
+        "error": null
+      },
+      {
+        "method": "TLS",
+        "url": "tls://self-signed.badssl.com:443",
+        "status_code": null,
+        "verified": true,
+        "error": "SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1081)"
+      },
+      {
+        "method": "TLS",
+        "url": "tls://self-signed.badssl.com:443",
+        "status_code": null,
+        "verified": false,
+        "error": null
+      },
+      {
+        "method": "DNS",
+        "url": "dns:self-signed.badssl.com?type=A",
+        "status_code": null,
+        "verified": true,
+        "error": null
+      },
+      {
+        "method": "DNS",
+        "url": "dns:self-signed.badssl.com?type=AAAA",
+        "status_code": null,
+        "verified": true,
+        "error": null
+      },
+      {
+        "method": "DNS",
+        "url": "dns:self-signed.badssl.com?type=MX",
+        "status_code": null,
+        "verified": true,
+        "error": null
+      },
+      {
+        "method": "DNS",
+        "url": "dns:self-signed.badssl.com?type=TXT",
+        "status_code": null,
+        "verified": true,
+        "error": null
+      },
+      {
+        "method": "DNS",
+        "url": "dns:_dmarc.self-signed.badssl.com?type=TXT",
+        "status_code": null,
+        "verified": true,
+        "error": null
+      },
+      {
+        "method": "DNS",
+        "url": "dns:_dmarc.badssl.com?type=TXT",
+        "status_code": null,
+        "verified": true,
+        "error": null
+      },
+      {
+        "method": "DNS",
+        "url": "dns:self-signed.badssl.com?type=CAA",
+        "status_code": null,
+        "verified": true,
+        "error": null
+      },
+      {
+        "method": "DNS",
+        "url": "dns:badssl.com?type=CAA",
+        "status_code": null,
+        "verified": true,
+        "error": null
+      }
+    ],
+    "vantage": "",
+    "collected_at": "2026-10-17T11:25:14+00:00",
+    "http_tls_verified": false,
+    "tls_errors": [
+      {
+        "url": "https://self-signed.badssl.com/",
+        "code": 18,
+        "error": "self-signed certificate"
+      }
+    ],
+    "tls": {
+      "host": "self-signed.badssl.com",
+      "port": 443,
+      "verified": false,
+      "verify_error": "self-signed certificate",
+      "verify_code": 18,
+      "protocol": "TLSv1.2",
+      "cipher": "ECDHE-RSA-AES128-GCM-SHA256",
+      "cipher_bits": 128,
+      "chain_len": 1,
+      "issuer": "CN=*.badssl.com,O=BadSSL,L=San Francisco,ST=California,C=US",
+      "subject": "CN=*.badssl.com,O=BadSSL,L=San Francisco,ST=California,C=US",
+      "san": [
+        "*.badssl.com",
+        "badssl.com"
+      ],
+      "not_before": "2026-10-13T21:00:17+00:00",
+      "not_after": "2028-10-12T21:00:17+00:00",
+      "self_signed": true,
+      "interception_suspected": false
+    },
+    "dns": {
+      "host": "self-signed.badssl.com",
+      "domain": "self-signed.badssl.com",
+      "reliable": true,
+      "address": {
+        "A": {
+          "status": "ok",
+          "records": [
+            "104.154.89.105"
+          ]
+        },
+        "AAAA": {
+          "status": "none",
+          "records": []
+        }
+      },
+      "mx": {
+        "status": "none",
+        "records": []
+      },
+      "spf": {
+        "status": "none",
+        "records": [],
+        "domain": "self-signed.badssl.com"
+      },
+      "dmarc": {
+        "status": "none",
+        "records": [],
+        "domain": "self-signed.badssl.com",
+        "inherited": false,
+        "inherited_from": null
+      },
+      "caa": {
+        "status": "none",
+        "records": [],
+        "domain": null,
+        "inherited_from": null
+      }
+    },
+    "toolchain": {
+      "sergak": "0.1.0",
+      "publicsuffixlist": "1.1.0.20261017",
+      "certifi": "2026.7.22",
+      "dnspython": "2.9.0",
+      "cryptography": "50.0.2"
+    }
+  },
+  "findings": [
+    {
+      "check_id": "csp",
+      "name": "Content-Security-Policy",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "default-src 'self'; script-src 'self' 'nonce-<tasodifiy>'; object-src 'none'",
+      "cwe": "CWE-79",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "hsts",
+      "name": "Strict-Transport-Security",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "max-age=31536000; includeSubDomains",
+      "cwe": "CWE-319",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xfo",
+      "name": "X-Frame-Options",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "DENY yoki SAMEORIGIN",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "clickjacking",
+      "name": "Clickjacking himoyasi",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "CSP: frame-ancestors 'self' (yoki X-Frame-Options: DENY)",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xcto",
+      "name": "X-Content-Type-Options",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "nosniff",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xxp",
+      "name": "X-XSS-Protection",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "0",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "referrer",
+      "name": "Referrer-Policy",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "strict-origin-when-cross-origin",
+      "cwe": "CWE-200",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "permissions",
+      "name": "Permissions-Policy",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "camera=(), microphone=(), geolocation=()",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "coop",
+      "name": "Cross-Origin-Opener-Policy",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "same-origin",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "cookies",
+      "name": "Cookie bayroqlari",
+      "status": "not_applicable",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "Secure; HttpOnly (sessiya cookie'lari uchun); SameSite=Lax",
+      "cwe": "CWE-614",
+      "owasp": "ASVS 4.0 V3.4"
+    },
+    {
+      "check_id": "disclosure",
+      "name": "Texnologiya oshkor qilinishi",
+      "status": "misconfigured",
+      "quality": 0.0,
+      "observed": [
+        "Server: nginx/1.10.3 (Ubuntu)"
+      ],
+      "issues": [
+        "dasturiy ta'minot yoki uning versiyasi oshkor qilingan"
+      ],
+      "recommendation": "Server header'idan versiyani olib tashlang, X-Powered-By ni o'chiring",
+      "cwe": "CWE-200",
+      "owasp": "ASVS 4.0 V14.3"
+    },
+    {
+      "check_id": "https_redirect",
+      "name": "HTTPS'ga yo'naltirish",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "http://self-signed.badssl.com -> https://self-signed.badssl.com/"
+      ],
+      "issues": [],
+      "recommendation": "Barcha HTTP so'rovlarini 301 bilan HTTPS'ga yo'naltiring",
+      "cwe": "CWE-319",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "tls_cert",
+      "name": "TLS sertifikati",
+      "status": "misconfigured",
+      "quality": 0.0,
+      "observed": [
+        "issuer: CN=*.badssl.com,O=BadSSL,L=San Francisco,ST=California,C=US",
+        "subject: CN=*.badssl.com,O=BadSSL,L=San Francisco,ST=California,C=US",
+        "amal qiladi: 2026-10-13T21:00:17+00:00 — 2028-10-12T21:00:17+00:00"
+      ],
+      "issues": [
+        "sertifikat o'zi imzolagan (self-signed) sertifikat: brauzer ogohlantirish beradi (self-signed certificate)"
+      ],
+      "recommendation": "Ishonchli CA sertifikati, to'liq zanjir, domen nomi mos, muddati amalda",
+      "cwe": "CWE-295",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "tls_protocol",
+      "name": "TLS protokoli va shifr",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "TLSv1.2 ECDHE-RSA-AES128-GCM-SHA256"
+      ],
+      "issues": [],
+      "recommendation": "TLS 1.3 (yoki TLS 1.2 + ECDHE va AEAD shifr: AES-GCM, ChaCha20)",
+      "cwe": "CWE-327",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "caa",
+      "name": "CAA yozuvi",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [
+        "CAA yo'q: istalgan CA domen uchun sertifikat berishi mumkin"
+      ],
+      "recommendation": "example.uz. CAA 0 issue \"letsencrypt.org\"",
+      "cwe": "CWE-295",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "spf",
+      "name": "SPF",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [
+        "SPF yo'q: istalgan server domen nomidan xat yubora oladi"
+      ],
+      "recommendation": "v=spf1 <ruxsat etilgan serverlar> -all (xat yubormasa: v=spf1 -all)",
+      "cwe": "CWE-290",
+      "owasp": "RFC 7208"
+    },
+    {
+      "check_id": "dmarc",
+      "name": "DMARC",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [
+        "DMARC yo'q: soxta From: manzilli xat bo'yicha siyosat yo'q"
+      ],
+      "recommendation": "v=DMARC1; p=reject; rua=mailto:dmarc@example.uz",
+      "cwe": "CWE-290",
+      "owasp": "RFC 7489"
+    }
+  ],
+  "scores": {
+    "sergak-v2": {
+      "profile": "sergak-v2",
+      "P": 28.0,
+      "E": 16.0,
+      "T": 0.43,
+      "is_theater": false,
+      "layers": {
+        "browser": {
+          "P": 0.0,
+          "E": 0.0,
+          "T": null,
+          "breakdown": {}
+        },
+        "transport": {
+          "P": 70.0,
+          "E": 40.0,
+          "T": 0.43,
+          "breakdown": {
+            "tls_cert": 30.0
+          }
+        },
+        "email": {
+          "P": 0.0,
+          "E": 0.0,
+          "T": null,
+          "breakdown": {}
+        }
+      },
+      "breakdown": {
+        "tls_cert": 12.0
+      },
+      "not_applicable": [
+        "cookies"
+      ],
+      "not_measured": [],
+      "hygiene_issues": [
+        "Texnologiya oshkor qilinishi — Server: nginx/1.10.3 (Ubuntu)"
+      ]
+    },
+    "sergak-v1": {
+      "profile": "sergak-v1",
+      "sn": 0,
+      "present_points": 0,
+      "n": 0,
+      "missing": [
+        "csp",
+        "hsts",
+        "xfo",
+        "xcto",
+        "xxp"
+      ],
+      "misconfigured": [],
+      "not_measured": []
+    }
+  }
+}

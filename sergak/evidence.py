@@ -1,0 +1,87 @@
+"""Dalil (evidence) — kollektorlar yig'gan xom ma'lumot.
+
+Check'lar tarmoqqa chiqmaydi, faqat shu obyekt ustida ishlaydi. Dalil JSON
+ko'rinishida saqlanadi, shuning uchun formula o'zgarsa, saytni qayta skan
+qilmasdan eski dalilni qayta baholash mumkin.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field, fields
+
+
+class SchemaError(ValueError):
+    """Saqlangan JSON joriy sxemaga mos emas (noma'lum kalit va h.k.)."""
+
+
+def check_keys(d: dict, allowed, where: str) -> None:
+    """Noma'lum kalitlarda qat'iy: jim tashlab yuborilmaydi."""
+    unknown = sorted(set(d) - set(allowed))
+    if unknown:
+        raise SchemaError(f"{where}: noma'lum kalitlar {unknown}")
+
+
+def field_names(cls) -> set[str]:
+    return {f.name for f in fields(cls)}
+
+
+@dataclass
+class RequestLog:
+    """Yuborilgan har bir so'rov. Passivlikni isbotlash uchun saqlanadi."""
+    method: str
+    url: str
+    status_code: int | None
+    # False: sertifikat tekshiruvisiz yuborilgan (sertifikat xatosidan keyin).
+    verified: bool = True
+    # Urinish muvaffaqiyatsiz bo'lsa — xato turi (qayta urinishlar ham yoziladi).
+    error: str | None = None
+
+
+@dataclass
+class Evidence:
+    url: str
+    final_url: str
+    status_code: int
+    # Header'lar ro'yxat ko'rinishida: bir header bir necha marta kelishi
+    # mumkin, va bu o'zi noto'g'ri konfiguratsiya belgisi bo'lishi mumkin.
+    headers: list[tuple[str, str]]
+    redirect_chain: list[str] = field(default_factory=list)
+    requests: list[RequestLog] = field(default_factory=list)
+    vantage: str = ""          # skan qayerdan bajarilgani (IP yoki joy nomi)
+    collected_at: str = ""     # ISO 8601
+    # HTTP kollektorining sertifikat tekshiruvi. False: baholanayotgan
+    # yakuniy javob sertifikat tekshiruvisiz olingan (tekshiruvli urinish
+    # sertifikat xatosi bilan tugagan). Bunday skan yaroqli, lekin tahlilda
+    # alohida guruh. TLS kollektorining natijasi esa tls["verified"] da.
+    # Eski JSON'dagi "tls_verified" kaliti yuklashda shu maydonga o'tadi.
+    http_tls_verified: bool = True
+    # Redirect zanjiridagi har bir sertifikat xatosi: {"url", "code", "error"}.
+    tls_errors: list[dict] = field(default_factory=list)
+    # Qo'shimcha kollektorlar natijasi (JSON bilan mos dict). None — kollektor
+    # ishga tushirilmagan (masalan, eski dalil): tegishli check'lar o'lchanmaydi.
+    tls: dict | None = None
+    dns: dict | None = None
+    # Skan bajarilgan dasturiy ta'minot versiyalari (takrorlanuvchanlik uchun):
+    # sergak, publicsuffixlist (PSL nusxasi), certifi (ishonch ombori),
+    # dnspython, cryptography. None — eski dalil.
+    toolchain: dict | None = None
+
+    def header_values(self, name: str) -> list[str]:
+        """Berilgan header'ning barcha qiymatlari (registrga sezgir emas)."""
+        n = name.lower()
+        return [v for k, v in self.headers if k.lower() == n]
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "Evidence":
+        d = dict(d)
+        if "tls_verified" in d:                     # eski nom (v0.1, rename'dan oldin)
+            d.setdefault("http_tls_verified", d["tls_verified"])
+            del d["tls_verified"]
+        check_keys(d, field_names(cls), "evidence")
+        for i, r in enumerate(d.get("requests", [])):
+            check_keys(r, field_names(RequestLog), f"evidence.requests[{i}]")
+        d["headers"] = [tuple(h) for h in d.get("headers", [])]
+        d["requests"] = [RequestLog(**r) for r in d.get("requests", [])]
+        return cls(**d)

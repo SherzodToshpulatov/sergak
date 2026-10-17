@@ -1,0 +1,227 @@
+"""`sergak` buyrug'i. Faqat argumentlarni o'qiydi va natijani chiqaradi;
+biznes mantiq yadroda.
+
+    sergak passive https://example.uz
+    sergak passive https://example.uz --json
+    sergak passive http://localhost:8080 --allow-private   # lokal sinov stendi
+    sergak passive https://example.uz --research --vantage Toshkent   # research hovuziga
+                                    # (skan to'liq bo'lmasa yozilmaydi, chiqish kodi 4;
+                                    #  canary tekshiruvi o'tmasa skan boshlanmaydi, kod 5)
+    sergak active https://example.uz --scope example.uz    # sergak-active kerak
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from sergak.checks.base import Phase, Status, tls_chain_completed
+from sergak import config, research
+from sergak.engine import Engine
+
+def _mark(f) -> str:
+    if f.status == Status.MISSING:
+        return "[ YO'Q ]"
+    if f.status == Status.NOT_APPLICABLE:
+        return "[  --  ]"
+    if f.status == Status.NOT_MEASURED:
+        return "[  ??  ]"
+    if f.quality >= 1:
+        return "[  OK  ]"
+    return "[ ZAIF ]" if f.quality > 0 else "[ XATO ]"
+
+
+def _short(text: str, limit: int = 58) -> str:
+    return text if len(text) <= limit else text[:limit - 3] + "..."
+
+
+def _print_report(rep) -> None:
+    ev = rep.evidence
+    v2, v1 = rep.scores["sergak-v2"], rep.scores["sergak-v1"]
+    print(f"\nSkan: {ev.final_url}  (HTTP {ev.status_code})")
+    if len(ev.redirect_chain) > 1:
+        print("Redirect: " + " -> ".join(ev.redirect_chain))
+    tls, dns = ev.tls or {}, ev.dns or {}
+    if tls.get("issuer"):
+        print(f"TLS: {tls.get('protocol')} {tls.get('cipher')}; sertifikat beruvchi: {tls['issuer']}")
+    if not rep.http_tls_verified:
+        reason = "; ".join(e.get("error", "") for e in ev.tls_errors[-1:])
+        if tls_chain_completed(ev):
+            print(f"DIQQAT: sertifikat tekshiruvdan o'tmadi ({reason}): server oraliq "
+                  "sertifikatni yubormaydi. Zanjir AIA orqali ishonchli ildizgacha "
+                  "quriladi — Chrome/Firefox sahifani ochadi, boshqa mijozlar ulanmaydi.")
+        else:
+            print(f"DIQQAT: sertifikat tekshiruvdan o'tmadi ({reason}). Header'lar "
+                  "tekshiruvsiz ulanish orqali yig'ildi — brauzer foydalanuvchiga "
+                  "xavfsizlik ogohlantirishi ko'rsatadi.")
+    elif ev.tls_errors:
+        print("DIQQAT: redirect zanjirida sertifikat xatosi: "
+              + "; ".join(f"{e.get('url')}: {e.get('error')}" for e in ev.tls_errors))
+    if tls.get("interception_suspected"):
+        print("DIQQAT: sertifikat oraliq proksi (TLS inspeksiya) tomonidan berilgan bo'lishi "
+              "mumkin — TLS natijalari saytni emas, proksini ifodalaydi va baholanmadi.")
+    if dns and dns.get("reliable") is False:
+        print(f"DIQQAT: DNS resolver ishonchsiz — {dns.get('unreliable_reason')}; "
+              "DNS check'lari baholanmadi.")
+    if not rep.complete:
+        print("DIQQAT: skan to'liq emas — ayrim nazoratlarni o'lchab bo'lmadi ([  ??  ]). "
+              "Ular ballga kirmaydi; natija research hovuziga yozilmaydi:")
+        for f in rep.not_measured:
+            print(f"    {f.check_id}: {_short(f.issues[0] if f.issues else '', 66)}")
+    if not rep.valid:
+        print(f"DIQQAT: HTTP {ev.status_code} — xato sahifasi baholandi, natija "
+              "saytni ifodalamasligi mumkin va statistikaga kiritilmaydi.")
+    print("-" * 78)
+    for f in rep.findings:
+        q = f"q={f.quality:.2f}" if f.present else "      "
+        detail = "; ".join(f.issues) if f.issues else (f.observed[0] if f.observed else "")
+        print(f"{_mark(f)} {f.name:<28} {q}  {_short(detail)}")
+    print("-" * 78)
+
+    def fmt_t(t):
+        return "aniqlanmagan" if t is None else f"{t:.2f}"
+
+    verdict = "  -> SOXTA XAVFSIZLIK" if v2.is_theater else ""
+    print(f"sergak-v2   P = {v2.P:5.1f}   E = {v2.E:5.1f}   T = {fmt_t(v2.T)}{verdict}")
+    for name, layer in v2.layers.items():
+        print(f"  {name:<9} P = {layer.P:5.1f}   E = {layer.E:5.1f}   T = {fmt_t(layer.T)}")
+    if v2.breakdown:
+        parts = ", ".join(f"{k} {v}" for k, v in v2.breakdown.items())
+        print(f"            P−E ga hissa: {parts}")
+    if v2.not_applicable:
+        print(f"            taalluqli emas: {', '.join(v2.not_applicable)}")
+    if v2.not_measured:
+        print(f"            o'lchanmadi: {', '.join(v2.not_measured)}")
+    for h in v2.hygiene_issues:
+        print(f"            gigiyena: {_short(h, 64)}")
+    nm = f"  (o'lchanmadi: {', '.join(v1.not_measured)})" if v1.not_measured else ""
+    print(f"sergak-v1   Sₙ = {v1.present_points} − 5×{v1.n} = {v1.sn}{nm}")
+    methods = {r.method for r in ev.requests}
+    unverified = sum(1 for r in ev.requests if not r.verified)
+    extra = f", tekshiruvsiz: {unverified} ta" if unverified else ""
+    print(f"So'rovlar: {len(ev.requests)} ta, usullar: {', '.join(sorted(methods))}{extra}\n")
+
+
+def _run_canaries(args) -> tuple[list[dict], list[dict]]:
+    """Research rejimi: canary tekshiruvi. (hammasi, yiqilganlar)."""
+    hosts = config.load(args.config)["research"]["canaries"]
+    results = research.check_canaries(hosts)
+    failed = [r for r in results if not r["ok"]]
+    if failed:
+        print("DIQQAT: canary tekshiruvi muvaffaqiyatsiz — research skani boshlanmadi. "
+              "Skan joyidagi tarmoq TLS ulanishlarini o'zgartirayotgan bo'lishi mumkin "
+              "(proksi, antivirus, filtr):", file=sys.stderr)
+        for r in failed:
+            print(f"    {r['host']}: {r['reason']}; issuer: {r['issuer'] or 'noma`lum'}",
+                  file=sys.stderr)
+    return results, failed
+
+
+def _print_or_json(args, rep) -> None:
+    if args.json:
+        print(json.dumps(rep.to_dict(), ensure_ascii=False, indent=2, default=str))
+    else:
+        _print_report(rep)
+
+
+def _scan(args):
+    return Engine().scan(args.url, block_private=not args.allow_private, vantage=args.vantage)
+
+
+def _cmd_research(args) -> int:
+    """Research rejimi: har bir urinish (natijasidan qat'i nazar) jurnalga yoziladi."""
+    def attempt(result, **kw):
+        research.record_attempt(args.attempts, url=args.url, vantage=args.vantage,
+                                result=result, **kw)
+
+    canaries = None
+    try:
+        canaries, failed = _run_canaries(args)
+        if failed:
+            err = research.CanaryFailed("; ".join(
+                f"{r['host']}: {r['reason']} (issuer: {r['issuer'] or 'noma`lum'})"
+                for r in failed))
+            attempt(research.FAILED, stage="canary", error=err, canaries=canaries)
+            return 5
+        rep = _scan(args)
+    except Exception as e:
+        attempt(research.FAILED, stage="canary" if canaries is None else "scan",
+                error=e, canaries=canaries)
+        raise
+    _print_or_json(args, rep)
+    if not rep.complete:
+        attempt(research.INCOMPLETE, report=rep, canaries=canaries)
+        ids = ", ".join(f.check_id for f in rep.not_measured)
+        print(f"DIQQAT: skan to'liq emas (o'lchanmadi: {ids}): research hovuziga "
+              "yozilmadi — skanni qayta bajaring", file=sys.stderr)
+        return 4
+    try:
+        research.append(rep, args.pool, canaries=canaries)
+    except Exception as e:
+        attempt(research.FAILED, stage="pool", report=rep, error=e, canaries=canaries)
+        raise
+    attempt(research.COMPLETE, report=rep, canaries=canaries)
+    print(f"Research hovuziga yozildi: {args.pool} (vantage: {rep.evidence.vantage})",
+          file=sys.stderr)
+    return 0
+
+
+def _cmd_passive(args) -> int:
+    if args.research:
+        return _cmd_research(args)
+    _print_or_json(args, _scan(args))
+    return 0
+
+
+def _cmd_active(args) -> int:
+    engine = Engine(allowed_phases={Phase.PASSIVE, Phase.ACTIVE})
+    if not any(c.phase == Phase.ACTIVE for c in engine.checks()):
+        print("Aktiv skan uchun plagin o'rnatilmagan: pip install sergak-active",
+              file=sys.stderr)
+        return 3
+    print("Aktiv skan hali tatbiq etilmagan (2-bosqich).", file=sys.stderr)
+    return 3
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="sergak", description="Veb xavfsizlik auditi")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    pp = sub.add_parser("passive", help="passiv skan (faqat GET)")
+    pp.add_argument("url")
+    pp.add_argument("--json", action="store_true")
+    pp.add_argument("--allow-private", action="store_true",
+                    help="ichki manzillarga ruxsat (lokal sinov stendi uchun)")
+    pp.add_argument("--vantage", default="", help="skan joyi, masalan 'Toshkent'")
+    pp.add_argument("--research", action="store_true",
+                    help="natijani research hovuziga yozish (--vantage majburiy)")
+    pp.add_argument("--attempts", default=str(research.DEFAULT_ATTEMPTS),
+                    help=f"research urinishlari jurnali (standart: {research.DEFAULT_ATTEMPTS})")
+    pp.add_argument("--config", default=None,
+                    help=f"konfiguratsiya fayli (standart: ./{config.DEFAULT_PATH}, bo'lsa)")
+    pp.add_argument("--pool", default=str(research.DEFAULT_POOL),
+                    help=f"research hovuzi fayli (standart: {research.DEFAULT_POOL})")
+    pp.set_defaults(func=_cmd_passive)
+
+    pa = sub.add_parser("active", help="aktiv skan (faqat ruxsat etilgan scope)")
+    pa.add_argument("url")
+    pa.add_argument("--scope", required=True, help="ruxsat etilgan domen")
+    pa.set_defaults(func=_cmd_active)
+
+    args = p.parse_args(argv)
+    # Skan boshlanishidan oldin: tarmoqqa chiqib, keyin yozolmay qolmaslik uchun.
+    if getattr(args, "research", False):
+        try:
+            research.require_vantage(args.vantage)
+            config.load(args.config)
+        except (research.ResearchPoolError, config.ConfigError) as e:
+            pp.error(str(e))
+    try:
+        return args.func(args)
+    except Exception as e:  # foydalanuvchiga tushunarli xabar
+        print(f"Xato: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
