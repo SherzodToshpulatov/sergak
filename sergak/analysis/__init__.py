@@ -1,0 +1,1 @@
+"""Saqlangan natijalar tahlili (tarmoqsiz)."""

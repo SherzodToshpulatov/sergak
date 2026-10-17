@@ -66,7 +66,16 @@ Tadqiqot rejimi (natija `research/pool.jsonl` ga yoziladi; skan joyi majburiy,
 skan oldidan TLS ulanishi buzilmaganligi canary saytlar orqali tekshiriladi):
 
 ```sh
-sergak passive https://example.uz --research --vantage Toshkent
+sergak passive https://example.uz --research --vantage Toshkent --sector "ta'lim"
+```
+
+Statistika (tarmoqsiz; faqat `complete` va `valid` natijalar, har bir check uchun
+o'rnatilganlik, samaradorlik va soxta xavfsizlik ulushi, eng ko'p sabablar):
+
+```sh
+sergak stats research/pool.jsonl --by-sector
+sergak stats research/pool.jsonl --format csv -o stats.csv
+sergak stats review/                       # hisobotlar papkasi
 ```
 
 ## Passiv tamoyil

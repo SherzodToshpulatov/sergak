@@ -1,6 +1,6 @@
 # Sergak — qarorlar jurnali (rules-v2.0)
 
-Holat: 2026-10-17. `rules-v2.0` tegida 346 ta test, `main` da 347 ta (tarmoq taqiqi testi qo'shilgan) — hammasi o'tadi (`.venv/bin/pytest`). Asl `tests/test_core.py`
+Holat: 2026-10-17. `rules-v2.0` tegida 346 ta test; joriy ish nusxasida 367 ta — hammasi o'tadi (`.venv/bin/pytest`). Asl `tests/test_core.py`
 (66 ta test) sessiya davomida o'zgartirilmagan.
 
 Hisobot JSON sxemasi: `schema_version = 1`. Ballash profillari: `sergak-v2` (asosiy),
@@ -309,6 +309,27 @@ o'zgartirilgan; ⚠ — hali tasdiqlanmagan.
       (`complete=false` bilan); hammasi xato bilan tugasa — eski fayl o'zgarmaydi.
       Bunday holda skript 1 kodi bilan tugaydi.
     - `summary.md` da "Muvaffaqiyatsiz urinishlar" bo'limi.
+42. **Statistika (`sergak stats`, `sergak/analysis/stats.py`) tafsilotlari.** ⚠
+    - Kirish: `pool.jsonl`, hisobotlar papkasi (`review/`) yoki bitta `.json`. Tarmoqqa
+      chiqmaydi, og'irlik ishlatmaydi (check'lar faqat chiqish tartibi uchun profil
+      ro'yxati bo'yicha saralanadi).
+    - **Bir URL bir necha marta bo'lsa — eng oxirgi (`collected_at`) yaroqli yozuv
+      olinadi**, takrorlar "tashlab yuborildi"da sanaladi: n — saytlar soni, skanlar
+      soni emas. Turli vantage'lardagi skanlar ham shu qoidaga bo'ysunadi (vantage
+      bo'yicha taqqoslash — alohida tahlil).
+    - Tashlab yuborish sabablari alohida: `valid=False`, `complete=False`, takroriy URL,
+      o'qib bo'lmadi (buzilgan JSON, sxema xatosi — manba qatori bilan ko'rsatiladi).
+    - Sabablar (top 5) faqat `present` va `q < 1` topilmalardan; matndagi raqamlar `N`
+      ga, URL'lar `<url>` ga almashtirib guruhlanadi (`max-age=3600` va `max-age=7200` —
+      bitta sabab). Host nomlari (masalan, sertifikat xatosidagi) almashtirilmaydi.
+    - Soxta xavfsizlik ulushi qismlari: `q=0.5`, `q=0` va `boshqa` (0<q<1, q≠0.5 —
+      masalan cookie ulushi 1/3).
+    - DMARC/CAA: "hammasi" qatoridan tashqari "o'z yozuvi" va "meros" kesimlari;
+      eski dalilda `inherited` (bool) ham hisobga olinadi.
+    - Sektor: research yozuvidagi ixtiyoriy `sector` maydoni (`--sector`, faqat
+      `--research` bilan; bo'sh qiymat — `null`); urinishlar jurnaliga ham yoziladi.
+      Sektorsiz yozuvlar `(sektor yo'q)` guruhida.
+    - Chiqish: `--format table|json|csv`, `--output FILE`.
     - Standart saytlar ro'yxati — faqat ochiq sinov saytlari (badssl.com). Real
       saytlar (`--sites-file review-private/sites.txt --dir review-private`) va ularning
       natijalari repozitoriyga kirmaydi (`review-private/` .gitignore'da). Repozitoriydagi
@@ -378,7 +399,7 @@ kalit — `SchemaError`.
 
 ### Research urinishlar jurnali (`research/attempts.jsonl`, bir qatorda bitta)
 
-`time` (ISO 8601, UTC), `url`, `vantage`, `result` (`complete` / `incomplete` /
+`time` (ISO 8601, UTC), `url`, `vantage`, `sector`, `result` (`complete` / `incomplete` /
 `failed`), `stage` (`failed` uchun: `canary` / `scan` / `pool`; aks holda `null`),
 `not_measured` (check'lar ro'yxati), `not_measured_reasons` (`{check_id: sabab}`),
 `error_type`, `error_message` (`failed` uchun), `engine_version`, `canaries`
@@ -391,8 +412,8 @@ kalit — `SchemaError`.
 
 ### Research hovuzi yozuvi (`research/pool.jsonl`, bir qatorda bitta)
 
-`vantage`, `url`, `collected_at`, `engine_version`, `valid`, `http_tls_verified`,
-`profiles` (`["sergak-v2", "sergak-v1"]`), `primary_profile` (`"sergak-v2"`),
+`vantage`, `sector` (ixtiyoriy, `null`), `url`, `collected_at`, `engine_version`, `valid`,
+`http_tls_verified`, `profiles` (`["sergak-v2", "sergak-v1"]`), `primary_profile` (`"sergak-v2"`),
 `canaries` (`[{host, ok, reason, issuer, verified}]`), `report` (yuqoridagi to'liq
 hisobot, `schema_version` bilan). Faqat `complete=true`, bo'sh bo'lmagan vantage va
 barcha canary'lar o'tganda.

@@ -82,7 +82,14 @@ def require_vantage(vantage: str | None) -> str:
     return v
 
 
-def append(report, pool: str | Path = DEFAULT_POOL, canaries: list[dict] | None = None) -> dict:
+def normalize_sector(sector: str | None) -> str | None:
+    """Sektor nomi (ixtiyoriy): bo'sh bo'lsa None."""
+    s = (sector or "").strip()
+    return s or None
+
+
+def append(report, pool: str | Path = DEFAULT_POOL, canaries: list[dict] | None = None,
+           sector: str | None = None) -> dict:
     """Report'ni hovuzga qo'shadi va yozilgan yozuvni qaytaradi."""
     ev = report.evidence
     require_vantage(ev.vantage)
@@ -92,6 +99,7 @@ def append(report, pool: str | Path = DEFAULT_POOL, canaries: list[dict] | None 
                                "hovuziga yozilmadi — skanni qayta bajaring")
     entry = {
         "vantage": ev.vantage.strip(),
+        "sector": normalize_sector(sector),
         "url": ev.url,
         "collected_at": ev.collected_at,
         "engine_version": report.engine_version,
@@ -115,7 +123,7 @@ def _write_line(path: str | Path, entry: dict) -> None:
 
 def record_attempt(path: str | Path, *, url: str, vantage: str, result: str,
                    stage: str | None = None, report=None, error: BaseException | None = None,
-                   canaries: list[dict] | None = None) -> dict:
+                   canaries: list[dict] | None = None, sector: str | None = None) -> dict:
     """Bitta research urinishini jurnalga yozadi.
 
     result: complete | incomplete | failed. stage — failed bo'lsa qayerda:
@@ -129,6 +137,7 @@ def record_attempt(path: str | Path, *, url: str, vantage: str, result: str,
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "url": url,
         "vantage": (vantage or "").strip(),
+        "sector": normalize_sector(sector),
         "result": result,
         "stage": stage,
         "not_measured": not_measured,

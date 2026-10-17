@@ -7,6 +7,7 @@ biznes mantiq yadroda.
     sergak passive https://example.uz --research --vantage Toshkent   # research hovuziga
                                     # (skan to'liq bo'lmasa yozilmaydi, chiqish kodi 4;
                                     #  canary tekshiruvi o'tmasa skan boshlanmaydi, kod 5)
+    sergak stats research/pool.jsonl --by-sector           # statistika (tarmoqsiz)
     sergak active https://example.uz --scope example.uz    # sergak-active kerak
 """
 from __future__ import annotations
@@ -132,7 +133,7 @@ def _cmd_research(args) -> int:
     """Research rejimi: har bir urinish (natijasidan qat'i nazar) jurnalga yoziladi."""
     def attempt(result, **kw):
         research.record_attempt(args.attempts, url=args.url, vantage=args.vantage,
-                                result=result, **kw)
+                                sector=args.sector, result=result, **kw)
 
     canaries = None
     try:
@@ -156,7 +157,7 @@ def _cmd_research(args) -> int:
               "yozilmadi — skanni qayta bajaring", file=sys.stderr)
         return 4
     try:
-        research.append(rep, args.pool, canaries=canaries)
+        research.append(rep, args.pool, canaries=canaries, sector=args.sector)
     except Exception as e:
         attempt(research.FAILED, stage="pool", report=rep, error=e, canaries=canaries)
         raise
@@ -170,6 +171,22 @@ def _cmd_passive(args) -> int:
     if args.research:
         return _cmd_research(args)
     _print_or_json(args, _scan(args))
+    return 0
+
+
+def _cmd_stats(args) -> int:
+    from sergak.analysis import stats
+    result = stats.compute(stats.load(args.source), by_sector=args.by_sector,
+                           source=str(args.source))
+    render = {"table": stats.render_table, "json": stats.render_json,
+              "csv": stats.render_csv}[args.format]
+    text = render(result)
+    if args.output:
+        with open(args.output, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        print(f"Yozildi: {args.output}", file=sys.stderr)
+    else:
+        sys.stdout.write(text)
     return 0
 
 
@@ -195,6 +212,8 @@ def main(argv: list[str] | None = None) -> int:
     pp.add_argument("--vantage", default="", help="skan joyi, masalan 'Toshkent'")
     pp.add_argument("--research", action="store_true",
                     help="natijani research hovuziga yozish (--vantage majburiy)")
+    pp.add_argument("--sector", default=None,
+                    help="sayt sektori (ixtiyoriy, faqat --research): masalan 'ta'lim', 'bank'")
     pp.add_argument("--attempts", default=str(research.DEFAULT_ATTEMPTS),
                     help=f"research urinishlari jurnali (standart: {research.DEFAULT_ATTEMPTS})")
     pp.add_argument("--config", default=None,
@@ -203,6 +222,14 @@ def main(argv: list[str] | None = None) -> int:
                     help=f"research hovuzi fayli (standart: {research.DEFAULT_POOL})")
     pp.set_defaults(func=_cmd_passive)
 
+    ps = sub.add_parser("stats", help="hovuz yoki review papkasi bo'yicha statistika (tarmoqsiz)")
+    ps.add_argument("source", help="pool.jsonl, hisobotlar papkasi (review/) yoki bitta .json")
+    ps.add_argument("--by-sector", action="store_true",
+                    help="research yozuvidagi sector maydoni bo'yicha guruhlash")
+    ps.add_argument("--format", choices=("table", "json", "csv"), default="table")
+    ps.add_argument("--output", "-o", default=None, help="faylga yozish (standart: stdout)")
+    ps.set_defaults(func=_cmd_stats)
+
     pa = sub.add_parser("active", help="aktiv skan (faqat ruxsat etilgan scope)")
     pa.add_argument("url")
     pa.add_argument("--scope", required=True, help="ruxsat etilgan domen")
@@ -210,6 +237,8 @@ def main(argv: list[str] | None = None) -> int:
 
     args = p.parse_args(argv)
     # Skan boshlanishidan oldin: tarmoqqa chiqib, keyin yozolmay qolmaslik uchun.
+    if getattr(args, "sector", None) is not None and not args.research:
+        pp.error("--sector faqat --research rejimida ishlatiladi (u research yozuviga saqlanadi)")
     if getattr(args, "research", False):
         try:
             research.require_vantage(args.vantage)
