@@ -107,3 +107,11 @@ def test_sites_file(scan, tmp_path, monkeypatch):
     with pytest.raises(SystemExit):              # hammasi xato: summary uchun JSON yo'q
         scan.main(["--sites-file", str(tmp_path / "sites.txt"), "--dir", str(tmp_path)])
     assert sorted(set(seen)) == ["http://a.uz", "http://b.uz"]
+
+
+def test_network_is_blocked_in_tests():
+    import socket
+    with pytest.raises(RuntimeError, match="tarmoqqa chiqishga urindi"):
+        socket.create_connection(("93.184.215.14", 443), timeout=1)
+    with pytest.raises(RuntimeError, match="DNS example.com"):
+        socket.getaddrinfo("example.com", 443)
