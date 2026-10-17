@@ -1,0 +1,134 @@
+{
+  "url": "https://site.example/",
+  "final_url": "https://site.example/",
+  "status_code": 200,
+  "headers": [
+    [
+      "Content-Security-Policy",
+      "default-src * 'unsafe-inline'"
+    ],
+    [
+      "Strict-Transport-Security",
+      "max-age=0"
+    ],
+    [
+      "X-Frame-Options",
+      "ALLOW-FROM https://a.example"
+    ],
+    [
+      "X-Content-Type-Options",
+      "sniff"
+    ],
+    [
+      "X-XSS-Protection",
+      "1"
+    ],
+    [
+      "Referrer-Policy",
+      "unsafe-url"
+    ],
+    [
+      "Permissions-Policy",
+      "camera=*"
+    ],
+    [
+      "Cross-Origin-Opener-Policy",
+      "unsafe-none"
+    ],
+    [
+      "Set-Cookie",
+      "PHPSESSID=x; SameSite=None"
+    ],
+    [
+      "Server",
+      "Apache/2.4.41"
+    ]
+  ],
+  "redirect_chain": [
+    "https://site.example/"
+  ],
+  "requests": [],
+  "vantage": "korpus",
+  "collected_at": "2026-10-17T00:00:00+00:00",
+  "http_tls_verified": false,
+  "tls_errors": [
+    {
+      "url": "https://site.example/",
+      "code": 10,
+      "error": "certificate has expired"
+    }
+  ],
+  "tls": {
+    "host": "x",
+    "port": 443,
+    "verified": false,
+    "verify_code": 10,
+    "verify_error": "certificate has expired",
+    "protocol": "TLSv1.1",
+    "cipher": "ECDHE-RSA-AES128-SHA",
+    "cipher_bits": 128,
+    "issuer": "CN=Test CA,O=Example",
+    "subject": "CN=site.example",
+    "san": [
+      "site.example"
+    ],
+    "not_before": "2026-09-01T00:00:00+00:00",
+    "not_after": "2026-12-01T00:00:00+00:00",
+    "self_signed": false,
+    "interception_suspected": false
+  },
+  "dns": {
+    "host": "site.example",
+    "domain": "site.example",
+    "reliable": true,
+    "address": {
+      "A": {
+        "status": "ok",
+        "records": [
+          "192.0.2.10"
+        ]
+      },
+      "AAAA": {
+        "status": "none",
+        "records": []
+      }
+    },
+    "mx": {
+      "status": "ok",
+      "records": [
+        "10 mail.site.example."
+      ]
+    },
+    "spf": {
+      "status": "ok",
+      "records": [
+        "v=spf1 +all"
+      ],
+      "domain": "site.example"
+    },
+    "spf_includes": {},
+    "spf_void": {},
+    "dmarc": {
+      "status": "ok",
+      "records": [
+        "v=DMARC1; p=none"
+      ],
+      "domain": "site.example",
+      "inherited": false,
+      "inherited_from": null
+    },
+    "caa": {
+      "status": "ok",
+      "records": [
+        {
+          "flags": 0,
+          "tag": "iodef",
+          "value": "ca.example"
+        }
+      ],
+      "domain": "site.example",
+      "inherited_from": null
+    }
+  },
+  "toolchain": null
+}

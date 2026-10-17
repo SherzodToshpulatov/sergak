@@ -1,0 +1,61 @@
+{
+  "_izoh": "Kod tuzilishiga ko'ra yuzaga kelmaydigan (check, holat) juftliklari. Korpusda uchrasa — invariant skripti ogohlantiradi (bu ro'yxat eskirgan).",
+  "csp": {
+    "not_applicable": "CSPCheck har doim baholanadi (applicable=False yo'li yo'q)",
+    "not_measured": "CSPCheck faqat header'larga tayanadi — o'lchash xatosi yo'q"
+  },
+  "hsts": {
+    "not_applicable": "HSTSCheck har doim baholanadi"
+  },
+  "xfo": {
+    "not_applicable": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi",
+    "not_measured": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi"
+  },
+  "clickjacking": {
+    "not_applicable": "faqat header'lar: har doim baholanadi",
+    "not_measured": "faqat header'lar: o'lchash xatosi yo'q"
+  },
+  "xcto": {
+    "not_applicable": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi",
+    "not_measured": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi"
+  },
+  "xxp": {
+    "not_applicable": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi",
+    "not_measured": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi"
+  },
+  "referrer": {
+    "not_applicable": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi",
+    "not_measured": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi"
+  },
+  "permissions": {
+    "not_applicable": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi",
+    "not_measured": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi"
+  },
+  "coop": {
+    "not_applicable": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi",
+    "not_measured": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi"
+  },
+  "cookies": {
+    "not_measured": "faqat Set-Cookie header'lari: o'lchash xatosi yo'q"
+  },
+  "disclosure": {
+    "q=0.5": "gigiyena check'i: faqat q=1 (oshkor emas) yoki q=0 (oshkor)",
+    "missing": "har doim present=True",
+    "not_applicable": "har doim baholanadi",
+    "not_measured": "faqat header'lar"
+  },
+  "https_redirect": {
+    "q=0.5": "yo'naltiradi (q=1) yoki yo'q (missing)",
+    "q=0": "yo'naltiradi (q=1) yoki yo'q (missing)",
+    "not_measured": "redirect zanjiri HTTP dalilida doim bor"
+  },
+  "tls_cert": {
+    "missing": "HTTPS'siz sayt — taalluqli emas; aks holda sertifikat doim bor"
+  },
+  "tls_protocol": {
+    "missing": "HTTPS'siz sayt — taalluqli emas; aks holda protokol doim bor"
+  },
+  "caa": {
+    "q=0.5": "issue/issuewild bor (q=1) yoki yo'q (q=0) — oraliq qiymat yo'q"
+  }
+}

@@ -1,13 +1,13 @@
 # Sergak — qarorlar jurnali (rules-v2.0)
 
-Holat: 2026-10-17. `rules-v2.0` tegida 346 ta test; joriy ish nusxasida yadro 448 ta,
+Holat: 2026-10-17. `rules-v2.0` tegida 346 ta test; joriy ish nusxasida yadro 460 ta,
 sergak-api 88 ta (Postgres migratsiya testi va git tarixisiz checkout'da invariant
 testlari o'tkaziladi) — hammasi o'tadi (`.venv/bin/pytest`). Asl `tests/test_core.py`
 (66 ta test) sessiya davomida o'zgartirilmagan. Yadro versiyasi 0.2.0.
 
-**Qoidalar invarianti** (45-band): `pytest` o'tadi va `review/` dagi barcha
-findings'ning status/q qiymatlari `rules-v2.0` bilan bir xil — tekshiruv:
-`python scripts/check_rules_invariant.py`. Check'lar kodi faqat matn (sabab) bo'yicha
+**Qoidalar invarianti** (45, 50-bandlar): `pytest` o'tadi; `review/` dagi barcha
+findings'ning va sintetik korpus (`tests/corpus/`) natijalarining status/q qiymatlari
+`rules-v2.0` bilan bir xil — tekshiruv: `python scripts/check_rules_invariant.py`. Check'lar kodi faqat matn (sabab) bo'yicha
 o'zgarishi mumkin.
 
 Hisobot JSON sxemasi: `schema_version = 2` (Sergak 0.2.0; 0 va 1 ham o'qiladi). Ballash profillari: `sergak-v2` (asosiy),
@@ -482,6 +482,33 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       foydalanishi test bilan tekshiriladi.
     - Testlar: `tests/test_review_privacy.py` (shu jumladan repozitoriydagi review/
       toza ekani).
+
+50. **Invariant uchun sintetik korpus (sizning qaroringiz).** ✔
+    - `tests/corpus/cases/*.json` — qo'lda yozilgan Evidence fayllari (8 ta stsenariy:
+      `good`, `half`, `zero`, `missing`, `cookies-no-flags`, `not-measured`,
+      `hsts-not-measured`, `ip-host`); hostname'lar faqat zaxira domenlar (`*.example`);
+      `rules-v2.0` maydonlari bilan (`port_policy`siz) — teg yadrosi ularni to'g'ridan-to'g'ri o'qiydi.
+    - `tests/corpus/expected.json` — `rules-v2.0` (sergak 0.1.0) dvigateli bilan qotirilgan
+      status/q (`check_rules_invariant.py --freeze-corpus`; qayta qotirish qo'lda
+      tahrirsiz bir xil natija berishi test bilan tekshiriladi).
+    - Invariant skripti korpusni ham tekshiradi: teg yadrosi va joriy yadro natijasi
+      `expected.json` ga teng; yangi holat fayli `expected.json` siz — xato.
+    - Qamrov hisoboti: 17 check × 6 holat (q=1, q=0.5, q=0, missing, not_applicable,
+      not_measured) — ✓ qamralgan, — erishib bo'lmaydi, ✗ QAMRALMAGAN. Erishib
+      bo'lmaydigan juftliklar sababi bilan `tests/corpus/unreachable.json` da (masalan,
+      CSP hech qachon not_applicable emas); ro'yxatdagi juftlik korpusda uchrasa —
+      ogohlantirish. Hozirgi qamrov: erishiladigan barcha holatlar qamralgan.
+      CI: `--require-full-coverage` (qamralmagan holat — xato). `boshqa` q qiymatlari
+      (masalan, cookie ulushi 1/3) hisobotda alohida ko'rsatiladi.
+    - `--include-private` — `review-private/` ni ham (lokal) tekshirish
+      (`--private-dir` bilan boshqa joy); papka bo'lmasa ogohlantirish.
+    - **Mustaqil tasdiq** (`scripts/verify_corpus_expected.py`, CI `corpus-expected` job):
+      teg `git worktree add` bilan alohida papkaga chiqariladi (invariant skriptidagi
+      `git archive` dan boshqa yo'l, alohida baholash kodi), korpus o'sha kod bilan
+      baholanib `expected.json` bilan solishtiriladi; import qilingan sergak worktree'dan
+      ekani (yo'l, versiya 0.1.0) tekshiriladi; worktree oxirida o'chiriladi. Natija
+      (2026-10-17): `rules-v2.0` (5370cbb) — 8 ta holat, 136 finding, farq yo'q.
+    - Testlar: `tests/test_corpus.py` (tegsiz ham), `tests/test_rules_invariant.py`.
 
 ---
 

@@ -1,0 +1,567 @@
+{
+  "_izoh": "rules-v2.0 (sergak 0.1.0) dvigateli bilan qotirilgan. Qo'lda o'zgartirmang: scripts/check_rules_invariant.py --freeze-corpus",
+  "ref": "rules-v2.0",
+  "engine_version": "0.1.0",
+  "results": {
+    "cookies-no-flags": {
+      "csp": [
+        "missing",
+        0.0
+      ],
+      "hsts": [
+        "missing",
+        0.0
+      ],
+      "xfo": [
+        "missing",
+        0.0
+      ],
+      "clickjacking": [
+        "missing",
+        0.0
+      ],
+      "xcto": [
+        "missing",
+        0.0
+      ],
+      "xxp": [
+        "missing",
+        0.0
+      ],
+      "referrer": [
+        "missing",
+        0.0
+      ],
+      "permissions": [
+        "missing",
+        0.0
+      ],
+      "coop": [
+        "missing",
+        0.0
+      ],
+      "cookies": [
+        "missing",
+        0.0
+      ],
+      "disclosure": [
+        "ok",
+        1.0
+      ],
+      "https_redirect": [
+        "not_applicable",
+        0.0
+      ],
+      "tls_cert": [
+        "ok",
+        1.0
+      ],
+      "tls_protocol": [
+        "ok",
+        1.0
+      ],
+      "caa": [
+        "ok",
+        1.0
+      ],
+      "spf": [
+        "ok",
+        1.0
+      ],
+      "dmarc": [
+        "ok",
+        1.0
+      ]
+    },
+    "good": {
+      "csp": [
+        "ok",
+        1.0
+      ],
+      "hsts": [
+        "ok",
+        1.0
+      ],
+      "xfo": [
+        "ok",
+        1.0
+      ],
+      "clickjacking": [
+        "ok",
+        1.0
+      ],
+      "xcto": [
+        "ok",
+        1.0
+      ],
+      "xxp": [
+        "ok",
+        1.0
+      ],
+      "referrer": [
+        "ok",
+        1.0
+      ],
+      "permissions": [
+        "ok",
+        1.0
+      ],
+      "coop": [
+        "ok",
+        1.0
+      ],
+      "cookies": [
+        "ok",
+        1.0
+      ],
+      "disclosure": [
+        "ok",
+        1.0
+      ],
+      "https_redirect": [
+        "ok",
+        1.0
+      ],
+      "tls_cert": [
+        "ok",
+        1.0
+      ],
+      "tls_protocol": [
+        "ok",
+        1.0
+      ],
+      "caa": [
+        "ok",
+        1.0
+      ],
+      "spf": [
+        "ok",
+        1.0
+      ],
+      "dmarc": [
+        "ok",
+        1.0
+      ]
+    },
+    "half": {
+      "csp": [
+        "misconfigured",
+        0.5
+      ],
+      "hsts": [
+        "misconfigured",
+        0.5
+      ],
+      "xfo": [
+        "misconfigured",
+        0.5
+      ],
+      "clickjacking": [
+        "misconfigured",
+        0.5
+      ],
+      "xcto": [
+        "misconfigured",
+        0.5
+      ],
+      "xxp": [
+        "misconfigured",
+        0.5
+      ],
+      "referrer": [
+        "misconfigured",
+        0.5
+      ],
+      "permissions": [
+        "misconfigured",
+        0.5
+      ],
+      "coop": [
+        "misconfigured",
+        0.5
+      ],
+      "cookies": [
+        "misconfigured",
+        0.5
+      ],
+      "disclosure": [
+        "ok",
+        1.0
+      ],
+      "https_redirect": [
+        "not_applicable",
+        0.0
+      ],
+      "tls_cert": [
+        "misconfigured",
+        0.5
+      ],
+      "tls_protocol": [
+        "misconfigured",
+        0.5
+      ],
+      "caa": [
+        "ok",
+        1.0
+      ],
+      "spf": [
+        "misconfigured",
+        0.5
+      ],
+      "dmarc": [
+        "misconfigured",
+        0.5
+      ]
+    },
+    "hsts-not-measured": {
+      "csp": [
+        "missing",
+        0.0
+      ],
+      "hsts": [
+        "not_measured",
+        0.0
+      ],
+      "xfo": [
+        "missing",
+        0.0
+      ],
+      "clickjacking": [
+        "missing",
+        0.0
+      ],
+      "xcto": [
+        "missing",
+        0.0
+      ],
+      "xxp": [
+        "missing",
+        0.0
+      ],
+      "referrer": [
+        "missing",
+        0.0
+      ],
+      "permissions": [
+        "missing",
+        0.0
+      ],
+      "coop": [
+        "missing",
+        0.0
+      ],
+      "cookies": [
+        "not_applicable",
+        0.0
+      ],
+      "disclosure": [
+        "ok",
+        1.0
+      ],
+      "https_redirect": [
+        "not_applicable",
+        0.0
+      ],
+      "tls_cert": [
+        "not_measured",
+        0.0
+      ],
+      "tls_protocol": [
+        "ok",
+        1.0
+      ],
+      "caa": [
+        "ok",
+        1.0
+      ],
+      "spf": [
+        "ok",
+        1.0
+      ],
+      "dmarc": [
+        "ok",
+        1.0
+      ]
+    },
+    "ip-host": {
+      "csp": [
+        "missing",
+        0.0
+      ],
+      "hsts": [
+        "missing",
+        0.0
+      ],
+      "xfo": [
+        "missing",
+        0.0
+      ],
+      "clickjacking": [
+        "missing",
+        0.0
+      ],
+      "xcto": [
+        "missing",
+        0.0
+      ],
+      "xxp": [
+        "missing",
+        0.0
+      ],
+      "referrer": [
+        "missing",
+        0.0
+      ],
+      "permissions": [
+        "missing",
+        0.0
+      ],
+      "coop": [
+        "missing",
+        0.0
+      ],
+      "cookies": [
+        "not_applicable",
+        0.0
+      ],
+      "disclosure": [
+        "ok",
+        1.0
+      ],
+      "https_redirect": [
+        "not_applicable",
+        0.0
+      ],
+      "tls_cert": [
+        "ok",
+        1.0
+      ],
+      "tls_protocol": [
+        "ok",
+        1.0
+      ],
+      "caa": [
+        "not_applicable",
+        0.0
+      ],
+      "spf": [
+        "not_applicable",
+        0.0
+      ],
+      "dmarc": [
+        "not_applicable",
+        0.0
+      ]
+    },
+    "missing": {
+      "csp": [
+        "missing",
+        0.0
+      ],
+      "hsts": [
+        "missing",
+        0.0
+      ],
+      "xfo": [
+        "missing",
+        0.0
+      ],
+      "clickjacking": [
+        "missing",
+        0.0
+      ],
+      "xcto": [
+        "missing",
+        0.0
+      ],
+      "xxp": [
+        "missing",
+        0.0
+      ],
+      "referrer": [
+        "missing",
+        0.0
+      ],
+      "permissions": [
+        "missing",
+        0.0
+      ],
+      "coop": [
+        "missing",
+        0.0
+      ],
+      "cookies": [
+        "not_applicable",
+        0.0
+      ],
+      "disclosure": [
+        "ok",
+        1.0
+      ],
+      "https_redirect": [
+        "missing",
+        0.0
+      ],
+      "tls_cert": [
+        "not_applicable",
+        0.0
+      ],
+      "tls_protocol": [
+        "not_applicable",
+        0.0
+      ],
+      "caa": [
+        "missing",
+        0.0
+      ],
+      "spf": [
+        "missing",
+        0.0
+      ],
+      "dmarc": [
+        "missing",
+        0.0
+      ]
+    },
+    "not-measured": {
+      "csp": [
+        "missing",
+        0.0
+      ],
+      "hsts": [
+        "ok",
+        1.0
+      ],
+      "xfo": [
+        "missing",
+        0.0
+      ],
+      "clickjacking": [
+        "missing",
+        0.0
+      ],
+      "xcto": [
+        "missing",
+        0.0
+      ],
+      "xxp": [
+        "missing",
+        0.0
+      ],
+      "referrer": [
+        "missing",
+        0.0
+      ],
+      "permissions": [
+        "missing",
+        0.0
+      ],
+      "coop": [
+        "missing",
+        0.0
+      ],
+      "cookies": [
+        "not_applicable",
+        0.0
+      ],
+      "disclosure": [
+        "ok",
+        1.0
+      ],
+      "https_redirect": [
+        "not_applicable",
+        0.0
+      ],
+      "tls_cert": [
+        "not_measured",
+        0.0
+      ],
+      "tls_protocol": [
+        "not_measured",
+        0.0
+      ],
+      "caa": [
+        "not_measured",
+        0.0
+      ],
+      "spf": [
+        "not_measured",
+        0.0
+      ],
+      "dmarc": [
+        "not_measured",
+        0.0
+      ]
+    },
+    "zero": {
+      "csp": [
+        "misconfigured",
+        0.0
+      ],
+      "hsts": [
+        "misconfigured",
+        0.0
+      ],
+      "xfo": [
+        "misconfigured",
+        0.0
+      ],
+      "clickjacking": [
+        "misconfigured",
+        0.0
+      ],
+      "xcto": [
+        "misconfigured",
+        0.0
+      ],
+      "xxp": [
+        "misconfigured",
+        0.0
+      ],
+      "referrer": [
+        "misconfigured",
+        0.0
+      ],
+      "permissions": [
+        "misconfigured",
+        0.0
+      ],
+      "coop": [
+        "misconfigured",
+        0.0
+      ],
+      "cookies": [
+        "misconfigured",
+        0.0
+      ],
+      "disclosure": [
+        "misconfigured",
+        0.0
+      ],
+      "https_redirect": [
+        "not_applicable",
+        0.0
+      ],
+      "tls_cert": [
+        "misconfigured",
+        0.0
+      ],
+      "tls_protocol": [
+        "misconfigured",
+        0.0
+      ],
+      "caa": [
+        "misconfigured",
+        0.0
+      ],
+      "spf": [
+        "misconfigured",
+        0.0
+      ],
+      "dmarc": [
+        "misconfigured",
+        0.0
+      ]
+    }
+  }
+}

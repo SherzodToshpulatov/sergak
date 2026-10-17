@@ -1,0 +1,37 @@
+{
+  "url": "https://192.0.2.10/",
+  "final_url": "https://192.0.2.10/",
+  "status_code": 200,
+  "headers": [],
+  "redirect_chain": [
+    "https://192.0.2.10/"
+  ],
+  "requests": [],
+  "vantage": "korpus",
+  "collected_at": "2026-10-17T00:00:00+00:00",
+  "http_tls_verified": true,
+  "tls_errors": [],
+  "tls": {
+    "host": "x",
+    "port": 443,
+    "verified": true,
+    "verify_code": null,
+    "verify_error": null,
+    "protocol": "TLSv1.3",
+    "cipher": "TLS_AES_128_GCM_SHA256",
+    "cipher_bits": 128,
+    "issuer": "CN=Test CA,O=Example",
+    "subject": "CN=site.example",
+    "san": [
+      "site.example"
+    ],
+    "not_before": "2026-09-01T00:00:00+00:00",
+    "not_after": "2026-12-01T00:00:00+00:00",
+    "self_signed": false,
+    "interception_suspected": false
+  },
+  "dns": {
+    "skipped": "sayt IP manzil orqali ochilgan: DNS yozuvlari yo'q"
+  },
+  "toolchain": null
+}

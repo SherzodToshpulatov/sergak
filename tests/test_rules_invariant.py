@@ -78,3 +78,118 @@ def test_fresh_run_log_no_warning(script, review_copy, capsys):
     _write_runs(review_copy)
     assert script.main(["--no-pytest", "--dir", str(review_copy)]) == 0
     assert "OGOHLANTIRISH" not in capsys.readouterr().err
+
+
+# --- Sintetik korpus -----------------------------------------------------------
+
+@pytest.fixture
+def corpus_copy(tmp_path):
+    dest = tmp_path / "corpus"
+    shutil.copytree(ROOT / "tests" / "corpus", dest)
+    return dest
+
+
+def run(script, review_copy, corpus, *extra):
+    return script.main(["--no-pytest", "--dir", str(review_copy), "--corpus", str(corpus),
+                        *extra])
+
+
+def test_corpus_full_coverage(script, review_copy, corpus_copy, capsys):
+    assert run(script, review_copy, corpus_copy, "--require-full-coverage") == 0
+    err = capsys.readouterr().err
+    assert "Korpus qamrovi (8 ta holat fayli" in err and "QAMRALMAGAN: yo'q" in err
+    assert "invariant: saqlangan" in err
+
+
+def test_committed_expected_is_reproducible(script, corpus_copy):
+    committed = json.loads((corpus_copy / "expected.json").read_text())
+    (corpus_copy / "expected.json").unlink()
+    assert script.main(["--freeze-corpus", "--corpus", str(corpus_copy)]) == 0
+    assert json.loads((corpus_copy / "expected.json").read_text()) == committed
+
+
+def test_corpus_detects_changed_expected(script, review_copy, corpus_copy, capsys):
+    p = corpus_copy / "expected.json"
+    d = json.loads(p.read_text())
+    d["results"]["half"]["hsts"] = ["ok", 1.0]
+    p.write_text(json.dumps(d))
+    assert run(script, review_copy, corpus_copy) == 1
+    err = capsys.readouterr().err
+    assert "korpus/half: rules-v2.0 vs expected.json — hsts" in err
+    assert "korpus/half: joriy yadro vs expected.json — hsts" in err
+
+
+def test_corpus_case_without_expected(script, review_copy, corpus_copy, capsys):
+    shutil.copy(corpus_copy / "cases" / "good.json", corpus_copy / "cases" / "yangi.json")
+    assert run(script, review_copy, corpus_copy) == 1
+    assert "korpus/yangi: expected.json da yo'q" in capsys.readouterr().err
+
+
+def test_coverage_gap_reported_and_required(script, review_copy, corpus_copy, capsys):
+    (corpus_copy / "cases" / "zero.json").unlink()
+    p = corpus_copy / "expected.json"
+    d = json.loads(p.read_text())
+    del d["results"]["zero"]
+    p.write_text(json.dumps(d))
+    assert run(script, review_copy, corpus_copy) == 0           # faqat hisobot
+    err = capsys.readouterr().err
+    assert "csp q=0" in err and "QAMRALMAGAN: " in err and "QAMRALMAGAN: yo'q" not in err
+    assert run(script, review_copy, corpus_copy, "--require-full-coverage") == 1
+    assert "korpus qamrovi to'liq emas" in capsys.readouterr().err
+
+
+def test_stale_unreachable_entry_warns(script, review_copy, corpus_copy, capsys):
+    p = corpus_copy / "unreachable.json"
+    d = json.loads(p.read_text())
+    d["csp"]["q=1"] = "noto'g'ri yozuv"
+    p.write_text(json.dumps(d))
+    assert run(script, review_copy, corpus_copy) == 0
+    assert "unreachable.json eskirgan: csp q=1" in capsys.readouterr().err
+
+
+def test_include_private(script, review_copy, corpus_copy, tmp_path, capsys):
+    empty = tmp_path / "bosh"
+    empty.mkdir()
+    assert run(script, review_copy, corpus_copy, "--include-private",
+               "--private-dir", str(empty)) == 0
+    assert "da hisobot yo'q: tekshirilmadi" in capsys.readouterr().err
+    private = tmp_path / "review-private"
+    shutil.copytree(review_copy, private)
+    assert run(script, review_copy, corpus_copy, "--include-private",
+               "--private-dir", str(private)) == 0
+    assert "10 hisobot" in capsys.readouterr().err
+
+
+# --- expected.json ning mustaqil (git worktree) tekshiruvi ---------------------
+
+@pytest.fixture
+def verifier():
+    spec = importlib.util.spec_from_file_location(
+        "verify_corpus_expected", ROOT / "scripts" / "verify_corpus_expected.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _worktrees():
+    out = subprocess.run(["git", "-C", str(ROOT), "worktree", "list", "--porcelain"],
+                         capture_output=True, text=True).stdout
+    return [x for x in out.splitlines() if x.startswith("worktree ")]
+
+
+def test_expected_verified_by_worktree(verifier, capsys):
+    before = _worktrees()
+    assert verifier.main([]) == 0
+    err = capsys.readouterr().err
+    assert "git worktree, sergak 0.1.0" in err and "bir xil" in err
+    assert _worktrees() == before                                  # worktree o'chirildi
+
+
+def test_worktree_verifier_detects_tampering(verifier, corpus_copy, capsys):
+    p = corpus_copy / "expected.json"
+    d = json.loads(p.read_text())
+    d["results"]["good"]["csp"] = ["misconfigured", 0.5]
+    p.write_text(json.dumps(d))
+    assert verifier.main(["--corpus", str(corpus_copy)]) == 1
+    err = capsys.readouterr().err
+    assert "FARQ BOR" in err and "good/csp: worktree ['ok', 1.0] != expected.json" in err

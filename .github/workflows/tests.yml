@@ -77,14 +77,31 @@ jobs:
       - name: O'rnatish
         run: python -m pip install -e ".[dev]"
       # pytest boshqa job'larda; bu yerda faqat review/ solishtiruvi.
-      - name: review/ — rules-v2.0 va joriy yadro
-        run: python scripts/check_rules_invariant.py --no-pytest
+      - name: review/ va sintetik korpus — rules-v2.0 va joriy yadro (qamrov to'liq)
+        run: python scripts/check_rules_invariant.py --no-pytest --require-full-coverage
       - name: Invariant skriptining o'z testlari
         run: python -m pytest -q tests/test_rules_invariant.py
       # review/ maxfiyligi: hostname'lar faqat allowlist'dan (badssl.com), runs.jsonl va
       # xato matnlarida lokal yo'l va IP yo'q. Buzilsa — CI yiqiladi.
       - name: review/ maxfiyligi
         run: python scripts/review_privacy.py
+
+  corpus-expected:
+    name: korpus expected.json — rules-v2.0 (git worktree)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # rules-v2.0 tegi kerak
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: O'rnatish (bog'liqliklar uchun)
+        run: python -m pip install -e ".[dev]"
+      # check_rules_invariant.py dan mustaqil: teg `git worktree add` bilan chiqariladi,
+      # korpus o'sha kod bilan baholanadi va tests/corpus/expected.json bilan solishtiriladi.
+      - name: expected.json == rules-v2.0 dvigateli natijasi
+        run: python scripts/verify_corpus_expected.py
 
   image:
     name: API image (faqat passiv)

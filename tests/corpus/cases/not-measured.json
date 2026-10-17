@@ -1,0 +1,39 @@
+{
+  "url": "https://site.example/",
+  "final_url": "https://site.example/",
+  "status_code": 200,
+  "headers": [
+    [
+      "Strict-Transport-Security",
+      "max-age=31536000"
+    ]
+  ],
+  "redirect_chain": [
+    "https://site.example/"
+  ],
+  "requests": [],
+  "vantage": "korpus",
+  "collected_at": "2026-10-17T00:00:00+00:00",
+  "http_tls_verified": true,
+  "tls_errors": [],
+  "tls": null,
+  "dns": {
+    "host": "site.example",
+    "domain": "site.example",
+    "reliable": false,
+    "address": {
+      "A": {
+        "status": "error",
+        "records": [],
+        "error": "Timeout"
+      },
+      "AAAA": {
+        "status": "error",
+        "records": [],
+        "error": "Timeout"
+      }
+    },
+    "unreliable_reason": "saytning o'z manzili topilmadi (site.example): Timeout"
+  },
+  "toolchain": null
+}
