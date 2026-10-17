@@ -214,8 +214,11 @@ def build(review_dir: Path) -> str:
     w(f"- Dvigatel versiyasi: `{first['engine_version']}` (summary: sergak {__version__})")
     w(f"- JSON sxemasi (schema_version): {', '.join(map(str, schemas))}")
     if len(toolchains) == 1:
-        tc = first["evidence"].get("toolchain")
+        tc = dict(first["evidence"].get("toolchain") or {})
+        net = tc.pop("network", None)
         w("- Toolchain: " + (", ".join(f"{k} {v}" for k, v in tc.items()) if tc else "yozilmagan"))
+        if net:
+            w("- Tarmoq sur'ati: " + ", ".join(f"{k}={v}" for k, v in net.items()))
     else:
         w("- Toolchain: **fayllarda turlicha** — har bir JSON'ning evidence.toolchain maydoniga qarang")
     w(f"- Skan vaqti (UTC): {collected[0]} — {collected[-1]}")

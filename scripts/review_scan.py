@@ -26,6 +26,11 @@ dagi *.json fayllar — faqat hisobotlar.
 summary.md eskirgan faylni "eskirgan (yugurish X)" deb ko'rsatadi; invariant
 skripti (check_rules_invariant.py) eskirgan faylni o'tgan deb hisoblamaydi.
 
+Sur'at: sergak.toml [network] — har bir urinishdan oldin (birinchisidan
+tashqari) batch_pause + tasodifiy [0, batch_jitter] s pauza; bir saytning
+qayta urinishlari ham alohida jarayon bo'lgani uchun shunga bo'ysunadi.
+Host ichidagi oraliq (per_host_min_interval) — CLI'ning o'zida.
+
 Yozishdan oldin xato matnlari (hisobotdagi error/verify_error va h.k.,
 attempts.jsonl dagi stderr) va runs.jsonl dagi barcha satrlardan lokal yo'llar
 va IP manzillar yashiriladi (review_privacy.scrub_*). Commit qilinadigan
@@ -35,6 +40,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -79,11 +85,27 @@ def file_origin(review_dir: Path, name: str, previous: dict) -> str:
         return "noma'lum"
 
 
+_rng = random.Random()              # testlarda almashtiriladi
+CONFIG: str | None = None           # --config (CLI chaqiruvlariga ham uzatiladi)
+
+
+def batch_pause(net: dict) -> float:
+    """Saytlar/urinishlar orasidagi pauza (soxta soat bilan testlanadi)."""
+    from sergak.collectors import ratelimit
+    seconds = net["batch_pause"] + (_rng.uniform(0, net["batch_jitter"])
+                                    if net["batch_jitter"] > 0 else 0.0)
+    if seconds > 0:
+        ratelimit.DEFAULT_CLOCK.sleep(seconds)
+    return seconds
+
+
 def run_cli(url: str) -> tuple[int, str, str]:
     """(chiqish kodi, stdout, stderr). Testlarda almashtiriladi."""
+    cmd = [sys.executable, "-m", "sergak.cli", "passive", url, "--json"]
+    if CONFIG:
+        cmd += ["--config", CONFIG]
     try:
-        p = subprocess.run([sys.executable, "-m", "sergak.cli", "passive", url, "--json"],
-                           capture_output=True, text=True, timeout=TIMEOUT, cwd=ROOT)
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=TIMEOUT, cwd=ROOT)
         return p.returncode, p.stdout, p.stderr
     except subprocess.TimeoutExpired as e:
         return -1, "", f"{TIMEOUT} s ichida tugamadi\n{e.stderr or ''}"
@@ -95,12 +117,15 @@ def _write_report(path: Path, text: str) -> None:
                     + "\n", encoding="utf-8")
 
 
-def scan_site(url: str, review_dir: Path, attempts: list[dict], runner=None) -> str:
+def scan_site(url: str, review_dir: Path, attempts: list[dict], runner=None,
+              before_attempt=None) -> str:
     """Saytni skan qiladi; natija: complete | incomplete | failed."""
     runner = runner or run_cli          # chaqiruv paytida — testlarda almashtiriladi
     host = urlparse(url).hostname
     last_incomplete = None
     for n in range(1, MAX_ATTEMPTS + 1):
+        if before_attempt is not None:
+            before_attempt()
         code, out, err = runner(url)
         entry = {"time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                  "url": url, "attempt": n, "returncode": code, "stderr": scrub_text(err)}
@@ -131,7 +156,19 @@ def main(argv=None) -> int:
     p.add_argument("--sites-file", type=Path,
                    help="saytlar ro'yxati fayli (har qatorda bitta URL, # — izoh)")
     p.add_argument("--dir", type=Path, default=ROOT / "review")
+    p.add_argument("--config", default=None,
+                   help="sergak.toml ([network]); CLI chaqiruvlariga ham uzatiladi")
     args = p.parse_args(argv)
+    from sergak import config
+    global CONFIG
+    CONFIG = args.config
+    net = config.load(args.config)["network"]
+    started = []
+
+    def before_attempt():
+        if started:                     # birinchi urinishdan oldin pauza yo'q
+            batch_pause(net)
+        started.append(1)
     if args.sites_file:
         args.sites += [x.strip() for x in args.sites_file.read_text(encoding="utf-8").splitlines()
                        if x.strip() and not x.lstrip().startswith("#")]
@@ -146,7 +183,7 @@ def main(argv=None) -> int:
     results = {}
     for url in args.sites:
         name = f"{urlparse(url).hostname}.json"
-        results[url] = scan_site(url, args.dir, attempts)
+        results[url] = scan_site(url, args.dir, attempts, before_attempt=before_attempt)
         if results[url] in ("complete", "incomplete"):
             files[name] = {"url": url, "result": results[url], "run": run_id, "stale": False}
         elif (args.dir / name).exists():

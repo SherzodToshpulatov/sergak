@@ -79,3 +79,31 @@ def _is_ip(host) -> bool:
         return True
     except (ValueError, TypeError):
         return False
+
+
+# --- Soxta soat: sur'at cheklovi haqiqiy kutishsiz ----------------------------
+
+class FakeClock:
+    """monotonic() — soxta vaqt; sleep() — vaqtni suradi va kutishlarni yozadi."""
+
+    def __init__(self):
+        self.now = 1000.0
+        self.sleeps: list[float] = []
+
+    def monotonic(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
+@pytest.fixture(autouse=True)
+def fake_clock(monkeypatch):
+    from sergak.collectors import ratelimit
+    clock = FakeClock()
+    monkeypatch.setattr(ratelimit, "DEFAULT_CLOCK", clock)
+    return clock

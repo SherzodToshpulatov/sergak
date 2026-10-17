@@ -62,12 +62,13 @@ def describe(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {text}" if text else type(exc).__name__
 
 
-def call(fn, *, log: list[RequestLog], entry, before=None):
+def call(fn, *, log: list[RequestLog], entry, before=None, after=None):
     """fn() ni ko'pi bilan ATTEMPTS marta chaqiradi (faqat vaqtinchalik xatoda).
 
     entry() — har bir urinish uchun yangi RequestLog yaratadi, u darhol log'ga
     qo'shiladi; muvaffaqiyatsiz urinishda error maydoni to'ldiriladi.
-    before() — har bir urinishdan oldin (masalan, netguard.check_url).
+    before() — har bir urinishdan oldin (masalan, netguard.check_url, sur'at cheklovi).
+    after() — har bir urinish tugagach, natijasidan qat'i nazar (sur'at cheklovi).
     Muvaffaqiyatda (natija, oxirgi RequestLog) qaytaradi.
     """
     for attempt in range(1, ATTEMPTS + 1):
@@ -82,4 +83,7 @@ def call(fn, *, log: list[RequestLog], entry, before=None):
             if attempt < ATTEMPTS and is_transient(e):
                 continue
             raise
+        finally:
+            if after is not None:
+                after()
     raise AssertionError("unreachable")

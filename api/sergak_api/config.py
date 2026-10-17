@@ -24,6 +24,13 @@ class Settings(BaseSettings):
     # guruh statistikasi qaytarilmaydi (qayta identifikatsiyaga qarshi).
     min_anonymized_per_group: int = 5
     allowed_ports: list[int] = [80, 443]
+    # Sur'at (tarmoq xatti-harakati): bir host'ga ulanishlar orasidagi minimal vaqt;
+    # worker'da bir vaqtda bajariladigan skanlar soni; bir host'ga bir vaqtda faqat
+    # bitta skan (Redis lock) — band bo'lsa job host_lock_defer_seconds ga suriladi.
+    per_host_min_interval: float = 1.0
+    worker_max_jobs: int = 4
+    host_lock_defer_seconds: int = 30
+    host_lock_max_tries: int = 20
 
 
 @lru_cache(maxsize=1)

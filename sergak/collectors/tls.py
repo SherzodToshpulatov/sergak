@@ -42,6 +42,7 @@ import ssl
 from urllib.parse import urlparse
 
 from sergak.collectors import netguard, retry
+from sergak.collectors.ratelimit import HostRateLimiter
 from sergak.evidence import RequestLog
 
 # Issuer'da shu nomlar uchrasa, ulanish TLS inspeksiya qiluvchi proksi orqali
@@ -205,7 +206,8 @@ def _aia_network_error(exc: BaseException) -> bool:
 
 def complete_chain(leaf_der: bytes, host: str, *, roots: list | None = None,
                    block_private: bool = True, timeout: float = 10.0,
-                   fetch=None, allowed_ports=None) -> tuple[dict, list[RequestLog]]:
+                   fetch=None, allowed_ports=None,
+                   limiter: HostRateLimiter | None = None) -> tuple[dict, list[RequestLog]]:
     """AIA caIssuers orqali yetishmayotgan oraliq sertifikatlarni yuklab,
     zanjirni ishonchli ildizgacha qurishga urinadi.
 
@@ -216,6 +218,7 @@ def complete_chain(leaf_der: bytes, host: str, *, roots: list | None = None,
     """
     from cryptography import x509
     fetch = fetch or _fetch
+    limiter = limiter or HostRateLimiter()
     roots = trusted_roots() if roots is None else roots
     log: list[RequestLog] = []
     fetched: list[dict] = []
@@ -244,12 +247,16 @@ def complete_chain(leaf_der: bytes, host: str, *, roots: list | None = None,
                           error=f"server port siyosati: {e}")
             return result, log
 
-        def guard(u=url):
+        aia_host = urlparse(url).hostname or ""
+
+        def guard(u=url, h=aia_host):
             if block_private:
                 netguard.check_url(u)
+            limiter.before(h)
         try:
             (status, body), record = retry.call(
                 lambda u=url: fetch(u, timeout), log=log, before=guard,
+                after=lambda h=aia_host: limiter.after(h),
                 entry=lambda u=url: RequestLog("GET", u, None))
             record.status_code = status
             if status != 200:
@@ -273,24 +280,27 @@ def complete_chain(leaf_der: bytes, host: str, *, roots: list | None = None,
     return result, log
 
 
-def collect(url: str, *, block_private: bool = True,
-            timeout: float = 10.0, allowed_ports=None) -> tuple[dict, list[RequestLog]]:
+def collect(url: str, *, block_private: bool = True, timeout: float = 10.0,
+            allowed_ports=None,
+            limiter: HostRateLimiter | None = None) -> tuple[dict, list[RequestLog]]:
     parsed = urlparse(url)
     if parsed.scheme != "https":
         return {"skipped": "sayt HTTPS orqali ochilmaydi: TLS ulanishi baholanmaydi"}, []
 
     host, port = parsed.hostname, parsed.port or 443
     data: dict = {"host": host, "port": port}
+    limiter = limiter or HostRateLimiter()
     log: list[RequestLog] = []
     target = f"tls://{host}:{port}"
 
     def guard():
         if block_private:
             netguard.check_url(url)
+        limiter.before(host)
 
     def attempt(verify: bool) -> dict:
         hs, _ = retry.call(lambda: _handshake(host, port, _context(verify), timeout),
-                           log=log, before=guard,
+                           log=log, before=guard, after=lambda: limiter.after(host),
                            entry=lambda: RequestLog("TLS", target, None, verified=verify))
         return hs
 
@@ -330,7 +340,8 @@ def collect(url: str, *, block_private: bool = True,
             and not data["interception_suspected"]):
         try:
             aia, aia_log = complete_chain(der, host, block_private=block_private,
-                                          timeout=timeout, allowed_ports=allowed_ports)
+                                          timeout=timeout, allowed_ports=allowed_ports,
+                                          limiter=limiter)
         except Exception as e:  # noqa: BLE001  kutilmagan xato — o'lchash xatosi
             aia, aia_log = {"chain_completed": False, "measured": False, "fetched": [],
                             "error": retry.describe(e)}, []

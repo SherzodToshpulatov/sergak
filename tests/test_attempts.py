@@ -31,7 +31,7 @@ def lines(path):
 def scan_returning(monkeypatch, tls=TLS, exc=None):
     calls = []
 
-    def scan(self, url, *, block_private=True, vantage=""):
+    def scan(self, url, *, block_private=True, vantage="", **kw):
         calls.append(url)
         if exc is not None:
             raise exc

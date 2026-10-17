@@ -29,6 +29,8 @@ rad etilgan buyruq (vantage yo'q, konfiguratsiya xatosi) urinish hisoblanmaydi.
 from __future__ import annotations
 
 import json
+import random
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -150,3 +152,32 @@ def record_attempt(path: str | Path, *, url: str, vantage: str, result: str,
     }
     _write_line(path, entry)
     return entry
+
+
+_rng = random.Random()          # testlarda almashtiriladi
+
+
+def batch_pause(attempts: str | Path, pause: float, jitter: float, *, now=None) -> float:
+    """Research skanlari orasidagi pauza (alohida CLI chaqiruvlari orasida ham).
+
+    Oxirgi urinish (attempts.jsonl oxirgi qatori, "time") dan beri pause +
+    tasodifiy [0, jitter] s o'tmagan bo'lsa — qolganini kutadi. Kutilgan
+    vaqtni qaytaradi. Jitter faqat qo'shiladi: pauza hech qachon qisqarmaydi.
+    """
+    from sergak.collectors import ratelimit
+    path = Path(attempts)
+    if pause <= 0 or not path.exists():
+        return 0.0
+    lines = [x for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+    if not lines:
+        return 0.0
+    try:
+        last = datetime.fromisoformat(json.loads(lines[-1])["time"]).timestamp()
+    except (ValueError, KeyError, TypeError):
+        return 0.0
+    elapsed = (now if now is not None else time.time()) - last
+    needed = pause + _rng.uniform(0, jitter) if jitter > 0 else pause
+    wait = max(0.0, needed - elapsed)
+    if wait > 0:
+        ratelimit.DEFAULT_CLOCK.sleep(wait)
+    return round(wait, 3)

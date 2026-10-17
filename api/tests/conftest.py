@@ -38,10 +38,12 @@ class FakeEngine:
     behaviors: dict = {}
     calls: list = []
     ports: list = []                       # har bir chaqiruvdagi allowed_ports
+    kwargs: list = []                      # har bir chaqiruvdagi qo'shimcha argumentlar
 
-    def scan(self, url, *, block_private=True, vantage="", allowed_ports=None):
+    def scan(self, url, *, block_private=True, vantage="", allowed_ports=None, **kw):
         FakeEngine.calls.append((url, block_private, vantage))
         FakeEngine.ports.append(allowed_ports)
+        FakeEngine.kwargs.append(kw)
         b = FakeEngine.behaviors.get(url, [("Strict-Transport-Security", "max-age=31536000")])
         if isinstance(b, Exception):
             raise b
@@ -53,6 +55,7 @@ class FakeEngine:
 @pytest.fixture(autouse=True)
 def fake_engine(monkeypatch):
     FakeEngine.behaviors, FakeEngine.calls, FakeEngine.ports = {}, [], []
+    FakeEngine.kwargs = []
     monkeypatch.setattr(worker, "make_engine", FakeEngine)
     return FakeEngine
 
@@ -138,3 +141,24 @@ def no_network(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", connect)
     monkeypatch.setattr(socket.socket, "sendto", sendto)
     monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+
+
+@pytest.fixture(autouse=True)
+def fake_clock(monkeypatch):
+    """Sur'at cheklovi testlarda haqiqiy kutishsiz (soxta soat)."""
+    from sergak.collectors import ratelimit
+
+    class Clock:
+        now = 1000.0
+        sleeps: list = []
+
+        def monotonic(self):
+            return self.now
+
+        def sleep(self, s):
+            self.sleeps.append(s)
+            self.now += s
+    clock = Clock()
+    clock.sleeps = []
+    monkeypatch.setattr(ratelimit, "DEFAULT_CLOCK", clock)
+    return clock

@@ -48,7 +48,7 @@ def tls_answers(monkeypatch):
 def fake_scan(monkeypatch):
     calls = []
 
-    def scan(self, url, *, block_private=True, vantage=""):
+    def scan(self, url, *, block_private=True, vantage="", **kw):
         calls.append(url)
         return Engine().analyze(Evidence(url, url, 200, [], vantage=vantage, tls=TLS, dns=DNS))
     monkeypatch.setattr(Engine, "scan", scan)

@@ -125,8 +125,10 @@ def _print_or_json(args, rep) -> None:
         _print_report(rep)
 
 
-def _scan(args):
-    return Engine().scan(args.url, block_private=not args.allow_private, vantage=args.vantage)
+def _scan(args, network: dict | None = None):
+    net = config.load(args.config)["network"]
+    return Engine().scan(args.url, block_private=not args.allow_private, vantage=args.vantage,
+                         min_interval=net["per_host_min_interval"], network=network)
 
 
 def _cmd_research(args) -> int:
@@ -135,6 +137,12 @@ def _cmd_research(args) -> int:
         research.record_attempt(args.attempts, url=args.url, vantage=args.vantage,
                                 sector=args.sector, result=result, **kw)
 
+    net = config.load(args.config)["network"]
+    paused = research.batch_pause(args.attempts, net["batch_pause"], net["batch_jitter"])
+    if paused:
+        print(f"Pauza: {paused:.1f} s (research skanlari orasida, batch_pause)", file=sys.stderr)
+    network = {"batch_pause": net["batch_pause"], "batch_jitter": net["batch_jitter"],
+               "batch_paused_seconds": paused}
     canaries = None
     try:
         canaries, failed = _run_canaries(args)
@@ -144,7 +152,7 @@ def _cmd_research(args) -> int:
                 for r in failed))
             attempt(research.FAILED, stage="canary", error=err, canaries=canaries)
             return 5
-        rep = _scan(args)
+        rep = _scan(args, network)
     except Exception as e:
         attempt(research.FAILED, stage="canary" if canaries is None else "scan",
                 error=e, canaries=canaries)
@@ -239,10 +247,11 @@ def main(argv: list[str] | None = None) -> int:
     # Skan boshlanishidan oldin: tarmoqqa chiqib, keyin yozolmay qolmaslik uchun.
     if getattr(args, "sector", None) is not None and not args.research:
         pp.error("--sector faqat --research rejimida ishlatiladi (u research yozuviga saqlanadi)")
-    if getattr(args, "research", False):
+    if args.cmd == "passive":
         try:
-            research.require_vantage(args.vantage)
-            config.load(args.config)
+            if args.research:
+                research.require_vantage(args.vantage)
+            config.load(args.config)            # [research] va [network] — skandan oldin
         except (research.ResearchPoolError, config.ConfigError) as e:
             pp.error(str(e))
     try:

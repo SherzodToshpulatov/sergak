@@ -15,6 +15,11 @@ Yadroning (`sergak`) faqat ochiq API'sidan foydalanadi; yadro kodi o'zgartirilma
 Ishga tushishda (API va worker) `Engine(allowed_phases={passive}).assert_passive_only()`:
 aktiv check yuklangan bo'lsa jarayon ishga tushmaydi.
 
+Sur'at: bir host'ga ulanishlar orasida `SERGAK_API_PER_HOST_MIN_INTERVAL` (1.0 s);
+bir host'ga bir vaqtda faqat bitta skan (Redis lock, band bo'lsa job
+`SERGAK_API_HOST_LOCK_DEFER_SECONDS` ga suriladi, `SERGAK_API_HOST_LOCK_MAX_TRIES`
+dan keyin `failed`, sabab `host_lock`); umumiy parallellik — `SERGAK_API_WORKER_MAX_JOBS` (4).
+
 Port siyosati: worker yadroga `allowed_ports={80, 443}` beradi
 (`SERGAK_API_ALLOWED_PORTS`). Boshqa portga redirect — skan to'xtaydi (`failed`,
 sabab `port_policy`); boshqa portdagi AIA manzili — so'rov yuborilmaydi,

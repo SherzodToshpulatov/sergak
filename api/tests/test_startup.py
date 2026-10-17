@@ -53,5 +53,8 @@ def test_worker_requires_vantage(monkeypatch):
 
 
 def test_worker_settings():
-    assert worker.WorkerSettings.max_tries == 1
+    from sergak_api.config import get_settings
+    # max_tries — faqat host lock band bo'lganda qayta navbat (skanning o'zi takrorlanmaydi)
+    assert worker.WorkerSettings.max_tries == get_settings().host_lock_max_tries
+    assert worker.WorkerSettings.max_jobs == get_settings().worker_max_jobs
     assert worker.scan_job in worker.WorkerSettings.functions

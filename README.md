@@ -94,6 +94,10 @@ qilmaydi:
   (`--allow-private` — faqat lokal sinov stendi uchun).
 - O'lchash xatosi (tarmoq uzilishi, ishonchsiz DNS resolver) xavfsizlik xatosi
   sifatida baholanmaydi: bunday nazorat "o'lchanmadi" deb belgilanadi.
+- **Sur'at:** bir host'ga ketma-ket ulanishlar orasida kamida 1 s (qayta urinishdan
+  oldin ham); research va review skanlarida saytlar orasida 5 s + tasodifiy jitter.
+  Qiymatlar `sergak.toml` ning `[network]` bo'limida (`per_host_min_interval`,
+  `batch_pause`, `batch_jitter`) va har bir hisobotda (`evidence.toolchain.network`).
 
 ## Mas'uliyatli foydalanish
 

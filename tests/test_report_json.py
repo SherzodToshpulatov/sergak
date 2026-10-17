@@ -247,8 +247,9 @@ def test_scan_records_toolchain(monkeypatch):
     monkeypatch.setattr(dnsrec, "collect", lambda *a, **kw: (DNS, []))
     tc = Engine().scan("https://t.uz").evidence.toolchain
     assert set(tc) == {"sergak", "publicsuffixlist", "certifi", "dnspython", "cryptography",
-                       "httpx"}
-    assert all(isinstance(v, str) and v for v in tc.values())
+                       "httpx", "network"}
+    assert all(isinstance(v, str) and v for k, v in tc.items() if k != "network")
+    assert tc["network"] == {"per_host_min_interval": 1.0, "per_host_waited_seconds": 0.0}
     # JSON orqali saqlanadi va tiklanadi
     assert Evidence.from_dict(json.loads(json.dumps(Evidence("u", "u", 200, [],
                                                              toolchain=tc).to_dict()))).toolchain == tc

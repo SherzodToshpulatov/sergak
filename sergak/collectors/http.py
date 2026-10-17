@@ -25,10 +25,11 @@ from __future__ import annotations
 import ssl
 from contextlib import ExitStack
 from datetime import datetime, timezone
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from sergak import __version__
 from sergak.collectors import netguard, retry
+from sergak.collectors.ratelimit import HostRateLimiter
 from sergak.evidence import Evidence, RequestLog
 
 USER_AGENT = f"Sergak/{__version__} (passiv xavfsizlik auditi)"
@@ -64,7 +65,10 @@ def cert_error(exc: BaseException) -> ssl.SSLCertVerificationError | None:
 
 
 def collect(url: str, *, block_private: bool = True, timeout: float = 10.0,
-            vantage: str = "", allowed_ports=None) -> Evidence:
+            vantage: str = "", allowed_ports=None,
+            limiter: HostRateLimiter | None = None) -> Evidence:
+    """limiter — bir host'ga sur'at cheklovi (None: standart oraliq bilan yangisi)."""
+    limiter = limiter or HostRateLimiter()
     import httpx
 
     chain: list[str] = []
@@ -78,14 +82,20 @@ def collect(url: str, *, block_private: bool = True, timeout: float = 10.0,
         for _ in range(MAX_REDIRECTS + 1):
             hop = current
 
+            hop_host = urlsplit(hop).hostname or ""
+
             def guard():
                 netguard.check_port(hop, allowed_ports)      # DNS'dan oldin, so'rovsiz
                 if block_private:
                     netguard.check_url(hop)
+                limiter.before(hop_host)
+
+            def done():
+                limiter.after(hop_host)
             err = None
             try:
                 resp, record = retry.call(lambda: client.get(hop), log=log, before=guard,
-                                          entry=lambda: RequestLog("GET", hop, None))
+                                          after=done, entry=lambda: RequestLog("GET", hop, None))
                 hop_verified = True
             except httpx.ConnectError as e:
                 err = cert_error(e)
@@ -99,7 +109,7 @@ def collect(url: str, *, block_private: bool = True, timeout: float = 10.0,
                 if unverified is None:
                     unverified = stack.enter_context(_client(False, timeout))
                 resp, record = retry.call(
-                    lambda: unverified.get(hop), log=log, before=guard,
+                    lambda: unverified.get(hop), log=log, before=guard, after=done,
                     entry=lambda: RequestLog("GET", hop, None, verified=False))
                 hop_verified = False
             record.status_code = resp.status_code

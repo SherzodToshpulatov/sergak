@@ -65,6 +65,8 @@ services:
     environment:
       <<: *api-env
       SERGAK_API_VANTAGE: ${SERGAK_API_VANTAGE:?SERGAK_API_VANTAGE kerak}
+      SERGAK_API_PER_HOST_MIN_INTERVAL: ${SERGAK_API_PER_HOST_MIN_INTERVAL:-1.0}
+      SERGAK_API_WORKER_MAX_JOBS: ${SERGAK_API_WORKER_MAX_JOBS:-4}
     depends_on:
       api:
         condition: service_healthy        # migratsiyalar api'da qo'llangandan keyin

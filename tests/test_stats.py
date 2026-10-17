@@ -232,7 +232,7 @@ def test_missing_source_is_error(capsys, tmp_path):
 # --- research yozuvidagi sektor ----------------------------------------------
 
 def _fake_scan(monkeypatch):
-    def scan(self, url, *, block_private=True, vantage=""):
+    def scan(self, url, *, block_private=True, vantage="", **kw):
         return Engine().analyze(Evidence(url, url, 200, [], vantage=vantage, tls=TLS, dns=dns()))
     monkeypatch.setattr(Engine, "scan", scan)
 

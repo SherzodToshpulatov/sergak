@@ -1,7 +1,7 @@
 # Sergak — qarorlar jurnali (rules-v2.0)
 
-Holat: 2026-10-17. `rules-v2.0` tegida 346 ta test; joriy ish nusxasida yadro 460 ta,
-sergak-api 88 ta (Postgres migratsiya testi va git tarixisiz checkout'da invariant
+Holat: 2026-10-17. `rules-v2.0` tegida 346 ta test; joriy ish nusxasida yadro 489 ta,
+sergak-api 94 ta (Postgres migratsiya testi va git tarixisiz checkout'da invariant
 testlari o'tkaziladi) — hammasi o'tadi (`.venv/bin/pytest`). Asl `tests/test_core.py`
 (66 ta test) sessiya davomida o'zgartirilmagan. Yadro versiyasi 0.2.0.
 
@@ -509,6 +509,48 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       ekani (yo'l, versiya 0.1.0) tekshiriladi; worktree oxirida o'chiriladi. Natija
       (2026-10-17): `rules-v2.0` (5370cbb) — 8 ta holat, 136 finding, farq yo'q.
     - Testlar: `tests/test_corpus.py` (tegsiz ham), `tests/test_rules_invariant.py`.
+
+51. **Sur'atni cheklash (tarmoq xatti-harakati).**
+    - Sizning qarorlaringiz: ✔
+      - `sergak.toml` `[network]`: `per_host_min_interval` (standart 1.0 s) — bir host'ga
+        ketma-ket ulanishlar orasida; HTTP, tekshiruvsiz qayta so'rov, TLS handshake va
+        AIA bo'ysunadi; DNS (resolver'ga) bo'ysunmaydi; qayta urinishdan oldingi kutish
+        ham shu oraliqdan kam emas.
+      - `batch_pause` (standart 5 s) + kichik tasodifiy jitter — research va
+        review_scan'da saytlar orasida.
+      - Worker: bir host'ga bir vaqtda faqat bitta skan (Redis lock), umumiy
+        parallellik sozlanadigan.
+      - Qo'llangan qiymatlar dalilda: `evidence.toolchain.network`
+        (`per_host_min_interval`, `per_host_waited_seconds` va chaqiruvchining
+        qiymatlari: research'da `batch_pause`, `batch_jitter`, `batch_paused_seconds`;
+        worker'da `worker_max_jobs`, `host_lock`). Sxema o'zgarmadi (toolchain — erkin
+        lug'at).
+      - Check'lar va status/q o'zgarmadi: invariant va korpus testlari o'tadi.
+    - Tafsilotlar — men tanlaganlar (tarmoq xatti-harakati): ⚠
+      1. Oraliq oldingi ulanish **tugagan** paytdan o'lchanadi (boshlanishidan emas):
+         timeout'dan keyingi qayta urinish ham to'liq oraliq kutadi. Qat'iyroq tanlov.
+      2. Host kaliti — hostname (kichik harf); bir host'ning turli portlari bitta
+         cheklovga bo'ysunadi.
+      3. Cheklov bitta skan (jarayon) ichida. Worker'ning parallel job'lari turli
+         saytlarni skan qilganda umumiy CA host'iga (AIA, masalan `*.lencr.org`)
+         so'rovlar jarayonlararo muvofiqlashtirilmaydi.
+      4. CLI standarti ham 1.0 s (konfiguratsiyasiz ham) — oddiy `sergak passive`
+         avvalgidan sekinroq; `per_host_min_interval = 0` — o'chiradi.
+      5. Research pauzasi alohida CLI chaqiruvlari orasida ham ishlaydi: oxirgi
+         urinish (`attempts.jsonl` oxirgi qatori, `time`) dan beri `batch_pause +
+         [0, batch_jitter]` o'tmagan bo'lsa, qolgani kutiladi; jurnal bo'lmasa pauza yo'q.
+      6. Jitter faqat qo'shiladi: [0, `batch_jitter`] s (standart 1.0 s) — pauza hech
+         qachon `batch_pause` dan qisqa emas.
+      7. review_scan: pauza har bir urinishdan oldin (birinchisidan tashqari) — bir
+         saytning qayta urinishlari ham (har biri alohida jarayon).
+      8. Worker lock: kalit — sayt kaliti (`www.` siz host); TTL `job_timeout + 60` s;
+         band bo'lsa arq `Retry(defer=30 s)`, 20 urinishdan keyin skan `failed`
+         ("host_lock"); `worker_max_jobs` standart 4. `max_tries` endi 20, lekin skan
+         takrorlanmaydi (`run_scan` faqat `queued` holatdagi skanni bajaradi).
+      9. `[network]` noto'g'ri bo'lsa (manfiy, son emas, noma'lum kalit) — har qanday
+         `passive` buyrug'i skandan oldin to'xtaydi (chiqish kodi 2).
+    - Testlar: `tests/test_ratelimit.py` (soxta soat, haqiqiy kutishsiz),
+      `api/tests/test_ratelimit_worker.py`.
 
 ---
 

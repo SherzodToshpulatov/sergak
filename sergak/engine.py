@@ -181,26 +181,35 @@ class Engine:
         )
 
     def scan(self, url: str, *, block_private: bool = True, vantage: str = "",
-             allowed_ports=None) -> Report:
+             allowed_ports=None, min_interval: float | None = None,
+             network: dict | None = None) -> Report:
         """allowed_ports: None — cheklovsiz (CLI standarti). To'plam berilsa,
         HTTP hop'lari (redirect ham) va AIA yuklash faqat shu portlarga;
         HTTP'da buzilish — PortPolicyViolation (skan to'xtaydi), AIA'da —
-        so'rov yuborilmaydi va zanjir o'lchanmagan deb belgilanadi."""
+        so'rov yuborilmaydi va zanjir o'lchanmagan deb belgilanadi.
+
+        min_interval: bir host'ga ketma-ket ulanishlar orasidagi minimal vaqt
+        (None — standart 1.0 s; HTTP, TLS, AIA; DNS emas). network — chaqiruvchi
+        qo'llagan boshqa tarmoq qiymatlari (masalan, batch pauza); qo'llangan
+        qiymatlar evidence.toolchain["network"] ga yoziladi."""
         from urllib.parse import urlparse
 
-        from sergak.collectors import dnsrec, http, tls
+        from sergak.collectors import dnsrec, http, ratelimit, tls
+
+        limiter = ratelimit.HostRateLimiter(
+            ratelimit.DEFAULT_MIN_INTERVAL if min_interval is None else min_interval)
 
         ports = None if allowed_ports is None else frozenset(allowed_ports)
         # HTTP kollektori majburiy: u ishlamasa, baholanadigan sahifa yo'q.
         evidence = http.collect(url, block_private=block_private, vantage=vantage,
-                                allowed_ports=ports)
+                                allowed_ports=ports, limiter=limiter)
         evidence.port_policy = None if ports is None else sorted(ports)
         host = urlparse(evidence.final_url).hostname or ""
         # Qo'shimcha kollektorlar skanni to'xtatmaydi: xato dalilga yoziladi,
         # tegishli check'lar o'lchanmagan deb belgilanadi.
         for field_name, collect in (
             ("tls", lambda: tls.collect(evidence.final_url, block_private=block_private,
-                                        allowed_ports=ports)),
+                                        allowed_ports=ports, limiter=limiter)),
             ("dns", lambda: dnsrec.collect(host)),
         ):
             try:
@@ -210,4 +219,9 @@ class Engine:
             setattr(evidence, field_name, data)
             evidence.requests.extend(log)
         evidence.toolchain = toolchain()
+        evidence.toolchain["network"] = {
+            **(network or {}),
+            "per_host_min_interval": limiter.min_interval,
+            "per_host_waited_seconds": round(sum(limiter.waited.values()), 3),
+        }
         return self.analyze(evidence)

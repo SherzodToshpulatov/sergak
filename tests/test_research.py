@@ -29,7 +29,7 @@ def complete_evidence(url="https://t.uz", **kw):
 def fake_scan(monkeypatch):
     calls = []
 
-    def scan(self, url, *, block_private=True, vantage=""):
+    def scan(self, url, *, block_private=True, vantage="", **kw):
         calls.append(vantage)
         return Engine().analyze(complete_evidence(url, vantage=vantage))
     monkeypatch.setattr(Engine, "scan", scan)
