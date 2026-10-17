@@ -22,10 +22,12 @@ log = logging.getLogger(__name__)
 # Report JSON sxemasi. Format o'zgarsa oshiriladi; yangiroq sxemali fayl
 # eski Sergak bilan yuklanmaydi (tushunarli xato bilan). Sxema yo'q = 0
 # (rules-v2.0 dan oldingi fayllar) — moslik qatlami orqali yuklanadi.
-SCHEMA_VERSION = 1
+#   1 — rules-v2.0 (Sergak 0.1.0)
+#   2 — evidence.port_policy qo'shildi (Sergak 0.2.0); 0 va 1 ham o'qiladi
+SCHEMA_VERSION = 2
 REPORT_KEYS = {"schema_version", "engine_version", "valid", "complete", "http_tls_verified",
                "tls_verified", "evidence", "findings", "scores"}
-TOOLCHAIN_PACKAGES = ("publicsuffixlist", "certifi", "dnspython", "cryptography")
+TOOLCHAIN_PACKAGES = ("publicsuffixlist", "certifi", "dnspython", "cryptography", "httpx")
 
 
 class UnsupportedSchema(SchemaError):
@@ -178,18 +180,27 @@ class Engine:
             scores=score_all(findings),
         )
 
-    def scan(self, url: str, *, block_private: bool = True, vantage: str = "") -> Report:
+    def scan(self, url: str, *, block_private: bool = True, vantage: str = "",
+             allowed_ports=None) -> Report:
+        """allowed_ports: None — cheklovsiz (CLI standarti). To'plam berilsa,
+        HTTP hop'lari (redirect ham) va AIA yuklash faqat shu portlarga;
+        HTTP'da buzilish — PortPolicyViolation (skan to'xtaydi), AIA'da —
+        so'rov yuborilmaydi va zanjir o'lchanmagan deb belgilanadi."""
         from urllib.parse import urlparse
 
         from sergak.collectors import dnsrec, http, tls
 
+        ports = None if allowed_ports is None else frozenset(allowed_ports)
         # HTTP kollektori majburiy: u ishlamasa, baholanadigan sahifa yo'q.
-        evidence = http.collect(url, block_private=block_private, vantage=vantage)
+        evidence = http.collect(url, block_private=block_private, vantage=vantage,
+                                allowed_ports=ports)
+        evidence.port_policy = None if ports is None else sorted(ports)
         host = urlparse(evidence.final_url).hostname or ""
         # Qo'shimcha kollektorlar skanni to'xtatmaydi: xato dalilga yoziladi,
         # tegishli check'lar o'lchanmagan deb belgilanadi.
         for field_name, collect in (
-            ("tls", lambda: tls.collect(evidence.final_url, block_private=block_private)),
+            ("tls", lambda: tls.collect(evidence.final_url, block_private=block_private,
+                                        allowed_ports=ports)),
             ("dns", lambda: dnsrec.collect(host)),
         ):
             try:

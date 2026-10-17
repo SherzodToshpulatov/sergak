@@ -1,0 +1,73 @@
+# Sergak API: api, worker, postgres, redis.
+#
+#   export POSTGRES_PASSWORD=...          # majburiy
+#   export SERGAK_API_IP_HASH_KEY=...     # majburiy: IP'lar faqat HMAC bilan saqlanadi
+#   export SERGAK_API_VANTAGE=Toshkent    # majburiy: worker skan joyi
+#   docker compose up --build
+#
+# API faqat localhost'da ochiladi (127.0.0.1:8000); tashqariga — teskari proksi
+# orqali (u holda SERGAK_API_TRUST_PROXY=true).
+
+x-api-env: &api-env
+  SERGAK_API_DATABASE_URL: postgresql+psycopg://sergak:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD kerak}@postgres:5432/sergak
+  SERGAK_API_REDIS_URL: redis://redis:6379
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sergak
+      POSTGRES_USER: sergak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD kerak}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sergak -d sergak"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    image: sergak-api:local
+    command:
+      - sh
+      - -c
+      - sergak-api migrate && exec uvicorn --factory sergak_api.app:create_app --host 0.0.0.0 --port 8000
+    environment:
+      <<: *api-env
+      SERGAK_API_IP_HASH_KEY: ${SERGAK_API_IP_HASH_KEY:?SERGAK_API_IP_HASH_KEY kerak}
+      SERGAK_API_CORS_ORIGINS: ${SERGAK_API_CORS_ORIGINS:-["http://localhost:5173"]}
+      SERGAK_API_RATE_LIMIT_PER_HOUR: ${SERGAK_API_RATE_LIMIT_PER_HOUR:-10}
+      SERGAK_API_DOMAIN_COOLDOWN_MINUTES: ${SERGAK_API_DOMAIN_COOLDOWN_MINUTES:-60}
+      SERGAK_API_TRUST_PROXY: ${SERGAK_API_TRUST_PROXY:-false}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    image: sergak-api:local
+    command: arq sergak_api.worker.WorkerSettings
+    environment:
+      <<: *api-env
+      SERGAK_API_VANTAGE: ${SERGAK_API_VANTAGE:?SERGAK_API_VANTAGE kerak}
+    depends_on:
+      api:
+        condition: service_healthy        # migratsiyalar api'da qo'llangandan keyin
+
+volumes:
+  pgdata:

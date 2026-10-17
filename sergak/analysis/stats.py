@@ -10,9 +10,9 @@ Kirish:
     fayl.json   — bitta hisobot.
 
 Faqat complete=True va valid=True hisobotlar olinadi; qolganlari sababi bilan
-sanaladi. Bir URL bir necha marta uchrasa, eng oxirgi (collected_at) yaroqli
-yozuv olinadi — n "baholangan saytlar soni" bo'lishi uchun; takrorlar soni
-ko'rsatiladi.
+sanaladi. Bir sayt (sergak.sitekey.site_key: "www." siz host — sergak-api bilan
+bir xil ta'rif) bir necha marta uchrasa, eng oxirgi (collected_at) yaroqli yozuv
+olinadi — n "baholangan saytlar soni" bo'lishi uchun; takrorlar soni ko'rsatiladi.
 
 Har bir check uchun:
     n               — baholangan saytlar (NOT_APPLICABLE va NOT_MEASURED chiqariladi)
@@ -39,6 +39,7 @@ from pathlib import Path
 from sergak.checks.base import Status
 from sergak.engine import Report
 from sergak.scoring import SERGAK_V2
+from sergak.sitekey import site_key
 
 TOP_ISSUES = 5
 NO_SECTOR = "(sektor yo'q)"
@@ -57,6 +58,10 @@ class Record:
     vantage: str = ""
     collected_at: str = ""
     source: str = ""                    # fayl yoki fayl:qator — xabarlar uchun
+    site: str = ""                      # site_key(url); bo'sh bo'lsa url dan hisoblanadi
+
+    def __post_init__(self):
+        self.site = self.site or site_key(self.url)
 
 
 @dataclass
@@ -115,12 +120,12 @@ def load(path: str | Path) -> Loaded:
         rec = Record(url=rep.evidence.url, report=rep, sector=entry.get("sector"),
                      vantage=entry.get("vantage") or rep.evidence.vantage,
                      collected_at=rep.evidence.collected_at, source=source)
-        prev = usable.get(rec.url)
+        prev = usable.get(rec.site)
         if prev is not None:
-            out.skipped["takroriy URL (eng oxirgisi olindi)"] += 1
+            out.skipped["takroriy sayt (eng oxirgisi olindi)"] += 1
             if prev.collected_at > rec.collected_at:
                 continue
-        usable[rec.url] = rec
+        usable[rec.site] = rec
     out.records = list(usable.values())
     return out
 

@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from urllib.parse import urlparse
 
-from sergak.checks.base import Check, DnsCheck, Finding, final_tls_error, tls_chain_completed
+from sergak.checks.base import (Check, DnsCheck, Finding, aia_port_policy_reason,
+                                final_tls_error, tls_chain_completed)
 from sergak.collectors.tls import NO_ISSUER_CODES
 from sergak.evidence import Evidence
 from sergak.registry import register
@@ -129,8 +130,9 @@ class TLSCertificateCheck(TLSCheck):
                 return self.unmeasured(f"AIA tekshirilmagan: zanjirni baholab bo'lmadi ({msg})",
                                        observed=observed)
             if aia.get("measured") is False:
-                return self.unmeasured(f"AIA yuklashda tarmoq xatosi: {aia.get('error')}",
-                                       observed=observed)
+                reason = (aia_port_policy_reason(evidence)
+                          or f"AIA yuklashda tarmoq xatosi: {aia.get('error')}")
+                return self.unmeasured(reason, observed=observed)
             detail = aia.get("error")
             if aia.get("verifier_reason") and aia["verifier_reason"] != detail:
                 detail += f"; tekshiruvchi: {aia['verifier_reason']}"
@@ -212,7 +214,7 @@ class CAACheck(DnsCheck):
     """
     check_id = "caa"
     name = "CAA yozuvi"
-    recommendation = 'example.uz. CAA 0 issue "letsencrypt.org"'
+    recommendation = 'example.com. CAA 0 issue "letsencrypt.org"'
     cwe = "CWE-295"
     owasp = TLS_OWASP
 

@@ -8,7 +8,8 @@ permissions:
   contents: read
 
 jobs:
-  pytest:
+  core:
+    name: sergak (yadro)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -26,4 +27,73 @@ jobs:
       # Testlar tarmoqsiz: tests/conftest.py har qanday tashqi ulanish, DNS
       # so'rovi va UDP yuborishni taqiqlaydi — urinish testni yiqitadi.
       - name: pytest (tarmoqsiz)
-        run: python -m pytest -q
+        run: python -m pytest -q tests
+
+  api:
+    name: sergak-api
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sergak
+          POSTGRES_USER: sergak
+          POSTGRES_PASSWORD: sergak
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U sergak -d sergak"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            api/pyproject.toml
+      - name: O'rnatish
+        run: python -m pip install -e . -e "./api[dev]"
+      # Tarmoqsiz (soxta Engine, SQLite); Postgres faqat migratsiya testi uchun (loopback).
+      - name: pytest
+        env:
+          SERGAK_API_TEST_POSTGRES_URL: postgresql+psycopg://sergak:sergak@localhost:5432/sergak
+        run: python -m pytest -q api/tests
+
+  invariant:
+    name: qoidalar invarianti (rules-v2.0 bilan status/q)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # rules-v2.0 tegi kerak
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: O'rnatish
+        run: python -m pip install -e ".[dev]"
+      # pytest boshqa job'larda; bu yerda faqat review/ solishtiruvi.
+      - name: review/ — rules-v2.0 va joriy yadro
+        run: python scripts/check_rules_invariant.py --no-pytest
+      - name: Invariant skriptining o'z testlari
+        run: python -m pytest -q tests/test_rules_invariant.py
+      # review/ maxfiyligi: hostname'lar faqat allowlist'dan (badssl.com), runs.jsonl va
+      # xato matnlarida lokal yo'l va IP yo'q. Buzilsa — CI yiqiladi.
+      - name: review/ maxfiyligi
+        run: python scripts/review_privacy.py
+
+  image:
+    name: API image (faqat passiv)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (ichida `sergak-api check-image`)
+        run: docker build -f api/Dockerfile -t sergak-api:ci .
+      - name: sergak_active import qilinmasligi
+        run: |
+          docker run --rm sergak-api:ci sergak-api check-image
+          docker run --rm sergak-api:ci python -c "import importlib.util, sys; sys.exit(importlib.util.find_spec('sergak_active') is not None)"

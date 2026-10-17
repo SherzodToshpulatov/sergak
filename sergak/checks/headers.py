@@ -10,7 +10,7 @@ import re
 from urllib.parse import urlparse
 
 from sergak.checks.base import (CONFLICT_ISSUE, Check, Finding, HeaderCheck,
-                                browser_sees_tls_error)
+                                aia_port_policy_reason, browser_sees_tls_error)
 from sergak.evidence import Evidence
 from sergak.registry import register
 
@@ -113,8 +113,9 @@ class HSTSCheck(HeaderCheck):
         values = [v.strip() for v in evidence.header_values(self.header_name)]
         if values and _is_https(evidence) and browser_sees_tls_error(evidence) is None:
             # Brauzer TLS xatosini ko'radimi — noma'lum (AIA o'lchanmadi).
-            return self.unmeasured("TLS ulanishi holati aniqlanmadi: brauzer HSTS'ni "
-                                   "qabul qilishi noma'lum", observed=values)
+            reason = (aia_port_policy_reason(evidence)
+                      or "TLS ulanishi holati aniqlanmadi: brauzer HSTS'ni qabul qilishi noma'lum")
+            return self.unmeasured(reason, observed=values)
         return super().run(evidence)
 
     def assess(self, values, evidence):

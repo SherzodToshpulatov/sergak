@@ -115,3 +115,58 @@ def test_network_is_blocked_in_tests():
         socket.create_connection(("93.184.215.14", 443), timeout=1)
     with pytest.raises(RuntimeError, match="DNS example.com"):
         socket.getaddrinfo("example.com", 443)
+
+
+# --- Eskirgan fayl (barcha urinishlar xato) -----------------------------------
+
+def _runs(path):
+    return [json.loads(x) for x in (path / "runs.jsonl").read_text().splitlines()]
+
+
+def test_stale_file_marked_with_origin_run(scan, tmp_path, monkeypatch):
+    (tmp_path / "a.uz.json").write_text(report_json("http://a.uz"))
+    (tmp_path / "runs.jsonl").write_text(json.dumps({"run_id": "2026-10-01T00:00:00Z", "files": {
+        "a.uz.json": {"url": "http://a.uz", "result": "complete",
+                      "run": "2026-10-01T00:00:00Z", "stale": False}}}) + "\n")
+    monkeypatch.setattr(scan, "run_cli", runner_from({"http://a.uz": ["reset"] * 3}))
+    assert scan.main(["http://a.uz", "--dir", str(tmp_path)]) == 1
+    runs = _runs(tmp_path)
+    assert len(runs) == 2                                       # tarix saqlanadi
+    info = runs[-1]["files"]["a.uz.json"]
+    assert (info["stale"], info["run"], info["result"]) == (True, "2026-10-01T00:00:00Z", "failed")
+    summary = (tmp_path / "summary.md").read_text()
+    assert "eskirgan (yugurish 2026-10-01T00:00:00Z)" in summary
+    assert "**eskirgan fayllar: a.uz**" in summary
+
+
+def test_stale_without_run_log_uses_collected_at(scan, tmp_path, monkeypatch):
+    (tmp_path / "a.uz.json").write_text(report_json("http://a.uz"))
+    monkeypatch.setattr(scan, "run_cli", runner_from({"http://a.uz": ["reset"] * 3}))
+    scan.main(["http://a.uz", "--dir", str(tmp_path)])
+    info = _runs(tmp_path)[-1]["files"]["a.uz.json"]
+    assert info["stale"] and info["run"].startswith("noma'lum (collected_at ")
+
+
+def test_successful_run_clears_stale(scan, tmp_path, monkeypatch):
+    (tmp_path / "a.uz.json").write_text(report_json("http://a.uz"))
+    monkeypatch.setattr(scan, "run_cli", runner_from({"http://a.uz": ["reset"] * 3 + ["ok"]}))
+    scan.main(["http://a.uz", "--dir", str(tmp_path)])
+    assert scan.main(["http://a.uz", "--dir", str(tmp_path)]) == 0
+    runs = _runs(tmp_path)
+    assert runs[-1]["files"]["a.uz.json"] == {"url": "http://a.uz", "result": "complete",
+                                              "run": runs[-1]["run_id"], "stale": False}
+    assert "eskirgan fayl yo'q" in (tmp_path / "summary.md").read_text()
+
+
+def test_run_log_is_not_read_as_report(scan, tmp_path, monkeypatch):
+    from sergak.analysis import stats
+    monkeypatch.setattr(scan, "run_cli", runner_from({"http://a.uz": ["ok"]}))
+    scan.main(["http://a.uz", "--dir", str(tmp_path)])
+    loaded = stats.load(tmp_path)
+    assert loaded.total == 1 and not loaded.unreadable
+
+
+def test_summary_without_run_log(tmp_path):
+    summary = load("review_summary")
+    (tmp_path / "a.uz.json").write_text(report_json("http://a.uz"))
+    assert "runs.jsonl) yo'q" in summary.build(tmp_path)

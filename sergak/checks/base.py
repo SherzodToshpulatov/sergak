@@ -74,6 +74,16 @@ def tls_chain_completed(evidence: Evidence) -> bool:
     return bool(((evidence.tls or {}).get("aia") or {}).get("chain_completed"))
 
 
+def aia_port_policy_reason(evidence: Evidence) -> str | None:
+    """AIA manzili skan qiluvchining port siyosati bilan bloklangan bo'lsa — sabab.
+    Bu saytning holati emas: tegishli check'lar o'lchanmagan (status/q o'zgarmaydi)."""
+    aia = (evidence.tls or {}).get("aia") or {}
+    if not aia.get("port_policy"):
+        return None
+    return ("O'lchanmadi: AIA manzili server port siyosati bilan bloklandi "
+            f"(port {aia.get('blocked_port', '?')})")
+
+
 def final_tls_error(evidence: Evidence) -> dict | None:
     """Yakuniy sahifa ulanishidagi sertifikat xatosi (HTTP kollektoridan)."""
     if evidence.http_tls_verified:

@@ -194,7 +194,7 @@ def test_missing_flags_do_not_warn(caplog):
 # --- schema_version va qat'iylik ---------------------------------------------
 
 def test_schema_version_written():
-    assert as_json(report())["schema_version"] == SCHEMA_VERSION == 1
+    assert as_json(report())["schema_version"] == SCHEMA_VERSION == 2
 
 
 def test_newer_schema_gives_clear_error():
@@ -246,7 +246,8 @@ def test_scan_records_toolchain(monkeypatch):
     monkeypatch.setattr(tls, "collect", lambda *a, **kw: (TLS, []))
     monkeypatch.setattr(dnsrec, "collect", lambda *a, **kw: (DNS, []))
     tc = Engine().scan("https://t.uz").evidence.toolchain
-    assert set(tc) == {"sergak", "publicsuffixlist", "certifi", "dnspython", "cryptography"}
+    assert set(tc) == {"sergak", "publicsuffixlist", "certifi", "dnspython", "cryptography",
+                       "httpx"}
     assert all(isinstance(v, str) and v for v in tc.values())
     # JSON orqali saqlanadi va tiklanadi
     assert Evidence.from_dict(json.loads(json.dumps(Evidence("u", "u", 200, [],
@@ -258,3 +259,39 @@ def test_research_entry_has_profiles(tmp_path):
     entry = research.append(report(vantage="Toshkent"), tmp_path / "pool.jsonl")
     assert entry["profiles"] == ["sergak-v2", "sergak-v1"]
     assert entry["primary_profile"] == "sergak-v2"
+
+
+# --- Sxema 1 (rules-v2.0, Sergak 0.1.0) fayllari ------------------------------
+
+def _as_schema_1(d):
+    """Joriy hisobotni sxema 1 shakliga keltiradi (port_policy yo'q)."""
+    d = json.loads(json.dumps(d))
+    d["schema_version"] = 1
+    d["engine_version"] = "0.1.0"
+    del d["evidence"]["port_policy"]
+    return d
+
+
+def test_schema_1_report_loads(caplog):
+    rep = report()
+    with caplog.at_level("WARNING", logger="sergak.engine"):
+        back = Report.from_dict(_as_schema_1(as_json(rep)))
+    assert caplog.records == []
+    assert back.evidence.port_policy is None
+    assert back.findings == rep.findings and back.scores == rep.scores
+    # qayta yozilsa — joriy sxemada
+    assert as_json(back)["schema_version"] == 2 and as_json(back)["evidence"]["port_policy"] is None
+
+
+def test_schema_1_review_files_load():
+    """rules-v2.0 (Sergak 0.1.0) yozgan haqiqiy review fayli — tests/data da saqlangan
+    namuna (review/ endi joriy sxemada qayta yaratiladi)."""
+    from pathlib import Path
+    files = sorted((Path(__file__).parent / "data").glob("schema1-*.json"))
+    assert files
+    for p in files:
+        d = json.loads(p.read_text())
+        assert d["schema_version"] == 1
+        back = Report.from_dict(d)
+        assert [(f.check_id, f.status.value, f.quality) for f in back.findings] == [
+            (f["check_id"], f["status"], f["quality"]) for f in d["findings"]]

@@ -93,7 +93,7 @@ def result(pool):
 def test_skipped_records_counted(result):
     assert (result["records_total"], result["used"], result["skipped_total"]) == (11, 6, 5)
     assert result["skipped"] == {
-        "takroriy URL (eng oxirgisi olindi)": 1,
+        "takroriy sayt (eng oxirgisi olindi)": 1,
         "complete=False (o'lchanmagan check bor)": 1,
         "valid=False (xato sahifasi)": 1,
         "o'qib bo'lmadi": 2,
@@ -270,3 +270,34 @@ def test_broken_line_does_not_drop_following_records(tmp_path):
     assert (loaded.total, loaded.skipped["o'qib bo'lmadi"]) == (4, 2)
     assert [u.split(": ", 1)[0].rsplit("/", 1)[-1] for u in loaded.unreadable] == [
         "pool.jsonl:1", "pool.jsonl:3"]                       # qaysi qator ekani ko'rinadi
+
+
+
+# --- Sayt kaliti: www siz host (sergak-api bilan bir xil) ----------------------
+
+@pytest.mark.parametrize("value,key", [
+    ("https://www.Example.UZ./path?q=1", "example.uz"),
+    ("http://example.uz:8080/", "example.uz"),
+    ("WWW.example.uz", "example.uz"),
+    ("https://my.gov.uz/", "my.gov.uz"),                   # asosiy domen (PSL) emas
+    ("https://www.www.uz/", "www.uz"),
+    ("https://пример.uz/", "xn--e1afmkfd.uz"),             # IDNA
+])
+def test_site_key(value, key):
+    from sergak.sitekey import site_key
+    assert site_key(value) == key
+
+
+def test_duplicates_detected_by_site_key(tmp_path):
+    p = tmp_path / "pool.jsonl"
+    rows = [("https://www.a.uz/", "2026-10-01T00:00:00+00:00", []),
+            ("http://a.uz/sahifa", "2026-10-05T00:00:00+00:00", [(HSTS, "max-age=0")]),
+            ("https://my.gov.uz/", "2026-10-01T00:00:00+00:00", []),
+            ("https://gov.uz/", "2026-10-01T00:00:00+00:00", [])]
+    p.write_text("\n".join(json.dumps(entry(u, report(u, h, at=at)), default=str)
+                           for u, at, h in rows) + "\n")
+    loaded = stats.load(p)
+    assert sorted(r.site for r in loaded.records) == ["a.uz", "gov.uz", "my.gov.uz"]
+    assert loaded.skipped["takroriy sayt (eng oxirgisi olindi)"] == 1
+    a = next(r for r in loaded.records if r.site == "a.uz")
+    assert a.url == "http://a.uz/sahifa"                     # eng oxirgisi

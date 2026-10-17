@@ -1,0 +1,16 @@
+# review/ da commit qilinadigan fayllarda ruxsat etilgan hostname'lar, toifalar bo'yicha.
+# "*.X" — X va uning barcha subdomenlari; "X" — faqat aynan X.
+# Har bir qo'shimcha — maxfiylik qarori (review/DECISIONS.md, 49-band).
+
+[test_sites]
+*.badssl.com
+
+[ca_infra]
+*.lencr.org
+letsencrypt.org
+
+[reserved]
+example.com
+example.net
+example.org
+*.example

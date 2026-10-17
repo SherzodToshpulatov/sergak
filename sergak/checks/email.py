@@ -208,7 +208,7 @@ class DMARCCheck(DnsCheck):
     Xom yozuv dalilda (Evidence.dns) va observed'da saqlanadi."""
     check_id = "dmarc"
     name = "DMARC"
-    recommendation = "v=DMARC1; p=reject; rua=mailto:dmarc@example.uz"
+    recommendation = "v=DMARC1; p=reject; rua=mailto:dmarc@example.com"
     cwe = CWE_SPOOF
     owasp = "RFC 7489"
 

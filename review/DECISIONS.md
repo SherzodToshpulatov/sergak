@@ -1,9 +1,16 @@
 # Sergak — qarorlar jurnali (rules-v2.0)
 
-Holat: 2026-10-17. `rules-v2.0` tegida 346 ta test; joriy ish nusxasida 367 ta — hammasi o'tadi (`.venv/bin/pytest`). Asl `tests/test_core.py`
-(66 ta test) sessiya davomida o'zgartirilmagan.
+Holat: 2026-10-17. `rules-v2.0` tegida 346 ta test; joriy ish nusxasida yadro 448 ta,
+sergak-api 88 ta (Postgres migratsiya testi va git tarixisiz checkout'da invariant
+testlari o'tkaziladi) — hammasi o'tadi (`.venv/bin/pytest`). Asl `tests/test_core.py`
+(66 ta test) sessiya davomida o'zgartirilmagan. Yadro versiyasi 0.2.0.
 
-Hisobot JSON sxemasi: `schema_version = 1`. Ballash profillari: `sergak-v2` (asosiy),
+**Qoidalar invarianti** (45-band): `pytest` o'tadi va `review/` dagi barcha
+findings'ning status/q qiymatlari `rules-v2.0` bilan bir xil — tekshiruv:
+`python scripts/check_rules_invariant.py`. Check'lar kodi faqat matn (sabab) bo'yicha
+o'zgarishi mumkin.
+
+Hisobot JSON sxemasi: `schema_version = 2` (Sergak 0.2.0; 0 va 1 ham o'qiladi). Ballash profillari: `sergak-v2` (asosiy),
 `sergak-v1`.
 
 Bog'liqliklar (`.venv`, skan dalilida `evidence.toolchain` sifatida ham yoziladi):
@@ -121,6 +128,11 @@ urinish va ikki marta muvaffaqiyatsizlik, TLS, DNS, complete, CLI, research),
 Holat: ✔ — tasdiqlangan (2026-10-17 dagi qarorlar) yoki sizning ko'rsatmangiz bo'yicha
 o'zgartirilgan; ⚠ — hali tasdiqlanmagan.
 
+Qoida (2026-10-17 dan): faqat quyidagi to'rt toifadagi qarorlar ⚠ bilan tasdiqqa
+chiqariladi — (1) check status/q, (2) ma'lumotni saqlash/o'chirish, (3) maxfiylik/
+anonimlashtirish, (4) tarmoq xatti-harakati. Qolgan qarorlar ishlab chiquvchi
+tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
+
 ### TLS / sertifikat
 
 1. **Ishonch ombori — certifi (Mozilla), tizim ombori emas.** AIA bo'yicha ko'rsatmada
@@ -229,7 +241,7 @@ o'zgartirilgan; ⚠ — hali tasdiqlanmagan.
 28. **DMARC `quarantine; pct=0` → 0** (0<pct<100 → 0.5, pct=100 → 1; reject har qanday
     pct → 1). Sizning qaroringiz bo'yicha o'zgartirildi. ✔
 29. **sergak-v1 da NOT_MEASURED "yo'q" emas.** ✔
-30. **Report JSON: `schema_version = 1`.** Yangiroq sxemali fayl yuklanganda
+30. **Report JSON: `schema_version = 1`** (Sergak 0.2.0 da 2 ga oshirildi — 43-band). Yangiroq sxemali fayl yuklanganda
     `UnsupportedSchema`: "hisobot sxemasi N, … Sergak >= X kerak". Noma'lum kalitlarda
     qat'iylik: endi **hamma darajada** (yuqori daraja, evidence, requests[], findings[],
     scores, layers) — `SchemaError`, kalit va joy nomi bilan. Avval scores'dagi noma'lum
@@ -255,7 +267,7 @@ o'zgartirilgan; ⚠ — hali tasdiqlanmagan.
     - `a` mexanizmi: A so'raladi, bo'sh bo'lsa AAAA; void — **ikkalasi ham** bo'sh
       bo'lganda. Qabul qiluvchi jo'natuvchining IP versiyasiga qarab faqat bittasini
       so'raydi; biz ikkalasini tekshiramiz — kamroq jazolovchi tanlov. ✔
-    - Quyidagilar hali tasdiqlanmagan: ⚠
+    - Quyidagi kichik bandlar ham tasdiqlangan: ✔
     - `mx`: MX so'rovi; `exists`: A so'rovi.
     - Makroli manzillar (`%{i}` va h.k.) va `ptr` so'ralmaydi va hisoblanmaydi —
       jo'natuvchiga bog'liq, passiv o'lchab bo'lmaydi.
@@ -266,7 +278,7 @@ o'zgartirilgan; ⚠ — hali tasdiqlanmagan.
     - Eski dalilda `spf_void` yo'q → void hisoblanmaydi (natija avvalgidek).
 35. **Canary tafsilotlari.**
     - Har qanday canary xatosi (tarmoq xatosi ham) skanni to'xtatadi — qat'iy tanlov. ✔
-    - Quyidagilar hali tasdiqlanmagan: ⚠
+    - Quyidagi kichik bandlar ham tasdiqlangan: ✔
     - Standart ro'yxat — uch xil CA: Google Trust Services, Let's Encrypt, DigiCert
       (bitta CA muammosi hammasini bir xil yiqitmasligi uchun).
     - Konfiguratsiya: `sergak.toml` (`--config` yoki joriy papkadagi fayl; bo'lmasa
@@ -274,21 +286,21 @@ o'zgartirilgan; ⚠ — hali tasdiqlanmagan.
       chiqilmaydi). Python 3.10 uchun `tomli` bog'liqligi.
     - Canary har doim netguard bilan (`--allow-private` ta'sir qilmaydi).
     - Natijalar hovuz yozuvining `canaries` maydoniga yoziladi.
-36. **Sxema tafsilotlari.** ⚠
+36. **Sxema tafsilotlari.** ✔
     - `schema_version` yo'q fayl = sxema 0 (rules-v2.0 dan oldingi), moslik qatlami
       orqali yuklanadi.
     - "Sergak >= X" dagi X — fayldagi `engine_version` (faylni yozgan versiya).
     - `schema_version` butun son bo'lmasa yoki manfiy bo'lsa — `SchemaError`.
 37. **`toolchain` faqat `Engine.scan` da yoziladi;** saqlangan dalilni `analyze` qilish
-    asl qiymatni o'zgartirmaydi. httpx ro'yxatga kiritilmagan (siz sanagan beshta) —
-    qo'shish kerakmi? ⚠
+    asl qiymatni o'zgartirmaydi. Sizning qaroringiz: **httpx ham kiritildi** — endi
+    {sergak, publicsuffixlist, certifi, dnspython, cryptography, httpx}. ✔
 38. **`scripts/review_summary.py` saytlar ro'yxatini fayllardan oladi** (alifbo
-    tartibida; avval qattiq yozilgan tartib edi). ⚠
+    tartibida; avval qattiq yozilgan tartib edi). ✔
 39. **`.gitignore`** — so'ralganlardan (`.venv`, `__pycache__`, `research/pool.jsonl`)
     tashqari `*.egg-info/` va `.pytest_cache/` (pip/pytest artefaktlari) ham. ✔
-    Yangi: `research/attempts.jsonl` ham (hovuz bilan bir xil turdagi tadqiqot
-    ma'lumoti). ⚠
-40. **Research urinishlar jurnali tafsilotlari.** ⚠
+    `research/attempts.jsonl` ham e'tiborsiz: `.gitignore` da butun `research/` papkasi
+    (sizning ro'yxatingiz). ✔
+40. **Research urinishlar jurnali tafsilotlari.** ✔
     - Urinish = skan boshlangan (canary bosqichiga yetgan) research buyrug'i. Skan
       boshlanmasdan rad etilgan buyruq (vantage yo'q, konfiguratsiya xatosi) yozilmaydi.
     - `failed` uchun `stage`: `canary` (canary yiqildi — `CanaryFailed`, xabarda host,
@@ -300,7 +312,7 @@ o'zgartirilgan; ⚠ — hali tasdiqlanmagan.
     - Standart yo'l hovuz yonida: `research/attempts.jsonl`.
     - Testlar repo ichida `research/` yaratmasligi uchun `tests/conftest.py` standart
       yo'llarni vaqtinchalik papkaga yo'naltiradi.
-41. **`scripts/review_scan.py` tafsilotlari.** ⚠
+41. **`scripts/review_scan.py` tafsilotlari.** ✔
     - Har bir sayt alohida jarayonda (`python -m sergak.cli passive … --json`).
     - `review/attempts.jsonl` faqat muvaffaqiyatsiz urinishlarni (`failed` va
       `incomplete`) saqlaydi va har generatsiyada yangidan yoziladi (to'plamning
@@ -309,15 +321,24 @@ o'zgartirilgan; ⚠ — hali tasdiqlanmagan.
       (`complete=false` bilan); hammasi xato bilan tugasa — eski fayl o'zgarmaydi.
       Bunday holda skript 1 kodi bilan tugaydi.
     - `summary.md` da "Muvaffaqiyatsiz urinishlar" bo'limi.
-42. **Statistika (`sergak stats`, `sergak/analysis/stats.py`) tafsilotlari.** ⚠
+    - Standart saytlar ro'yxati — faqat ochiq sinov saytlari (badssl.com). Real
+      saytlar (`--sites-file review-private/sites.txt --dir review-private`) va ularning
+      natijalari repozitoriyga kirmaydi (`review-private/` .gitignore'da). Repozitoriydagi
+      `review/` da faqat badssl natijalari va shu fayl.
+    - **Qo'shimcha (sizning qaroringiz): eskirgan fayl.** Barcha urinishlar xato bilan
+      tugab, eski fayl saqlanib qolsa — u eskirgan deb belgilanadi: `summary.md` da
+      "eskirgan (yugurish X)", invariant skripti uni o'tgan deb hisoblamaydi (xato,
+      invariant buzilgan). Tafsilotlar — 48-band.
+42. **Statistika (`sergak stats`, `sergak/analysis/stats.py`) tafsilotlari.** ✔
     - Kirish: `pool.jsonl`, hisobotlar papkasi (`review/`) yoki bitta `.json`. Tarmoqqa
       chiqmaydi, og'irlik ishlatmaydi (check'lar faqat chiqish tartibi uchun profil
       ro'yxati bo'yicha saralanadi).
-    - **Bir URL bir necha marta bo'lsa — eng oxirgi (`collected_at`) yaroqli yozuv
+    - **Bir sayt bir necha marta bo'lsa — eng oxirgi (`collected_at`) yaroqli yozuv
       olinadi**, takrorlar "tashlab yuborildi"da sanaladi: n — saytlar soni, skanlar
-      soni emas. Turli vantage'lardagi skanlar ham shu qoidaga bo'ysunadi (vantage
+      soni emas. Sizning qaroringiz: sayt kaliti sergak-api bilan bir xil —
+      `sergak.sitekey.site_key` (yadrodagi yagona funksiya, 47-band). Turli vantage'lardagi skanlar ham shu qoidaga bo'ysunadi (vantage
       bo'yicha taqqoslash — alohida tahlil).
-    - Tashlab yuborish sabablari alohida: `valid=False`, `complete=False`, takroriy URL,
+    - Tashlab yuborish sabablari alohida: `valid=False`, `complete=False`, takroriy sayt,
       o'qib bo'lmadi (buzilgan JSON, sxema xatosi — manba qatori bilan ko'rsatiladi).
     - Sabablar (top 5) faqat `present` va `q < 1` topilmalardan; matndagi raqamlar `N`
       ga, URL'lar `<url>` ga almashtirib guruhlanadi (`max-age=3600` va `max-age=7200` —
@@ -330,20 +351,147 @@ o'zgartirilgan; ⚠ — hali tasdiqlanmagan.
       `--research` bilan; bo'sh qiymat — `null`); urinishlar jurnaliga ham yoziladi.
       Sektorsiz yozuvlar `(sektor yo'q)` guruhida.
     - Chiqish: `--format table|json|csv`, `--output FILE`.
-    - Standart saytlar ro'yxati — faqat ochiq sinov saytlari (badssl.com). Real
-      saytlar (`--sites-file review-private/sites.txt --dir review-private`) va ularning
-      natijalari repozitoriyga kirmaydi (`review-private/` .gitignore'da). Repozitoriydagi
-      `review/` da faqat badssl natijalari va shu fayl.
+
+43. **Port siyosati (yadro 0.2.0; sizning qaroringiz — (a), parametr sifatida).** ✔
+    - `Engine.scan(..., allowed_ports=None)` → HTTP kollektori va AIA yuklash.
+      `None` — cheklovsiz (CLI standarti, xatti-harakat avvalgidek; `--allow-port` yo'q).
+      Worker `{80, 443}` beradi (`SERGAK_API_ALLOWED_PORTS`).
+    - HTTP: har bir hop (birinchi URL ham, redirect ham) DNS va so'rovdan **oldin**
+      tekshiriladi; buzilsa `PortPolicyViolation` (`reason = "port_policy"`) — skan
+      to'xtaydi, worker'da `failed`, attempts'da `error_type = "port_policy"`.
+    - AIA: ruxsat etilmagan portdagi manzilga so'rov yuborilmaydi; `aia.measured = false`,
+      `aia.port_policy = true`, `error = "server port siyosati: …"` → `tls_cert` va `hsts`
+      NOT_MEASURED (q=0 emas). Sabab (`tls_cert` va `hsts`): "O'lchanmadi: AIA manzili
+      server port siyosati bilan bloklandi (port N)" — faqat matn o'zgardi, status/q
+      emas (`aia.blocked_port`). ✔
+    - Qo'llangan siyosat `evidence.port_policy` da (saralangan portlar ro'yxati;
+      `null` — cheklovsiz). Sizning qaroringiz: **`schema_version = 2`** — yangi Sergak
+      yozgan barcha hisobotlar (CLI, research, worker); sxema 0/1 fayllar yuklanadi
+      (`test_report_json.py::test_schema_1_report_loads`,
+      `test_schema_1_review_files_load`). `schema_version` qiymatini tekshiruvchi 3 ta
+      test yangilandi. ✔
+    - Testlar: `tests/test_port_policy.py`, `api/tests/test_port_policy_api.py`.
+44. **sergak-api MVP — o'zim qaror qilgan joylar.** ✔ (1–10 tasdiqlangan; qo'shimchalar —
+    46-band)
+    - Sayt identifikatori — URL host'i (`www.` siz); cooldown kaliti — asosiy domen
+      (PSL, sizning qaroringiz). Sayt uchun asosiy domen olinmadi: aks holda barcha
+      `*.gov.uz` saytlari bitta saytga birlashardi.
+    - Anonimlashtirish chegarasi "hammasi" guruhiga ham qo'llanadi; anonimlashtirilgan
+      sayt 0 ta bo'lsa guruh yashirilmaydi.
+    - Cooldown faqat public skanlar bo'yicha; cooldown bilan qaytarilgan javob IP
+      limitiga hisoblanmaydi.
+    - URL sifatida IP manzil rad etiladi (domen kerak).
+    - Redaksiya topilmalarning `issues`/`observed` matnlariga statistikadan OLDIN
+      qo'llanadi (aks holda `normalize_issue` IP'ni qisman qoldiradi: `N:dbN::N`).
+    - `GET /scan/{id}` (faqat public) hisobotni redaksiyasiz qaytaradi — so'rovchi
+      o'z skanining natijasini ko'radi; redaksiya `/stats` uchun.
+    - Public skan orqali yaratilgan saytlar ham `anonymized` va tarixda yozuv bilan.
+    - IP hash — HMAC-SHA256 (`SERGAK_API_IP_HASH_KEY`), kalitsiz API ishga tushmaydi;
+      `X-Forwarded-For` faqat `TRUST_PROXY=true` da.
+    - anon kod — tasodifiy `S-XXXXXX` (ketma-ket raqam import tartibini oshkor qiladi).
+    - import-research: yozuvda vantage bo'lmasa hisobotdagi vantage olinadi; ikkalasi
+      ham bo'lmasa yozuv o'tkaziladi; takroriy kalit — (sayt, collected_at, vantage).
+      **Qo'shimcha (sizning qaroringiz):** import oxirida o'tkazib yuborilgan yozuvlar
+      soni va sabablari (toifa bo'yicha sanoq va qator raqamlari) chiqariladi.
+
+45. **Qoidalar invarianti (sizning qaroringiz).** ✔
+    - Ta'rif: `pytest` o'tadi va `review/` dagi barcha findings'ning status/q
+      qiymatlari `rules-v2.0` bilan bir xil. Check'lar kodi `rules-v2.0` dan faqat
+      matn (sabab) bo'yicha farq qilishi mumkin.
+    - `scripts/check_rules_invariant.py`: `rules-v2.0` yadrosini `git archive` bilan
+      vaqtinchalik papkaga oladi va har bir hisobot dalilini alohida jarayonda u bilan
+      ham, joriy yadro bilan ham qayta baholaydi; (1) teg vs joriy yadro va (2) teg vs
+      faylda saqlangan findings — status/q solishtiriladi. Ikkala tomonning versiyasi
+      tekshiriladi (teg yadrosi haqiqatan alohida yuklanganini isbotlash uchun).
+      Eski yadro tanimaydigan dalil maydonlari (`port_policy`) unga berilmaydi.
+    - `--dir review-private` bilan xususiy natijalarga ham qo'llanadi.
+    - CI: `invariant` job (`fetch-depth: 0`, teg kerak); skriptning o'z testlari
+      (`tests/test_rules_invariant.py`) ataylab o'zgartirilgan status/q ni aniqlashini
+      tekshiradi; tegsiz checkout'da o'tkaziladi.
+
+46. **Research hovuzi — faqat butun partiya (snapshot).** Qaror sizniki (44-band, 2-banddagi
+    qo'shimcha), tafsilotlari tasdiqlangan. ✔ Partiya metama'lumotida import qilingan
+    `pool.jsonl` faylining SHA-256 hashi bor (`research_batches.sha256`, `/stats` dagi
+    `snapshot.sha256`; test: `api/tests/test_import.py::test_batch_records_pool_sha256`).
+    - Hovuz bo'sh bo'lsa fayl bitta partiya sifatida yoziladi; hovuzda skan bo'lsa
+      (partiyasiz eski skanlar ham) — qisman qo'shish rad etiladi (chiqish kodi 1,
+      sabab va `--replace` ko'rsatmasi bilan).
+    - `--replace`: eski partiya `replaced_at` bilan belgilanadi (metama'lumoti qoladi),
+      uning **skanlari o'chiriladi**; saytlar, disclosure qarorlari, ularning tarixi
+      va anon kodlar saqlanadi (egasining roziligi yo'qolmasligi uchun). Yangi
+      partiyada bo'lmagan sayt statistikaga kirmaydi.
+    - Butun fayl avval bazaga tegmasdan o'qiladi, keyin bitta tranzaksiyada yoziladi:
+      yarim yo'lda xato bo'lsa hech narsa o'zgarmaydi. Yaroqli yozuvi bo'lmagan fayl
+      hovuzni almashtirmaydi.
+    - Bir fayl ichidagi takror (sayt, collected_at, vantage) bitta deb olinadi.
+    - Partiya metama'lumoti: import vaqti, fayl nomi, SHA-256, qatorlar/import/o'tkazib
+      yuborilganlar soni, ma'lumot davri (`collected_at` min–max).
+    - `/stats?pool=research` javobida `snapshot`: `batch_id`, `imported_at`,
+      `collected_from`, `collected_to`, `records`, `sha256` (partiya yo'q bo'lsa `null`).
+    - Migratsiya `0002`: `research_batches`, `scans.batch_id`.
+    - Testlar: `api/tests/test_import.py`.
+
+47. **Sayt kaliti — yadroda yagona funksiya (`sergak/sitekey.py`, `site_key`).** ✔
+    - URL yoki host → host, IDNA (punycode), kichik harf, oxirgi nuqta va boshidagi
+      `www.` olib tashlanadi. Asosiy domen (PSL) emas: `my.gov.uz` ≠ `gov.uz`.
+    - `sergak stats` takrorlarni shu kalit bilan aniqlaydi (`Record.site`); sergak-api
+      `urls.site_domain = site_key` (bir xil obyekt — test bilan tekshiriladi).
+    - Testlar: `tests/test_stats.py::test_site_key[...]`,
+      `test_duplicates_detected_by_site_key`, `api/tests/test_import.py::test_site_key_is_shared_with_core`.
+48. **Eskirgan review fayli va yugurishlar jurnali.**
+    - `review/runs.jsonl`: har bir `review_scan.py` yugurishi bitta qator (yugurish
+      identifikatori — boshlanish vaqti UTC; har bir fayl: `url`, `result`, `run`,
+      `stale`). Oxirgi qator — joriy holat; tarix saqlanadi. Kengaytma `.jsonl` —
+      `review/` dagi `*.json` faqat hisobotlar bo'lib qolishi uchun (avval `run.json`
+      sinab ko'rildi: uni summary, invariant va `sergak stats` hisobot deb o'qidi). ✔
+    - Eskirgan faylning "yugurish X" — uni yozgan yugurish (oldingi jurnal qatoridan);
+      jurnal bo'lmasa `noma'lum (collected_at …)`. ✔
+    - Invariant: eskirgan fayl — xato (exit 1); `runs.jsonl` yo'q — aniq ogohlantirish;
+      faylning jurnalda yozuvi yo'q — ogohlantirish. ✔
+    - **`review/runs.jsonl` repozitoriyga commit qilinadi** (`.gitignore` istisnosi):
+      aks holda CI'dagi invariant eskirgan faylni ko'ra olmaydi. Ichida faqat ochiq
+      sinov saytlari URL'lari va yugurish vaqtlari; `review-private/` ning jurnali
+      e'tiborsiz qoladi. ✔ (sizning qaroringiz: `.gitignore` da faqat shu bitta yangi
+      istisno — `!review/runs.jsonl`)
+    - `review/` yangi kod bilan qayta yaratildi (sxema 2, httpx toolchain'da); rules-v2.0
+      davridagi sxema 1 namunasi `tests/data/schema1-expired.badssl.com.json` da
+      saqlandi (sxema 1 yuklanishi testi uchun). ✔
+
+49. **review/ maxfiyligi (`scripts/review_privacy.py`, CI `invariant` job'ida).** ✔
+    - Commit qilinadigan `review/*.json` va `review/runs.jsonl` dagi barcha hostname'lar
+      (`recommendation` kaliti ham) faqat allowlist'dan; boshqasi — CI yiqiladi.
+      `runs.jsonl` va xato matnlarida lokal yo'llar va IP manzillar `review_scan.py`
+      tomonidan yozishdan oldin yashiriladi (`<yo'l>`, `<ip>`) va tekshiriladi.
+    - Allowlist toifali (`scripts/review_hosts_allowlist.txt`, sizning qaroringiz):
+      `test_sites` — `*.badssl.com`; `ca_infra` — `*.lencr.org`, `letsencrypt.org`;
+      `reserved` — `example.com`, `example.net`, `example.org`, `*.example`.
+      `*.X` — X va subdomenlari, `X` — faqat aynan X.
+    - TLD bo'yicha istisno yo'q (`boshqa.md` — hostname). Yagona istisno: `git ls-files`
+      basename'lari aniq satr sifatida (kuzatiladigan `summary.md` o'tadi,
+      kuzatilmaydigan `boshqa.md` yiqiladi).
+    - Hostname — Public Suffix List bo'yicha haqiqiy suffiks bilan tugaydigan nom;
+      emaildagi domen ham; `.json`/`.jsonl` qo'shimchasi ajratiladi (`maxfiy-sayt.uz.json` kabi
+      fayl nomi ham tutiladi).
+    - "Xato matnlari" kalitlari: `error`, `verify_error`, `stderr`, `error_message`,
+      `unreliable_reason`, `handshake_error`; `runs.jsonl` — barcha satrlar. Dalildagi
+      o'lchov IP'lari (`dns.address`) yashirilmaydi.
+    - Tavsiya matnlari (faqat matn, status/q emas — invariant tasdiqladi): DMARC
+      `rua=mailto:dmarc@example.com`; **CAA ham** `example.com. CAA 0 issue
+      "letsencrypt.org"` — siz faqat DMARC'ni aytgansiz, lekin CAA'dagi `example.uz`
+      qolsa tekshiruv yiqilardi. Har bir check tavsiyasi allowlist'dagi hostname'lardan
+      foydalanishi test bilan tekshiriladi.
+    - Testlar: `tests/test_review_privacy.py` (shu jumladan repozitoriydagi review/
+      toza ekani).
 
 ---
 
-## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 1
+## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 2
 
 ### Yuqori daraja
 
 | maydon | turi | ma'nosi |
 |---|---|---|
-| `schema_version` | int | hisobot sxemasi (joriy: 1). Yangiroq sxema eski Sergak bilan yuklanmaydi |
+| `schema_version` | int | hisobot sxemasi (joriy: 2; 1 — rules-v2.0/Sergak 0.1.0). Yangiroq sxema eski Sergak bilan yuklanmaydi |
 | `engine_version` | str | hisobotni yozgan dvigatel versiyasi (`sergak.__version__`) |
 | `valid` | bool | `evidence.status_code < 400`. False — xato sahifasi baholangan; statistikaga kirmaydi |
 | `complete` | bool | birorta check `not_measured` emas. False — research hovuziga yozilmaydi |
@@ -369,7 +517,8 @@ kalit — `SchemaError`.
 | `tls_errors` | `[{url, code, error}]` — redirect zanjiridagi har bir sertifikat xatosi |
 | `tls` | TLS kollektori: `protocol`, `cipher`, `verified`, `verify_code`, `verify_error`, `issuer`, `subject`, `san`, `not_before`, `not_after`, `self_signed`, `interception_suspected`, `chain_len`, `aia{chain_completed, measured, fetched[{url, subjects, verify, error}], error, verifier_reason}`; yoki `skipped` / `error` / `handshake_error` + `protocol_rejected`; `null` — yig'ilmagan |
 | `dns` | DNS kollektori: `host`, `domain`, `reliable`, `unreliable_reason`, `address{A,AAAA}`, `mx`, `spf`, `spf_includes{}`, `spf_void{"a:dom"/"mx:dom"/"exists:dom": {status, error}}`, `dmarc{…, domain, inherited, inherited_from}`, `caa{…, domain, inherited_from}`; har bir so'rov `{status: ok/none/error, records, error}`; yoki `skipped` / `error`; `null` — yig'ilmagan |
-| `toolchain` | `{sergak, publicsuffixlist, certifi, dnspython, cryptography}` versiyalari; `null` — eski dalil |
+| `toolchain` | `{sergak, publicsuffixlist, certifi, dnspython, cryptography, httpx}` versiyalari (httpx — Sergak 0.2.0 dan); `null` — eski dalil |
+| `port_policy` | qo'llangan port siyosati — ruxsat etilgan portlar ro'yxati; `null` — cheklovsiz (CLI standarti). Sxema 2 dan |
 
 ### findings[]
 
@@ -386,11 +535,12 @@ kalit — `SchemaError`.
 - **sergak-v1** (`NominalScore`): `profile`, `sn`, `present_points`, `n`, `missing[]`,
   `misconfigured[]`, `not_measured[]`.
 
-### Eski formatlar (sxema 0, yuklashda qabul qilinadi)
+### Eski formatlar (sxema 0 va 1, yuklashda qabul qilinadi)
 
 | eski | yangi |
 |---|---|
 | `schema_version` yo'q | sxema 0 |
+| sxema 1: `evidence.port_policy` yo'q | `null` (cheklovsiz) |
 | `tls_verified` (yuqori daraja va evidence) | `http_tls_verified` |
 | `scores["sergak-v2"].unmeasured` | `not_measured` |
 | `findings[].measured=false` + `status="not_applicable"` | `status="not_measured"` |

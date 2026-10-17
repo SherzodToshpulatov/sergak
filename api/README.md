@@ -1,0 +1,49 @@
+# sergak-api
+
+Sergak passiv auditining veb API'si: FastAPI + arq (Redis) + PostgreSQL.
+Yadroning (`sergak`) faqat ochiq API'sidan foydalanadi; yadro kodi o'zgartirilmaydi.
+
+## Endpoint'lar
+
+| | |
+|---|---|
+| `POST /scan` `{"url": "..."}` | `202 {scan_id}` (UUID4). Faqat URL — boshqa maydon 422. Faqat http/https, 80/443-portlar, domen (IP emas). Asosiy domen (PSL) oxirgi `DOMAIN_COOLDOWN_MINUTES` ichida skan qilingan bo'lsa (istalgan holatda) — `200 {scan_id, reused: true}`. IP bo'yicha soatlik limit — `429` + `Retry-After`. |
+| `GET /scan/{id}` | holat (`queued`/`running`/`done`/`failed`) va `Report.to_dict()`. Faqat public hovuz; research — 404. |
+| `GET /stats?pool=public\|research[&by_sector=1]` | `sergak.analysis.stats` natijasi: har bir sayt uchun eng oxirgi complete+valid skan. Sabab va observed matnlaridagi hostname/email/IP — `<domen>`/`<email>`/`<ip>`. Public — faqat jamlangan raqamlar. Research — `sites` ro'yxatida faqat `disclosure=open` saytlar; guruhda anonimlashtirilgan saytlar 1–4 ta bo'lsa, guruh qaytarilmaydi. |
+| `GET /health` | |
+
+Ishga tushishda (API va worker) `Engine(allowed_phases={passive}).assert_passive_only()`:
+aktiv check yuklangan bo'lsa jarayon ishga tushmaydi.
+
+Port siyosati: worker yadroga `allowed_ports={80, 443}` beradi
+(`SERGAK_API_ALLOWED_PORTS`). Boshqa portga redirect — skan to'xtaydi (`failed`,
+sabab `port_policy`); boshqa portdagi AIA manzili — so'rov yuborilmaydi,
+`tls_cert`/`hsts` o'lchanmagan. Qo'llangan siyosat `evidence.port_policy` da.
+
+## Ishga tushirish
+
+```sh
+export POSTGRES_PASSWORD=... SERGAK_API_IP_HASH_KEY=... SERGAK_API_VANTAGE=Toshkent
+docker compose up --build
+```
+
+Sozlamalar — `SERGAK_API_*` muhit o'zgaruvchilari (`sergak_api/config.py`).
+
+## CLI
+
+```sh
+sergak-api migrate
+sergak-api import-research research/pool.jsonl [--disclosure open --note "..."]
+sergak-api set-disclosure example.uz open --note "egasi rozilik berdi"   # tarix saqlanadi
+sergak-api check-image          # image'da sergak_active va aktiv plaginlar yo'qligi
+```
+
+Research skanlari veb orqali emas, `sergak passive --research --vantage ...` bilan
+bajariladi va `import-research` bilan import qilinadi.
+
+## Testlar
+
+```sh
+pip install -e . -e "./api[dev]"
+pytest api/tests          # tarmoqsiz: soxta Engine, SQLite, xotira navbati
+```

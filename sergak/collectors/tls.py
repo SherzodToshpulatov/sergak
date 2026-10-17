@@ -205,7 +205,7 @@ def _aia_network_error(exc: BaseException) -> bool:
 
 def complete_chain(leaf_der: bytes, host: str, *, roots: list | None = None,
                    block_private: bool = True, timeout: float = 10.0,
-                   fetch=None) -> tuple[dict, list[RequestLog]]:
+                   fetch=None, allowed_ports=None) -> tuple[dict, list[RequestLog]]:
     """AIA caIssuers orqali yetishmayotgan oraliq sertifikatlarni yuklab,
     zanjirni ishonchli ildizgacha qurishga urinadi.
 
@@ -233,6 +233,16 @@ def complete_chain(leaf_der: bytes, host: str, *, roots: list | None = None,
             return result, log
         url, entry = urls[0], {"url": urls[0]}
         fetched.append(entry)
+        try:
+            netguard.check_port(url, allowed_ports)
+        except netguard.PortPolicyViolation as e:
+            # So'rov yuborilmaydi. Bu saytning xatosi emas, skan qiluvchi tomonning
+            # siyosati: zanjirni baholab bo'lmadi (q=0 emas, o'lchanmagan).
+            entry["error"] = str(e)
+            result.update(measured=False, port_policy=True,
+                          blocked_port=netguard.effective_port(url),
+                          error=f"server port siyosati: {e}")
+            return result, log
 
         def guard(u=url):
             if block_private:
@@ -264,7 +274,7 @@ def complete_chain(leaf_der: bytes, host: str, *, roots: list | None = None,
 
 
 def collect(url: str, *, block_private: bool = True,
-            timeout: float = 10.0) -> tuple[dict, list[RequestLog]]:
+            timeout: float = 10.0, allowed_ports=None) -> tuple[dict, list[RequestLog]]:
     parsed = urlparse(url)
     if parsed.scheme != "https":
         return {"skipped": "sayt HTTPS orqali ochilmaydi: TLS ulanishi baholanmaydi"}, []
@@ -320,7 +330,7 @@ def collect(url: str, *, block_private: bool = True,
             and not data["interception_suspected"]):
         try:
             aia, aia_log = complete_chain(der, host, block_private=block_private,
-                                          timeout=timeout)
+                                          timeout=timeout, allowed_ports=allowed_ports)
         except Exception as e:  # noqa: BLE001  kutilmagan xato — o'lchash xatosi
             aia, aia_log = {"chain_completed": False, "measured": False, "fetched": [],
                             "error": retry.describe(e)}, []

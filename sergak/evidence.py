@@ -62,8 +62,11 @@ class Evidence:
     dns: dict | None = None
     # Skan bajarilgan dasturiy ta'minot versiyalari (takrorlanuvchanlik uchun):
     # sergak, publicsuffixlist (PSL nusxasi), certifi (ishonch ombori),
-    # dnspython, cryptography. None — eski dalil.
+    # dnspython, cryptography, httpx. None — eski dalil.
     toolchain: dict | None = None
+    # Qo'llangan port siyosati (ruxsat etilgan portlar, saralangan).
+    # None — cheklovsiz (CLI standarti). Sxema 2 dan; sxema 0/1 fayllarda yo'q.
+    port_policy: list[int] | None = None
 
     def header_values(self, name: str) -> list[str]:
         """Berilgan header'ning barcha qiymatlari (registrga sezgir emas)."""

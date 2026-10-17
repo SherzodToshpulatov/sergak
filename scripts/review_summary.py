@@ -62,11 +62,29 @@ def req_types(reqs):
     return ", ".join(parts) + (f"; shundan muvaffaqiyatsiz urinish: {failed}" if failed else "")
 
 
-def site_section(w, s, d):
+def load_last_run(review_dir: Path) -> dict:
+    """runs.jsonl ning oxirgi qatori (joriy yugurish); bo'lmasa {}."""
+    p = review_dir / "runs.jsonl"
+    if not p.exists():
+        return {}
+    lines = [x for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
+    return json.loads(lines[-1]) if lines else {}
+
+
+def stale_label(run: dict, name: str) -> str:
+    info = (run.get("files") or {}).get(f"{name}.json") or {}
+    return f"eskirgan (yugurish {info.get('run')})" if info.get("stale") else ""
+
+
+def site_section(w, s, d, run=None):
     e, v2 = d["evidence"], d["scores"]["sergak-v2"]
     f = {x["check_id"]: x for x in d["findings"]}
     tls = e.get("tls") or {}
-    w(f"## {s}\n")
+    label = stale_label(run or {}, s)
+    w(f"## {s}" + (f" — **{label}**" if label else "") + "\n")
+    if label:
+        w(f"> **{label.capitalize()}**: oxirgi yugurishda bu sayt skan qilinmadi (barcha "
+          "urinishlar xato bilan tugadi), quyidagi natija oldingi yugurishdan.\n")
     w(f"- Skan: `{e['url']}` → `{e['final_url']}` (HTTP {e['status_code']}); "
       f"redirect: {' → '.join(e['redirect_chain'])}")
     w(f"- **Issuer:** `{tls.get('issuer', '—')}`")
@@ -187,6 +205,7 @@ def build(review_dir: Path) -> str:
     out: list[str] = []
     w = out.append
 
+    run = load_last_run(review_dir)
     first = next(iter(data.values()))
     collected = sorted(d["evidence"]["collected_at"] for d in data.values())
     schemas = sorted({d.get("schema_version", 0) for d in data.values()})
@@ -200,6 +219,12 @@ def build(review_dir: Path) -> str:
     else:
         w("- Toolchain: **fayllarda turlicha** — har bir JSON'ning evidence.toolchain maydoniga qarang")
     w(f"- Skan vaqti (UTC): {collected[0]} — {collected[-1]}")
+    if run:
+        stale = [n for n in data if stale_label(run, n)]
+        w(f"- Yugurish: `{run.get('run_id')}`"
+          + (f"; **eskirgan fayllar: {', '.join(stale)}**" if stale else "; eskirgan fayl yo'q"))
+    else:
+        w("- Yugurishlar jurnali (runs.jsonl) yo'q: fayllar eskirganligi noma'lum")
     w("- Buyruq: `sergak passive <url> --json`, har bir sayt `review/<host>.json` faylida")
     vantages = sorted({d["evidence"].get("vantage") or "ko'rsatilmagan" for d in data.values()})
     w(f"- Skan joyi (vantage): {', '.join(vantages)}\n")
@@ -212,7 +237,9 @@ def build(review_dir: Path) -> str:
         e, v2 = d["evidence"], d["scores"]["sergak-v2"]
         f = {x["check_id"]: x for x in d["findings"]}
         failed = sum(1 for r in e["requests"] if r.get("error"))
-        w(f"| {s} | {e['final_url']} | {http_tls_verified(d)} | {complete(d)} "
+        label = stale_label(run, s)
+        w(f"| {s}{' — **' + label + '**' if label else ''} | {e['final_url']} "
+          f"| {http_tls_verified(d)} | {complete(d)} "
           f"| {q_cell(f['tls_cert'])} | {q_cell(f['hsts'])} | {v2['P']:.1f} | {v2['E']:.1f} "
           f"| {fmt_t(v2['T'])} | {len(e['requests'])} ({failed}) |")
     w("")
@@ -221,7 +248,7 @@ def build(review_dir: Path) -> str:
 
     attempts_section(w, review_dir / "attempts.jsonl")
     for s, d in data.items():
-        site_section(w, s, d)
+        site_section(w, s, d, run)
     weights_section(w)
     return "\n".join(out) + "\n"
 

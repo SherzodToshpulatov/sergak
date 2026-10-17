@@ -14,6 +14,11 @@ yoki ulanish xatosida ko'rsatiladigan sahifa yo'q va skan to'xtaydi.
 
 Vaqtinchalik tarmoq xatosida (reset, timeout) har bir so'rov bir marta
 takrorlanadi (collectors.retry); har bir urinish dalilga yoziladi.
+
+Port siyosati (allowed_ports): None — cheklovsiz (CLI standarti, avvalgi
+xatti-harakat). To'plam berilsa (masalan, veb worker {80, 443}), ruxsat
+etilmagan portga hop (redirect ham) so'rov yuborilmasdan PortPolicyViolation
+bilan skanni to'xtatadi.
 """
 from __future__ import annotations
 
@@ -59,7 +64,7 @@ def cert_error(exc: BaseException) -> ssl.SSLCertVerificationError | None:
 
 
 def collect(url: str, *, block_private: bool = True, timeout: float = 10.0,
-            vantage: str = "") -> Evidence:
+            vantage: str = "", allowed_ports=None) -> Evidence:
     import httpx
 
     chain: list[str] = []
@@ -74,6 +79,7 @@ def collect(url: str, *, block_private: bool = True, timeout: float = 10.0,
             hop = current
 
             def guard():
+                netguard.check_port(hop, allowed_ports)      # DNS'dan oldin, so'rovsiz
                 if block_private:
                     netguard.check_url(hop)
             err = None

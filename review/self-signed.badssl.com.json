@@ -1,6 +1,6 @@
 {
-  "schema_version": 1,
-  "engine_version": "0.1.0",
+  "schema_version": 2,
+  "engine_version": "0.2.0",
   "valid": true,
   "complete": true,
   "http_tls_verified": false,
@@ -15,7 +15,7 @@
       ],
       [
         "date",
-        "Sat, 17 Oct 2026 11:25:14 GMT"
+        "Sat, 17 Oct 2026 15:26:44 GMT"
       ],
       [
         "content-type",
@@ -144,7 +144,7 @@
       }
     ],
     "vantage": "",
-    "collected_at": "2026-10-17T11:25:14+00:00",
+    "collected_at": "2026-10-17T15:26:44+00:00",
     "http_tls_verified": false,
     "tls_errors": [
       {
@@ -214,12 +214,14 @@
       }
     },
     "toolchain": {
-      "sergak": "0.1.0",
+      "sergak": "0.2.0",
       "publicsuffixlist": "1.1.0.20261017",
       "certifi": "2026.7.22",
       "dnspython": "2.9.0",
-      "cryptography": "50.0.2"
-    }
+      "cryptography": "50.0.2",
+      "httpx": "0.28.1"
+    },
+    "port_policy": null
   },
   "findings": [
     {
@@ -399,7 +401,7 @@
       "issues": [
         "CAA yo'q: istalgan CA domen uchun sertifikat berishi mumkin"
       ],
-      "recommendation": "example.uz. CAA 0 issue \"letsencrypt.org\"",
+      "recommendation": "example.com. CAA 0 issue \"letsencrypt.org\"",
       "cwe": "CWE-295",
       "owasp": "ASVS 4.0 V9.1"
     },
@@ -425,7 +427,7 @@
       "issues": [
         "DMARC yo'q: soxta From: manzilli xat bo'yicha siyosat yo'q"
       ],
-      "recommendation": "v=DMARC1; p=reject; rua=mailto:dmarc@example.uz",
+      "recommendation": "v=DMARC1; p=reject; rua=mailto:dmarc@example.com",
       "cwe": "CWE-290",
       "owasp": "RFC 7489"
     }

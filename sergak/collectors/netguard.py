@@ -19,6 +19,28 @@ class BlockedTarget(Exception):
     pass
 
 
+class PortPolicyViolation(BlockedTarget):
+    """Ruxsat etilmagan port (port siyosati). So'rov yuborilmaydi."""
+    reason = "port_policy"
+
+
+def effective_port(url: str) -> int:
+    parsed = urlparse(url)
+    return parsed.port or (443 if parsed.scheme == "https" else 80)
+
+
+def check_port(url: str, allowed_ports) -> None:
+    """allowed_ports None — cheklovsiz (CLI standarti). Aks holda port shu
+    to'plamda bo'lmasa PortPolicyViolation."""
+    if allowed_ports is None:
+        return
+    port = effective_port(url)
+    if port not in allowed_ports:
+        raise PortPolicyViolation(
+            f"port_policy: {url} — port {port} ruxsat etilmagan "
+            f"(ruxsat: {', '.join(map(str, sorted(allowed_ports)))})")
+
+
 def _is_forbidden(ip: ipaddress._BaseAddress) -> bool:
     return (
         ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved

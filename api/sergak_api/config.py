@@ -1,0 +1,31 @@
+"""Sozlamalar (muhit o'zgaruvchilari, SERGAK_API_ prefiksi bilan)."""
+from __future__ import annotations
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="SERGAK_API_", extra="forbid")
+
+    database_url: str = "sqlite:///./sergak_api.db"
+    redis_url: str = "redis://localhost:6379"
+    # Worker skan qiladigan joy (vantage). Worker bo'sh qiymat bilan ishga tushmaydi.
+    vantage: str = ""
+    # IP manzillar HMAC-SHA256(ip_hash_key, ip) ko'rinishida saqlanadi. API bu
+    # kalitsiz ishga tushmaydi: IPv4 fazosi kichik, oddiy hash'ni saralab topish mumkin.
+    ip_hash_key: str = ""
+    rate_limit_per_hour: int = 10              # bitta IP'dan soatiga yangi skanlar
+    domain_cooldown_minutes: int = 60          # asosiy domen bo'yicha (PSL)
+    cors_origins: list[str] = []               # frontend manzil(lar)i
+    trust_proxy: bool = False                  # X-Forwarded-For faqat shunda o'qiladi
+    # research hovuzida guruhdagi anonimlashtirilgan saytlar 1..N-1 bo'lsa,
+    # guruh statistikasi qaytarilmaydi (qayta identifikatsiyaga qarshi).
+    min_anonymized_per_group: int = 5
+    allowed_ports: list[int] = [80, 443]
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()
