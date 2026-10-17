@@ -1,6 +1,6 @@
 # Sergak — qarorlar jurnali (rules-v2.0)
 
-Holat: 2026-10-17. 344 ta test o'tadi (`.venv/bin/pytest`). Asl `tests/test_core.py`
+Holat: 2026-10-17. `rules-v2.0` tegida 346 ta test, `main` da 347 ta (tarmoq taqiqi testi qo'shilgan) — hammasi o'tadi (`.venv/bin/pytest`). Asl `tests/test_core.py`
 (66 ta test) sessiya davomida o'zgartirilmagan.
 
 Hisobot JSON sxemasi: `schema_version = 1`. Ballash profillari: `sergak-v2` (asosiy),
