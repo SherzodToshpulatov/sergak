@@ -35,6 +35,17 @@ def is_local_db(database_url: str) -> bool:
     return url.get_backend_name() == "sqlite" or url.host in LOCAL_HOSTS
 
 
+def same_database(a: str, b: str) -> bool:
+    """Ikki URL bitta bazaga ishora qiladimi (parol va driver farqi hisobga olinmaydi)."""
+    def key(u):
+        backend = u.get_backend_name()
+        if backend == "sqlite":
+            return backend, u.database or ":memory:"
+        host = "local" if u.host in LOCAL_HOSTS else u.host
+        return backend, host, u.port or 5432, u.database
+    return key(make_url(a)) == key(make_url(b))
+
+
 def dev_allowed(settings) -> bool:
     return settings.env == "dev" and is_local_db(settings.database_url)
 

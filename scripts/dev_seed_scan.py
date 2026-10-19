@@ -45,6 +45,7 @@ def seed(settings, report_path: Path, session_factory=None) -> str:
                     source=DEV_SOURCE, collected_at=d["evidence"].get("collected_at"),
                     created_at=now, started_at=now, finished_at=now,
                     engine_version=d["engine_version"], schema_version=d["schema_version"],
+                    rules_version=d["rules_version"],
                     valid=d["valid"], complete=d["complete"],
                     http_tls_verified=d["http_tls_verified"], report=d)
         s.add(scan)

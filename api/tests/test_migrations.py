@@ -10,8 +10,7 @@ import os
 import pytest
 from sqlalchemy import create_engine, inspect
 
-from sqlalchemy.engine import make_url
-
+from sergak_api.devmode import same_database
 from sergak_api.migrate import upgrade
 from sergak_api.models import Base
 
@@ -55,21 +54,6 @@ def _old_rows_keep_null_rules_version(url):
 
 def test_migration_0003_keeps_old_rows_null(tmp_path):
     _old_rows_keep_null_rules_version(f"sqlite:///{tmp_path / 'm.db'}")
-
-
-LOCAL = {None, "", "localhost", "127.0.0.1", "::1"}
-
-
-def same_database(a: str, b: str) -> bool:
-    """Ikki URL bitta bazaga ishora qiladimi (parol va driver farqi hisobga olinmaydi)."""
-    ua, ub = make_url(a), make_url(b)
-    def key(u):
-        backend = u.get_backend_name()
-        if backend == "sqlite":
-            return backend, u.database or ":memory:"
-        host = "local" if u.host in LOCAL else u.host
-        return backend, host, u.port or 5432, u.database
-    return key(ua) == key(ub)
 
 
 def resolve_test_database_url() -> str:
