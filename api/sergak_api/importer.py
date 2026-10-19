@@ -28,6 +28,7 @@ from sqlalchemy import delete, func, select
 from sergak.collectors.dnsrec import org_domain
 from sergak.engine import Report, UnsupportedSchema
 from sergak.evidence import SchemaError
+from sergak_api.devmode import is_test_host
 from sergak_api.models import ResearchBatch, Scan, Site, utcnow
 from sergak_api.sites import get_or_create_site
 from sergak_api.urls import site_domain
@@ -74,7 +75,10 @@ def active_batch(session) -> ResearchBatch | None:
 
 
 def import_research(session_factory, path: str | Path, *, disclosure: str = "anonymized",
-                    note: str | None = None, replace: bool = False) -> dict:
+                    note: str | None = None, replace: bool = False,
+                    allow_test_hosts: bool = False) -> dict:
+    """allow_test_hosts — sinov/zaxira domenlari (badssl, .example ...) bo'lgan
+    partiyani qabul qilish; faqat ENV=dev va lokal bazada (cli: devmode.dev_allowed)."""
     path = Path(path)
     raw = path.read_bytes()
     note = note or f"import-research: {path.name}"
@@ -93,6 +97,12 @@ def import_research(session_factory, path: str | Path, *, disclosure: str = "ano
     if not items:
         raise ImportRejected(f"{path.name} da yaroqli yozuv yo'q ({lines} qator): "
                              "research hovuzi o'zgartirilmadi")
+    test_hosts = sorted({host for *_, host in items if is_test_host(host)})
+    if test_hosts and not allow_test_hosts:
+        raise ImportRejected(
+            f"{path.name} da sinov/zaxira domenlari bor ({', '.join(test_hosts[:3])}"
+            f"{' …' if len(test_hosts) > 3 else ''}): bunday ma'lumot faqat lokal dev bazaga "
+            "(SERGAK_API_ENV=dev) import qilinadi — research hovuzi o'zgartirilmadi")
 
     with session_factory() as s:
         # 2. Faqat butun partiya: mavjud hovuzga qisman qo'shish yo'q

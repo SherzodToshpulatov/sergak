@@ -33,6 +33,9 @@ docker compose up --build
 ```
 
 Sozlamalar — `SERGAK_API_*` muhit o'zgaruvchilari (`sergak_api/config.py`).
+`SERGAK_API_ENV` — `production` (standart) yoki `dev`: dev vositalari
+(`scripts/dev_seed_scan.py`, sinov domenli research importi) faqat `dev` va lokal
+bazada ishlaydi (`sergak_api/devmode.py`). Docker'siz dev — `frontend/README.md`.
 
 ## CLI
 
@@ -51,4 +54,14 @@ bajariladi va `import-research` bilan import qilinadi.
 ```sh
 pip install -e . -e "./api[dev]"
 pytest api/tests          # tarmoqsiz: soxta Engine, SQLite, xotira navbati
+```
+
+Postgres migratsiya testi faqat **alohida** test bazasida ishlaydi
+(`SERGAK_TEST_DATABASE_URL`; berilmasa — skip). U asosiy baza
+(`SERGAK_API_DATABASE_URL`) bilan bir xil bo'lsa, test ishga tushmasdan xato beradi.
+
+```sh
+sudo -u postgres psql -c "CREATE DATABASE sergak_test OWNER sergak"
+SERGAK_TEST_DATABASE_URL=postgresql+psycopg://sergak:PAROL@localhost:5432/sergak_test \
+    pytest api/tests/test_migrations.py
 ```

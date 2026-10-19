@@ -25,8 +25,10 @@ def _cmd_migrate(args) -> int:
 def _cmd_import(args, session_factory) -> int:
     from sergak_api.importer import ImportRejected, import_research, summary_text
     try:
+        from sergak_api.devmode import dev_allowed
         result = import_research(session_factory, args.path, disclosure=args.disclosure,
-                                 note=args.note, replace=args.replace)
+                                 note=args.note, replace=args.replace,
+                                 allow_test_hosts=dev_allowed(get_settings()))
     except ImportRejected as e:
         print(f"Xato: {e}", file=sys.stderr)
         return 1

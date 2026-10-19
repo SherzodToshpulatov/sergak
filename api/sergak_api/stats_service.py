@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 
 from sergak.analysis import stats
 from sergak.engine import Report
+from sergak_api import RULES_VERSION
+from sergak_api.devmode import DEV_SOURCE
 from sergak_api.limits import as_utc
 from sergak_api.models import Scan, Site
 from sergak_api.redact import redact, redact_finding_texts
@@ -17,11 +19,15 @@ from sergak_api.redact import redact, redact_finding_texts
 NO_USABLE = "complete va valid skan yo'q"
 
 
+NOT_DEV = Scan.source != DEV_SOURCE
+
+
 def latest_usable(session: Session, pool: str) -> tuple[list[tuple[Site, Scan]], int]:
-    """(sayt, eng oxirgi yaroqli skan) juftliklari va yaroqli skani yo'q saytlar soni."""
+    """(sayt, eng oxirgi yaroqli skan) juftliklari va yaroqli skani yo'q saytlar soni.
+    Dev skanlari (source="dev", scripts/dev_seed_scan.py) hisobga olinmaydi."""
     sites = session.scalars(select(Site).where(Site.pool == pool)).all()
     scans = session.scalars(
-        select(Scan).join(Site).where(Site.pool == pool, Scan.status == "done",
+        select(Scan).join(Site).where(Site.pool == pool, Scan.status == "done", NOT_DEV,
                                       Scan.complete.is_(True), Scan.valid.is_(True))
     ).all()
     best: dict[int, Scan] = {}
@@ -33,7 +39,8 @@ def latest_usable(session: Session, pool: str) -> tuple[list[tuple[Site, Scan]],
     by_id = {s.id: s for s in sites}
     pairs = [(by_id[sid], sc) for sid, sc in best.items()]
     with_scans = {sc.site_id for sc in session.scalars(
-        select(Scan).join(Site).where(Site.pool == pool, Scan.status.in_(("done", "failed"))))}
+        select(Scan).join(Site).where(Site.pool == pool, NOT_DEV,
+                                      Scan.status.in_(("done", "failed"))))}
     return pairs, len(with_scans - set(best))
 
 
@@ -56,7 +63,22 @@ def redacted_report(data: dict) -> Report:
     return report
 
 
+def site_counts(session: Session, pool: str) -> dict:
+    """n_sites — tugagan (done) skani bor saytlar; n_valid — eng oxirgi tugagan
+    skani valid bo'lganlar."""
+    scans = session.scalars(select(Scan).join(Site).where(Site.pool == pool, NOT_DEV,
+                                                          Scan.status == "done")).all()
+    latest: dict[int, Scan] = {}
+    for sc in scans:
+        cur = latest.get(sc.site_id)
+        if cur is None or (sc.collected_at or "", sc.created_at) > (cur.collected_at or "",
+                                                                   cur.created_at):
+            latest[sc.site_id] = sc
+    return {"n_sites": len(latest), "n_valid": sum(1 for sc in latest.values() if sc.valid)}
+
+
 def build_stats(session: Session, pool: str, by_sector: bool, min_anonymized: int) -> dict:
+    from sergak_api.stats_contract import build_contract
     pairs, no_usable = latest_usable(session, pool)
     loaded = stats.Loaded(
         records=[stats.Record(url=site.domain, report=redacted_report(sc.report),
@@ -85,9 +107,8 @@ def build_stats(session: Session, pool: str, by_sector: bool, min_anonymized: in
                     "suppressed": True,
                     "reason": f"guruhda anonimlashtirilgan saytlar {min_anonymized} tadan kam: "
                               "qayta identifikatsiya xavfi sababli statistika qaytarilmaydi"}
-        result["sites"] = sorted(
-            ({"domain": site.domain, "sector": site.sector,
-              **{k: sc.report["scores"]["sergak-v2"][k] for k in ("P", "E", "T")}}
-             for site, sc in pairs if site.disclosure == "open"),
-            key=lambda x: x["domain"])
+    # Frontend shartnomasi (frontend/README.md); "groups" va "snapshot" ham qoladi.
+    result.pop("by_sector", None)                  # stats'dagi bool o'rniga ro'yxat
+    result.update(build_contract(result, pairs, site_counts(session, pool), pool))
+    result["rules_version"] = RULES_VERSION
     return result

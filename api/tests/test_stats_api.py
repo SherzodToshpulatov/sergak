@@ -51,9 +51,12 @@ def test_research_by_sector_suppression(client, research):
 
 def test_sites_list_only_open(client, research):
     d = client.get("/stats", params={"pool": "research"}).json()
-    assert [x["domain"] for x in d["sites"]] == [
+    assert [x["site"] for x in d["sites"]] == [
         "ochiq-talim.uz", "sogliq0.uz", "sogliq1.uz", "sogliq2.uz"]
-    assert set(d["sites"][0]) == {"domain", "sector", "P", "E", "T"}
+    assert set(d["sites"][0]) == {"site", "anonymized", "sector", "complete", "P", "E", "T",
+                                  "is_theater", "sn_v1", "scanned_at"}
+    assert not any(x["anonymized"] for x in d["sites"])
+    assert d["n_anonymized"] == 7 and d["n_complete"] == 11
     text = json.dumps(d)
     assert not any(f"anon{i}.uz" in text for i in range(5)) and "bank1" not in text
 
@@ -65,7 +68,7 @@ def test_overall_group_suppressed_when_few_anonymized(client, session_factory):
         s.commit()
     d = client.get("/stats", params={"pool": "research"}).json()
     assert d["groups"]["hammasi"]["suppressed"] is True
-    assert [x["domain"] for x in d["sites"]] == ["b.uz"]
+    assert [x["site"] for x in d["sites"]] == ["b.uz"]
 
 
 def test_disclosure_change_affects_listing(client, session_factory, research):
@@ -73,7 +76,7 @@ def test_disclosure_change_affects_listing(client, session_factory, research):
         set_disclosure(s, "anon0.uz", "open", note="egasi rozilik berdi")
         s.commit()
     d = client.get("/stats", params={"pool": "research"}).json()
-    assert "anon0.uz" in [x["domain"] for x in d["sites"]]
+    assert "anon0.uz" in [x["site"] for x in d["sites"]]
 
 
 def test_public_only_aggregates(client, session_factory):
@@ -82,7 +85,7 @@ def test_public_only_aggregates(client, session_factory):
             add(s, f"p{i}.uz", pool="public")
         s.commit()
     d = client.get("/stats", params={"pool": "public", "by_sector": 1}).json()
-    assert "sites" not in d and d["pool"] == "public"
+    assert d["sites"] == [] and d["pool"] == "public"     # M2: faqat jamlangan raqamlar
     assert d["groups"]["hammasi"]["sites"] == 2
     assert "p0.uz" not in json.dumps(d)
 

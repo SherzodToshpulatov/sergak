@@ -19,10 +19,11 @@ from sqlalchemy import select, text
 
 from sergak import __version__ as engine_version
 from sergak.engine import SCHEMA_VERSION
-from sergak_api import __version__
+from sergak_api import RULES_VERSION, __version__
 from sergak_api.config import Settings, get_settings
 from sergak_api.db import make_session_factory
-from sergak_api.limits import client_ip, cooldown_scan, hash_ip, rate_limit_retry_after
+from sergak_api.limits import (as_utc, client_ip, cooldown_scan, hash_ip,
+                               rate_limit_retry_after)
 from sergak_api.models import Scan, Site, utcnow
 from sergak_api.passive import assert_passive
 from sergak_api.queue import ArqQueue
@@ -34,6 +35,11 @@ from sergak_api.urls import InvalidURL, parse_target
 class ScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")      # mode/phase va boshqa maydonlar — 422
     url: str
+
+
+def _iso(dt):
+    """Vaqt doim UTC belgisi bilan (SQLite vaqt zonasini saqlamaydi)."""
+    return None if dt is None else as_utc(dt).isoformat()
 
 
 def _scan_id_or_404(scan_id: str) -> str:
@@ -111,9 +117,9 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
             if scan is None:                       # research skanlari ham 404
                 raise HTTPException(404, "skan topilmadi")
             return {"scan_id": scan.id, "status": scan.status, "url": scan.url,
-                    "created_at": scan.created_at, "started_at": scan.started_at,
-                    "finished_at": scan.finished_at, "error": scan.error,
-                    "report": scan.report}
+                    "created_at": _iso(scan.created_at), "started_at": _iso(scan.started_at),
+                    "finished_at": _iso(scan.finished_at), "error": scan.error,
+                    "rules_version": RULES_VERSION, "report": scan.report}
 
     @app.get("/stats")
     def get_stats(pool: Literal["public", "research"] = Query(...),

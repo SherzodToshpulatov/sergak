@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -9,6 +10,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SERGAK_API_", extra="forbid")
 
+    # production (standart) | dev — dev vositalari faqat dev'da va lokal bazada (devmode.py)
+    env: Literal["production", "dev"] = "production"
     database_url: str = "sqlite:///./sergak_api.db"
     redis_url: str = "redis://localhost:6379"
     # Worker skan qiladigan joy (vantage). Worker bo'sh qiymat bilan ishga tushmaydi.
