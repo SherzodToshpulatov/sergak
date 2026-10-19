@@ -8,8 +8,8 @@ Yadroning (`sergak`) faqat ochiq API'sidan foydalanadi; yadro kodi o'zgartirilma
 | | |
 |---|---|
 | `POST /scan` `{"url": "..."}` | `202 {scan_id}` (UUID4). Faqat URL — boshqa maydon 422. Faqat http/https, 80/443-portlar, domen (IP emas). Asosiy domen (PSL) oxirgi `DOMAIN_COOLDOWN_MINUTES` ichida skan qilingan bo'lsa (istalgan holatda) — `200 {scan_id, reused: true}`. IP bo'yicha soatlik limit — `429` + `Retry-After`. |
-| `GET /scan/{id}` | holat (`queued`/`running`/`done`/`failed`) va `Report.to_dict()`. Faqat public hovuz; research — 404. |
-| `GET /stats?pool=public\|research[&by_sector=1]` | `sergak.analysis.stats` natijasi: har bir sayt uchun eng oxirgi complete+valid skan. Sabab va observed matnlaridagi hostname/email/IP — `<domen>`/`<email>`/`<ip>`. Public — faqat jamlangan raqamlar. Research — `sites` ro'yxatida faqat `disclosure=open` saytlar; guruhda anonimlashtirilgan saytlar 1–4 ta bo'lsa, guruh qaytarilmaydi. |
+| `GET /scan/{id}` | holat (`queued`/`running`/`done`/`failed`), `rules_version` (skanning o'zidan; eski skanlarda `null`) va `Report.to_dict()`. Faqat public hovuz; research — 404. |
+| `GET /stats?pool=public\|research[&by_sector=1][&rules_version=rules-vX.Y]` | `sergak.analysis.stats` natijasi: har bir sayt uchun eng oxirgi complete+valid skan, faqat bitta qoidalar versiyasida (standart — joriy `sergak.RULES_VERSION`; boshqa versiyadagi yoki versiyasi noma'lum — sxema 0–2 — saytlar soni `n_other_rules` da). Sabab va observed matnlaridagi hostname/email/IP — `<domen>`/`<email>`/`<ip>`. Public — faqat jamlangan raqamlar. Research — `sites` ro'yxatida faqat `disclosure=open` saytlar; guruhda anonimlashtirilgan saytlar 1–4 ta bo'lsa, guruh qaytarilmaydi. |
 | `GET /health` | |
 
 Ishga tushishda (API va worker) `Engine(allowed_phases={passive}).assert_passive_only()`:
@@ -41,13 +41,29 @@ bazada ishlaydi (`sergak_api/devmode.py`). Docker'siz dev — `frontend/README.m
 
 ```sh
 sergak-api migrate
-sergak-api import-research research/pool.jsonl [--disclosure open --note "..."]
+sergak-api import-research research/pool.jsonl [--disclosure open --note "..."] \
+                           [--replace] [--reanalyze [--allow-rules-diff]]
 sergak-api set-disclosure example.uz open --note "egasi rozilik berdi"   # tarix saqlanadi
 sergak-api check-image          # image'da sergak_active va aktiv plaginlar yo'qligi
 ```
 
 Research skanlari veb orqali emas, `sergak passive --research --vantage ...` bilan
 bajariladi va `import-research` bilan import qilinadi.
+
+Qoidalar versiyasi (`scans.rules_version`, migratsiya 0003; eski yozuvlar `null`):
+
+- Partiyada joriy `RULES_VERSION` dan boshqa (yoki `null` — sxema 0–2) yozuvlar
+  bo'lsa, partiya qabul qilinadi, lekin ogohlantirish jurnalga yoziladi va
+  natijada (`rules_versions`) ko'rsatiladi; `/stats` ularni hisobga olmaydi.
+- `--reanalyze` — saqlangan dalil joriy qoidalar bilan tarmoqsiz qayta baholanadi
+  (`Engine.reanalyze`). Dalil, `evidence.collected_at` va `engine_version` asl
+  hisobotdan; `analyzer_version`, `analyzed_at`, `reanalyzed: true` — qayta
+  baholashdan (formati — asosiy `README.md`, "Hisobot formati"). Asl JSONL
+  o'zgarmaydi.
+- Qayta baholashda birorta topilmaning status yoki q qiymati asl hisobotdan farq
+  qilsa, **butun partiya rad etiladi** va farqlar ro'yxati (sayt, check_id,
+  eski -> yangi) chiqariladi. Faqat ataylab berilgan `--allow-rules-diff` bilan
+  (yangi qoidalar versiyasi uchun) qabul qilinadi; har bir farq jurnalga yoziladi.
 
 ## Testlar
 

@@ -2,6 +2,12 @@
 
 Har bir sayt uchun faqat complete=True va valid=True skanlarning eng oxirgisi
 olinadi. Anonimlashtirish faqat shu yerda (javobda): bazada haqiqiy domen.
+
+Bitta statistikada turli qoidalar versiyalari aralashmaydi: faqat
+scans.rules_version == rules_version (standart: joriy sergak.RULES_VERSION)
+bo'lgan skanlar olinadi. Yaroqli skani faqat boshqa versiyada yoki null
+(sxema 0–2 hisobot) bo'lgan saytlar statistikaga kirmaydi — ularning soni
+n_other_rules da.
 """
 from __future__ import annotations
 
@@ -20,16 +26,24 @@ NO_USABLE = "complete va valid skan yo'q"
 
 
 NOT_DEV = Scan.source != DEV_SOURCE
+RULES_VERSION_PATTERN = r"^rules-v\d+\.\d+$"
 
 
-def latest_usable(session: Session, pool: str) -> tuple[list[tuple[Site, Scan]], int]:
-    """(sayt, eng oxirgi yaroqli skan) juftliklari va yaroqli skani yo'q saytlar soni.
-    Dev skanlari (source="dev", scripts/dev_seed_scan.py) hisobga olinmaydi."""
+def _usable(pool: str):
+    return select(Scan).join(Site).where(Site.pool == pool, Scan.status == "done", NOT_DEV,
+                                         Scan.complete.is_(True), Scan.valid.is_(True))
+
+
+def latest_usable(session: Session, pool: str,
+                  rules_version: str = RULES_VERSION) -> tuple[list[tuple[Site, Scan]], int, int]:
+    """(sayt, eng oxirgi yaroqli skan) juftliklari, yaroqli skani yo'q saytlar soni
+    va yaroqli skani faqat boshqa qoidalar versiyasida (yoki null) bo'lgan saytlar
+    soni (n_other_rules). Dev skanlari (source="dev", scripts/dev_seed_scan.py)
+    hisobga olinmaydi."""
     sites = session.scalars(select(Site).where(Site.pool == pool)).all()
-    scans = session.scalars(
-        select(Scan).join(Site).where(Site.pool == pool, Scan.status == "done", NOT_DEV,
-                                      Scan.complete.is_(True), Scan.valid.is_(True))
-    ).all()
+    scans = session.scalars(_usable(pool).where(Scan.rules_version == rules_version)).all()
+    other = {sc.site_id for sc in session.scalars(_usable(pool).where(
+        (Scan.rules_version != rules_version) | Scan.rules_version.is_(None)))}
     best: dict[int, Scan] = {}
     for sc in scans:
         cur = best.get(sc.site_id)
@@ -41,7 +55,8 @@ def latest_usable(session: Session, pool: str) -> tuple[list[tuple[Site, Scan]],
     with_scans = {sc.site_id for sc in session.scalars(
         select(Scan).join(Site).where(Site.pool == pool, NOT_DEV,
                                       Scan.status.in_(("done", "failed"))))}
-    return pairs, len(with_scans - set(best))
+    other -= set(best)
+    return pairs, len(with_scans - set(best) - other), len(other)
 
 
 def _group_members(pairs, group: str) -> list[Site]:
@@ -63,11 +78,12 @@ def redacted_report(data: dict) -> Report:
     return report
 
 
-def site_counts(session: Session, pool: str) -> dict:
-    """n_sites — tugagan (done) skani bor saytlar; n_valid — eng oxirgi tugagan
-    skani valid bo'lganlar."""
-    scans = session.scalars(select(Scan).join(Site).where(Site.pool == pool, NOT_DEV,
-                                                          Scan.status == "done")).all()
+def site_counts(session: Session, pool: str, rules_version: str = RULES_VERSION) -> dict:
+    """n_sites — shu qoidalar versiyasida tugagan (done) skani bor saytlar;
+    n_valid — ulardan eng oxirgi tugagan skani valid bo'lganlar."""
+    scans = session.scalars(select(Scan).join(Site).where(
+        Site.pool == pool, NOT_DEV, Scan.status == "done",
+        Scan.rules_version == rules_version)).all()
     latest: dict[int, Scan] = {}
     for sc in scans:
         cur = latest.get(sc.site_id)
@@ -77,9 +93,10 @@ def site_counts(session: Session, pool: str) -> dict:
     return {"n_sites": len(latest), "n_valid": sum(1 for sc in latest.values() if sc.valid)}
 
 
-def build_stats(session: Session, pool: str, by_sector: bool, min_anonymized: int) -> dict:
+def build_stats(session: Session, pool: str, by_sector: bool, min_anonymized: int,
+                rules_version: str = RULES_VERSION) -> dict:
     from sergak_api.stats_contract import build_contract
-    pairs, no_usable = latest_usable(session, pool)
+    pairs, no_usable, other_rules = latest_usable(session, pool, rules_version)
     loaded = stats.Loaded(
         records=[stats.Record(url=site.domain, report=redacted_report(sc.report),
                               sector=site.sector, vantage=sc.vantage or "",
@@ -109,6 +126,7 @@ def build_stats(session: Session, pool: str, by_sector: bool, min_anonymized: in
                               "qayta identifikatsiya xavfi sababli statistika qaytarilmaydi"}
     # Frontend shartnomasi (frontend/README.md); "groups" va "snapshot" ham qoladi.
     result.pop("by_sector", None)                  # stats'dagi bool o'rniga ro'yxat
-    result.update(build_contract(result, pairs, site_counts(session, pool), pool))
-    result["rules_version"] = RULES_VERSION
+    counts = {**site_counts(session, pool, rules_version), "n_other_rules": other_rules}
+    result.update(build_contract(result, pairs, counts, pool))
+    result["rules_version"] = rules_version
     return result

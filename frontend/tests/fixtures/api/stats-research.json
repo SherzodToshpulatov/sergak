@@ -871,6 +871,7 @@
   "n_valid": 5,
   "n_complete": 5,
   "n_anonymized": 0,
+  "n_other_rules": 0,
   "summary": {
     "median_P": 28.0,
     "median_E": 16.0,

@@ -218,7 +218,8 @@ def badssl_like(session_factory):
                 s.add(Scan(site=site, url=rep["evidence"]["url"], cooldown_key=site.domain,
                            status="done", source="import", collected_at="2026-10-17T10:00:00+00:00",
                            report=rep, valid=rep["valid"], complete=rep["complete"],
-                           http_tls_verified=rep["http_tls_verified"]))
+                           http_tls_verified=rep["http_tls_verified"],
+                           rules_version=rep["rules_version"]))
         s.commit()
 
 

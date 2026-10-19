@@ -1,10 +1,10 @@
 {
-  "scan_id": "04da75b5-8eb5-4d49-ab0b-6679a659a172",
+  "scan_id": "76d2ff19-73e6-41ed-ba7b-aaac86e8a462",
   "status": "done",
   "url": "http://incomplete-chain.sinov.example/",
-  "created_at": "2026-10-19T06:57:49.668958+00:00",
-  "started_at": "2026-10-19T06:57:49.677188+00:00",
-  "finished_at": "2026-10-19T06:57:49.679188+00:00",
+  "created_at": "2026-10-19T06:56:53.663157+00:00",
+  "started_at": "2026-10-19T06:56:53.669729+00:00",
+  "finished_at": "2026-10-19T06:56:53.671285+00:00",
   "error": null,
   "rules_version": "rules-v2.0",
   "report": {

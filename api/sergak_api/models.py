@@ -98,6 +98,9 @@ class Scan(Base):
     collected_at: Mapped[str | None] = mapped_column(String(40), nullable=True)  # dalildan
     engine_version: Mapped[str | None] = mapped_column(String(40), nullable=True)
     schema_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Hisobotdagi rules_version (sxema 3). null — noma'lum (sxema 0–2 hisobot yoki
+    # 0003 migratsiyasidan oldingi yozuv); /stats faqat bitta versiyani oladi.
+    rules_version: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
     valid: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     complete: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     http_tls_verified: Mapped[bool | None] = mapped_column(Boolean, nullable=True)

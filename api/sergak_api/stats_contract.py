@@ -3,7 +3,7 @@
 sergak.analysis.stats natijasi (nazorat bo'yicha sanoqlar) va bazadagi
 hisobotlarning sergak-v2 ballari (medianalar) dan quyidagilar quriladi:
 
-    n_sites, n_valid, n_complete, n_anonymized,
+    n_sites, n_valid, n_complete, n_anonymized, n_other_rules,
     summary   {median_P, median_E, median_T, theater_share}
     per_control [{check_id, layer, n, ok, misconfigured, missing,
                   not_applicable, not_measured}]          — sonlar, ulush emas
@@ -71,7 +71,8 @@ def _suppressed(group) -> bool:
 
 def build_contract(result: dict, pairs, counts: dict, pool: str) -> dict:
     """result — stats_service.build_stats ichidagi oraliq natija (groups bilan);
-    pairs — (sayt, eng oxirgi yaroqli skan); counts — n_sites, n_valid."""
+    pairs — (sayt, eng oxirgi yaroqli skan); counts — n_sites, n_valid,
+    n_other_rules (boshqa qoidalar versiyasidagi saytlar, statistikaga kirmagan)."""
     v2 = {site.id: sc.report["scores"]["sergak-v2"] for site, sc in pairs}
     all_v2 = list(v2.values())
     overall = result["groups"].get(stats.ALL)
@@ -82,6 +83,7 @@ def build_contract(result: dict, pairs, counts: dict, pool: str) -> dict:
         "n_valid": counts["n_valid"],
         "n_complete": len(pairs),
         "n_anonymized": sum(1 for site, _ in pairs if site.disclosure != "open"),
+        "n_other_rules": counts["n_other_rules"],
         "summary": ({"median_P": None, "median_E": None, "median_T": None,
                      "theater_share": None, "suppressed": True, "reason": overall["reason"]}
                     if hidden else {**_medians(all_v2), "theater_share": _theater_share(all_v2)}),

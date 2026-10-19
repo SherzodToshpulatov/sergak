@@ -7,8 +7,11 @@ hisobotlar:
   * review/ dagi saqlangan hisobotlar (ochiq sinov saytlari — badssl), lekin
     hostname'lar .example ga almashtirilgan (anonymize): fixture ochiq repoda
     domen nomi va zaifliklari bilan turmasin. Almashtirishdan keyin dalil
-    yadroda qayta baholanadi — ballar va har bir status/q asl hisobot bilan
-    bir xil bo'lishi shart (verify_anonymized), aks holda skript to'xtaydi;
+    yadroda qayta baholanadi (Engine.reanalyze, analyzed_at=AT) — ballar va har
+    bir status/q asl hisobot bilan bir xil bo'lishi shart (verify_anonymized),
+    aks holda skript to'xtaydi. Fixture'ga qayta baholangan hisobot yoziladi:
+    review/ fayllari sxema 2 (rules_version yo'q), /stats esa faqat joriy
+    qoidalar versiyasidagi skanlarni oladi;
   * tests/corpus/cases dagi sintetik dalillar, yadro Engine().analyze bilan
     baholangan (tarmoqsiz) — not_measured, taalluqli emas qatlamlar va h.k.
 api/ — haqiqiy sergak-api javoblari (xotiradagi SQLite, TestClient; tarmoqsiz):
@@ -61,21 +64,23 @@ def anonymized_name(name: str) -> str:
     return anonymize(name)
 
 
-def verify_anonymized(original: dict, anon: dict) -> None:
+def verify_anonymized(original: dict, anon: dict) -> dict:
     """Anonimlashtirilgan dalil qayta baholanganda ballar va status/q asl
-    hisobot bilan bir xil bo'lishi kerak; anon nusxada eski nom qolmasligi kerak."""
-    from sergak.engine import Engine
-    from sergak.evidence import Evidence
+    hisobot bilan bir xil bo'lishi kerak; anon nusxada eski nom qolmasligi kerak.
+    Qayta baholangan (sxema 3, reanalyzed=true) hisobotni qaytaradi."""
+    from sergak.engine import Engine, Report, findings_diff
 
     text = json.dumps(anon)
     if re.search("badssl", text, re.I):
         raise AssertionError("anonimlashtirilgan hisobotda 'badssl' qoldi")
-    rescored = Engine().analyze(Evidence.from_dict(anon["evidence"])).to_dict()
-    if rescored["scores"] != original["scores"] or anon["scores"] != original["scores"]:
-        raise AssertionError(f"ballar o'zgardi: {original['scores']} -> {rescored['scores']}")
-    sq = lambda r: {f["check_id"]: (f["status"], f["quality"]) for f in r["findings"]}  # noqa: E731
-    if sq(rescored) != sq(original):
-        raise AssertionError("status/q o'zgardi")
+    rescored = Engine().reanalyze(Report.from_dict(anon), at=AT)
+    scores = rescored.to_dict()["scores"]
+    if scores != original["scores"] or anon["scores"] != original["scores"]:
+        raise AssertionError(f"ballar o'zgardi: {original['scores']} -> {scores}")
+    diff = findings_diff(Report.from_dict(original), rescored)
+    if diff:
+        raise AssertionError(f"status/q o'zgardi: {diff}")
+    return json.loads(json.dumps(rescored.to_dict(), ensure_ascii=False))   # tuple -> list
 
 
 def review_reports() -> dict[str, dict]:
@@ -83,9 +88,7 @@ def review_reports() -> dict[str, dict]:
     out = {}
     for name in sorted(p.name for p in (ROOT / "review").glob("*.badssl.com.json")):
         original = json.loads((ROOT / "review" / name).read_text(encoding="utf-8"))
-        anon = anonymize(original)
-        verify_anonymized(original, anon)
-        out[anonymized_name(name)] = anon
+        out[anonymized_name(name)] = verify_anonymized(original, anonymize(original))
     return out
 
 
@@ -141,6 +144,7 @@ def export_api() -> list[str]:
                                           note="frontend fixture: ochiq sinov sayti")
                 s.add(Scan(site=site, url=rep["evidence"]["url"], cooldown_key=domain,
                            status="done", source="import", collected_at=AT, report=rep,
+                           rules_version=rep["rules_version"],
                            valid=rep["valid"], complete=rep["complete"],
                            http_tls_verified=rep["http_tls_verified"]))
         s.commit()

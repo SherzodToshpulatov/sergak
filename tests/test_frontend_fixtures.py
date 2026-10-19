@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from sergak import RULES_VERSION
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
@@ -23,11 +25,15 @@ REVIEW = sorted((ROOT / "review").glob("*.badssl.com.json"))
 @pytest.mark.parametrize("path", REVIEW, ids=lambda p: p.name)
 def test_anonymized_scores_unchanged(path):
     original = json.loads(path.read_text(encoding="utf-8"))
-    anon = fx.anonymize(original)
-    fx.verify_anonymized(original, anon)              # qayta baholash: ballar, status/q
+    anon = fx.verify_anonymized(original, fx.anonymize(original))   # ballar, status/q
     assert anon["scores"]["sergak-v2"]["P"] == original["scores"]["sergak-v2"]["P"]
     assert anon["evidence"]["url"].endswith(".sinov.example")
     assert not re.search("badssl", json.dumps(anon), re.I)
+    # kelib chiqish: dalilni yig'gan dvigatel va vaqt asl hisobotdan
+    assert anon["engine_version"] == original["engine_version"]
+    assert anon["evidence"]["collected_at"] == original["evidence"]["collected_at"]
+    assert (anon["schema_version"], anon["reanalyzed"], anon["analyzed_at"]) == (3, True, fx.AT)
+    assert anon["rules_version"] == RULES_VERSION
 
 
 def test_verify_detects_changed_scores():

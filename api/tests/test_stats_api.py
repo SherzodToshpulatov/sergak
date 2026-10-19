@@ -10,10 +10,13 @@ from sergak_api.sites import get_or_create_site, set_disclosure
 from conftest import TLS, make_report
 
 HSTS = ("Strict-Transport-Security", "max-age=31536000")
+CURRENT = object()
 
 
 def add(session, domain, pool="research", *, sector=None, disclosure="anonymized",
-        complete=True, valid=True, at="2026-10-17T10:00:00+00:00", headers=(HSTS,), tls=TLS):
+        complete=True, valid=True, at="2026-10-17T10:00:00+00:00", headers=(HSTS,), tls=TLS,
+        rules=CURRENT):
+    """rules — scans.rules_version; standart (CURRENT) — hisobotdagi joriy qiymat."""
     site = get_or_create_site(session, domain, pool, sector=sector, disclosure=disclosure,
                               note="test")
     rep = make_report(f"https://{domain}/", headers, tls=tls if complete else None,
@@ -21,7 +24,8 @@ def add(session, domain, pool="research", *, sector=None, disclosure="anonymized
     d = rep.to_dict()
     session.add(Scan(site=site, url=f"https://{domain}/", cooldown_key=domain, status="done",
                      source="import", collected_at=at, report=d, valid=d["valid"],
-                     complete=d["complete"], http_tls_verified=d["http_tls_verified"]))
+                     complete=d["complete"], http_tls_verified=d["http_tls_verified"],
+                     rules_version=d["rules_version"] if rules is CURRENT else rules))
     session.flush()
     return site
 

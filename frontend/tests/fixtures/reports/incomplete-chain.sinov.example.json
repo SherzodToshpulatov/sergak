@@ -1,9 +1,13 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "engine_version": "0.2.0",
   "valid": true,
   "complete": true,
   "http_tls_verified": false,
+  "rules_version": "rules-v2.0",
+  "analyzer_version": "0.3.0",
+  "analyzed_at": "2026-10-17T10:00:00+00:00",
+  "reanalyzed": true,
   "evidence": {
     "url": "http://incomplete-chain.sinov.example",
     "final_url": "https://incomplete-chain.sinov.example/",

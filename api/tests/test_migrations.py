@@ -9,6 +9,7 @@ import os
 
 import pytest
 from sqlalchemy import create_engine, inspect
+
 from sqlalchemy.engine import make_url
 
 from sergak_api.migrate import upgrade
@@ -25,6 +26,35 @@ def _check(url):
 
 def test_migration_sqlite(tmp_path):
     _check(f"sqlite:///{tmp_path / 'm.db'}")
+
+
+def _old_rows_keep_null_rules_version(url):
+    """0002 dagi yozuv 0003 (scans.rules_version) dan keyin null qoladi — taxmin yo'q."""
+    from sqlalchemy import text
+    upgrade(url, "0002")
+    engine = create_engine(url)
+    with engine.begin() as c:
+        c.execute(text("INSERT INTO sites (domain, pool, disclosure, anon_code, created_at) "
+                       "VALUES ('eski.uz', 'research', 'open', 'S-MIGR0003', CURRENT_TIMESTAMP)"))
+        site_id = c.execute(text("SELECT id FROM sites WHERE anon_code = 'S-MIGR0003'")).scalar()
+        c.execute(text("INSERT INTO scans (id, site_id, url, cooldown_key, status, source, "
+                       "created_at, engine_version, schema_version) VALUES "
+                       "('00000000-0000-4000-8000-000000000003', :sid, 'https://eski.uz/', "
+                       "'eski.uz', 'done', 'import', CURRENT_TIMESTAMP, '0.2.0', 2)"),
+                  {"sid": site_id})
+    upgrade(url)
+    with engine.begin() as c:
+        row = c.execute(text("SELECT engine_version, rules_version FROM scans WHERE id = "
+                             "'00000000-0000-4000-8000-000000000003'")).one()
+        assert tuple(row) == ("0.2.0", None)
+        c.execute(text("DELETE FROM scans WHERE id = '00000000-0000-4000-8000-000000000003'"))
+        c.execute(text("DELETE FROM sites WHERE id = :sid"), {"sid": site_id})
+    insp = inspect(engine)
+    assert "ix_scans_rules_version" in {i["name"] for i in insp.get_indexes("scans")}
+
+
+def test_migration_0003_keeps_old_rows_null(tmp_path):
+    _old_rows_keep_null_rules_version(f"sqlite:///{tmp_path / 'm.db'}")
 
 
 LOCAL = {None, "", "localhost", "127.0.0.1", "::1"}
@@ -60,6 +90,10 @@ def test_database_url():
 
 
 def test_migration_postgres(test_database_url):
+    from sergak_api.migrate import alembic_config
+    from alembic import command
+    command.downgrade(alembic_config(test_database_url), "base")   # alohida test bazasi
+    _old_rows_keep_null_rules_version(test_database_url)
     _check(test_database_url)
 
 

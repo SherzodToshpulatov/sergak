@@ -29,7 +29,7 @@ from sergak_api.models import Scan, Site, utcnow
 from sergak_api.passive import assert_passive
 from sergak_api.queue import ArqQueue
 from sergak_api.sites import get_or_create_site
-from sergak_api.stats_service import build_stats
+from sergak_api.stats_service import RULES_VERSION_PATTERN, build_stats
 from sergak_api.urls import InvalidURL, parse_target
 
 
@@ -120,19 +120,22 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
             return {"scan_id": scan.id, "status": scan.status, "url": scan.url,
                     "created_at": _iso(scan.created_at), "started_at": _iso(scan.started_at),
                     "finished_at": _iso(scan.finished_at), "error": scan.error,
-                    "rules_version": RULES_VERSION, "report": scan.report}
+                    "rules_version": scan.rules_version, "report": scan.report}
 
     @app.get("/stats")
     def get_stats(pool: Literal["public", "research"] = Query(...),
-                  by_sector: bool = Query(False)):
+                  by_sector: bool = Query(False),
+                  rules_version: str = Query(RULES_VERSION, pattern=RULES_VERSION_PATTERN)):
         with session_factory() as s:
-            return build_stats(s, pool, by_sector, settings.min_anonymized_per_group)
+            return build_stats(s, pool, by_sector, settings.min_anonymized_per_group,
+                               rules_version=rules_version)
 
     @app.get("/health")
     def health():
         with session_factory() as s:
             s.execute(text("SELECT 1"))
         return {"status": "ok", "api_version": __version__, "engine_version": engine_version,
-                "schema_version": SCHEMA_VERSION, "passive": True}
+                "schema_version": SCHEMA_VERSION, "rules_version": RULES_VERSION,
+                "passive": True}
 
     return app

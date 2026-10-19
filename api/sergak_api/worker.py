@@ -70,6 +70,7 @@ def run_scan(session_factory, scan_id: str, vantage: str,
         scan.status, scan.finished_at = "done", utcnow()
         scan.report = d
         scan.engine_version, scan.schema_version = d["engine_version"], d["schema_version"]
+        scan.rules_version = d["rules_version"]
         scan.valid, scan.complete = d["valid"], d["complete"]
         scan.http_tls_verified = d["http_tls_verified"]
         scan.collected_at = d["evidence"]["collected_at"]

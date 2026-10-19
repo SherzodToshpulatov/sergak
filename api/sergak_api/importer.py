@@ -14,19 +14,35 @@ Butun fayl avval (bazaga tegmasdan) o'qiladi va tekshiriladi, keyin bitta
 tranzaksiyada yoziladi. Yaroqli yozuvi bo'lmagan fayl hovuzni almashtirmaydi.
 Har bir yozuv Report.from_dict orqali o'qiladi (sxema tekshiruvi);
 o'tkazib yuborilganlar soni va sabablari natijada qaytariladi.
+
+Qoidalar versiyasi (scans.rules_version): /stats faqat joriy RULES_VERSION
+bo'yicha hisoblaydi. Partiyada boshqa versiyadagi yoki versiyasi noma'lum
+(sxema 0–2) yozuvlar bo'lsa, partiya qabul qilinadi, lekin ogohlantirish
+jurnalga yoziladi va natijada (rules_versions) ko'rsatiladi.
+
+--reanalyze: har bir hisobotning saqlangan dalili joriy qoidalar bilan
+tarmoqsiz qayta baholanadi (Engine.reanalyze: dalil, collected_at va
+engine_version asl hisobotdan; analyzer_version, analyzed_at, reanalyzed=true —
+qayta baholashdan). Asl hisobotga nisbatan birorta topilmaning status yoki q
+qiymati farq qilsa, butun partiya rad etiladi va farqlar ro'yxati (sayt,
+check_id, eski -> yangi) chiqariladi; faqat ataylab berilgan
+--allow-rules-diff bilan qabul qilinadi (yangi qoidalar versiyasi uchun),
+bunda har bir farq jurnalga yoziladi. Asl JSONL fayl o'zgarmaydi.
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from sqlalchemy import delete, func, select
 
+from sergak import RULES_VERSION
 from sergak.collectors.dnsrec import org_domain
-from sergak.engine import Report, UnsupportedSchema
+from sergak.engine import Engine, Report, UnsupportedSchema, findings_diff, utc_now_iso
 from sergak.evidence import SchemaError
 from sergak_api.devmode import is_test_host
 from sergak_api.models import ResearchBatch, Scan, Site, utcnow
@@ -34,8 +50,19 @@ from sergak_api.sites import get_or_create_site
 from sergak_api.urls import site_domain
 
 
+log = logging.getLogger(__name__)
+MAX_LISTED_DIFFS = 50
+
+
 class ImportRejected(Exception):
     pass
+
+
+def _diff_lines(diffs) -> list[str]:
+    lines = [f"  {host}  {cid}: {old} -> {new}" for host, cid, old, new in diffs[:MAX_LISTED_DIFFS]]
+    if len(diffs) > MAX_LISTED_DIFFS:
+        lines.append(f"  … yana {len(diffs) - MAX_LISTED_DIFFS} ta")
+    return lines
 
 
 class _Skip(ValueError):
@@ -76,9 +103,13 @@ def active_batch(session) -> ResearchBatch | None:
 
 def import_research(session_factory, path: str | Path, *, disclosure: str = "anonymized",
                     note: str | None = None, replace: bool = False,
-                    allow_test_hosts: bool = False) -> dict:
+                    allow_test_hosts: bool = False, reanalyze: bool = False,
+                    allow_rules_diff: bool = False) -> dict:
     """allow_test_hosts — sinov/zaxira domenlari (badssl, .example ...) bo'lgan
-    partiyani qabul qilish; faqat ENV=dev va lokal bazada (cli: devmode.dev_allowed)."""
+    partiyani qabul qilish; faqat ENV=dev va lokal bazada (cli: devmode.dev_allowed).
+    reanalyze / allow_rules_diff — modul izohida."""
+    if allow_rules_diff and not reanalyze:
+        raise ImportRejected("--allow-rules-diff faqat --reanalyze bilan ma'noga ega")
     path = Path(path)
     raw = path.read_bytes()
     note = note or f"import-research: {path.name}"
@@ -97,6 +128,29 @@ def import_research(session_factory, path: str | Path, *, disclosure: str = "ano
     if not items:
         raise ImportRejected(f"{path.name} da yaroqli yozuv yo'q ({lines} qator): "
                              "research hovuzi o'zgartirilmadi")
+    rules_diffs = []
+    if reanalyze:
+        engine, at = Engine(), utc_now_iso()
+        redone = []
+        for i, entry, report, vantage, host in items:
+            new = engine.reanalyze(report, at=at)
+            rules_diffs += [(host, *d) for d in findings_diff(report, new)]
+            redone.append((i, entry, new, vantage, host))
+        items = redone
+        if rules_diffs and not allow_rules_diff:
+            raise ImportRejected(
+                "\n".join([f"{path.name}: qayta baholashda {len(rules_diffs)} ta topilmaning "
+                           "status/q qiymati asl hisobotdan farq qildi — partiya rad etildi "
+                           "(yangi qoidalar versiyasi uchun ataylab: --allow-rules-diff):",
+                           *_diff_lines(rules_diffs)]))
+        for host, cid, old, new in rules_diffs:
+            log.warning("--allow-rules-diff: %s %s: %s -> %s", host, cid, old, new)
+    versions = Counter(report.rules_version or "null" for _, _, report, _, _ in items)
+    other = {v: n for v, n in versions.items() if v != RULES_VERSION}
+    if other:
+        log.warning("%s: %d ta yozuv joriy qoidalar versiyasida (%s) emas: %s — /stats ularni "
+                    "hisobga olmaydi (n_other_rules)", path.name, sum(other.values()),
+                    RULES_VERSION, dict(sorted(other.items())))
     test_hosts = sorted({host for *_, host in items if is_test_host(host)})
     if test_hosts and not allow_test_hosts:
         raise ImportRejected(
@@ -145,7 +199,8 @@ def import_research(session_factory, path: str | Path, *, disclosure: str = "ano
                        status="done", source="import", vantage=vantage,
                        collected_at=report.evidence.collected_at, created_at=utcnow(),
                        finished_at=utcnow(), engine_version=d["engine_version"],
-                       schema_version=d["schema_version"], valid=d["valid"],
+                       schema_version=d["schema_version"], rules_version=d["rules_version"],
+                       valid=d["valid"],
                        complete=d["complete"], http_tls_verified=d["http_tls_verified"],
                        report=d, batch=batch))
             collected.append(report.evidence.collected_at)
@@ -159,7 +214,10 @@ def import_research(session_factory, path: str | Path, *, disclosure: str = "ano
 
     return {"lines": lines, "imported": len(seen), "duplicates": duplicates,
             "skipped": sum(reasons.values()), "skipped_reasons": dict(reasons),
-            "errors": errors, "batch": info, "replaced_batch": replaced}
+            "errors": errors, "batch": info, "replaced_batch": replaced,
+            "reanalyzed": reanalyze, "rules_versions": dict(sorted(versions.items())),
+            "rules_diffs": [{"site": h, "check_id": c, "old": o, "new": n}
+                            for h, c, o, n in rules_diffs]}
 
 
 def summary_text(result: dict) -> str:
@@ -171,6 +229,17 @@ def summary_text(result: dict) -> str:
                f"{b['collected_from']} — {b['collected_to']}"
                + (f"; almashtirildi: partiya #{result['replaced_batch']}"
                   if result["replaced_batch"] else ""))
+    if result.get("reanalyzed"):
+        out.append(f"Qayta baholandi (--reanalyze): joriy qoidalar {RULES_VERSION}")
+    other = {v: n for v, n in result.get("rules_versions", {}).items() if v != RULES_VERSION}
+    if other:
+        out.append(f"⚠ {sum(other.values())} ta yozuv boshqa qoidalar versiyasida: {other} — "
+                   "/stats ularni hisobga olmaydi (n_other_rules)")
+    if result.get("rules_diffs"):
+        out.append(f"⚠ --allow-rules-diff: {len(result['rules_diffs'])} ta status/q farqi qabul "
+                   "qilindi:")
+        out += _diff_lines([(d["site"], d["check_id"], d["old"], d["new"])
+                            for d in result["rules_diffs"]])
     if result["skipped"]:
         out.append("O'tkazib yuborilganlar sabablari:")
         for reason, n in sorted(result["skipped_reasons"].items(), key=lambda kv: -kv[1]):

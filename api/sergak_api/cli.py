@@ -2,6 +2,7 @@
 
     sergak-api migrate
     sergak-api import-research research/pool.jsonl [--replace] [--disclosure open --note "..."]
+                               [--reanalyze [--allow-rules-diff]]
     sergak-api set-disclosure example.uz open --note "egasi rozilik berdi"
     sergak-api check-image
 """
@@ -28,7 +29,9 @@ def _cmd_import(args, session_factory) -> int:
         from sergak_api.devmode import dev_allowed
         result = import_research(session_factory, args.path, disclosure=args.disclosure,
                                  note=args.note, replace=args.replace,
-                                 allow_test_hosts=dev_allowed(get_settings()))
+                                 allow_test_hosts=dev_allowed(get_settings()),
+                                 reanalyze=args.reanalyze,
+                                 allow_rules_diff=args.allow_rules_diff)
     except ImportRejected as e:
         print(f"Xato: {e}", file=sys.stderr)
         return 1
@@ -74,6 +77,12 @@ def main(argv=None, session_factory=None) -> int:
     pi.add_argument("--replace", action="store_true",
                     help="butun research hovuzini shu partiya bilan almashtirish "
                          "(qisman qo'shish mumkin emas)")
+    pi.add_argument("--reanalyze", action="store_true",
+                    help="saqlangan dalilni joriy qoidalar bilan qayta baholash (tarmoqsiz); "
+                         "status/q farqi bo'lsa partiya rad etiladi")
+    pi.add_argument("--allow-rules-diff", action="store_true",
+                    help="--reanalyze dagi status/q farqlarini ataylab qabul qilish "
+                         "(yangi qoidalar versiyasi uchun); farqlar jurnalga yoziladi")
 
     pd = sub.add_parser("set-disclosure", help="saytning disclosure holatini o'zgartirish")
     pd.add_argument("domain")
