@@ -15,7 +15,7 @@ const API = {
 
 // Frontend ishlatadigan /stats kalitlari (README shartnomasi)
 const CONTRACT = ['pool', 'rules_version', 'n_sites', 'n_valid', 'n_complete', 'n_anonymized',
-  'summary', 'per_control', 'layers', 'by_sector', 'sites'];
+  'n_other_rules', 'summary', 'per_control', 'layers', 'by_sector', 'sites'];
 const keys = (o) => Object.keys(o).sort();
 const itemKeys = (arr) => (arr.length ? keys(arr[0]) : null);
 
@@ -40,7 +40,7 @@ describe.each(['research', 'public'])('/stats?pool=%s', (pool) => {
   });
 
   it('turlar bir xil', () => {
-    for (const k of ['n_sites', 'n_valid', 'n_complete', 'n_anonymized']) {
+    for (const k of ['n_sites', 'n_valid', 'n_complete', 'n_anonymized', 'n_other_rules']) {
       expect(typeof mock[k]).toBe(typeof api[k]);
     }
     expect(Array.isArray(mock.by_sector) && Array.isArray(api.by_sector)).toBe(true);
@@ -57,8 +57,17 @@ it('/stats sites: research — ochiq saytlar, public — bo‘sh (M1/M2)', () =>
 });
 
 describe('GET /scan/{id} report', () => {
-  const api = { ...API.scan.report, rules_version: API.scan.rules_version }; // runScan natijasi
+  const api = API.scan.report;                 // runScan natijasi — hisobotning o'zi
   const mock = mockScanReport('https://a.example');
+
+  it('sxema 3: kelib chiqish hisobot ichida', () => {
+    expect(api.schema_version).toBe(3);
+    expect(mock.schema_version).toBe(3);
+    expect(api.rules_version).toBe(API.scan.rules_version);
+    for (const k of ['rules_version', 'analyzer_version', 'analyzed_at', 'reanalyzed']) {
+      expect(typeof mock[k], k).toBe(typeof api[k]);
+    }
+  });
 
   it('yuqori daraja kalitlari', () => {
     expect(keys(mock)).toEqual(keys(api));

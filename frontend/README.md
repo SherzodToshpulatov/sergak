@@ -82,17 +82,20 @@ oshirilgan va ikki tomondan test qilinadi:
 ```json
 { "scan_id": "…", "status": "queued|running|done|failed", "url": "…",
   "created_at": "2026-10-19T08:00:00+00:00", "started_at": "…", "finished_at": "…",
-  "error": null, "rules_version": "rules-v2.0", "report": Report | null }
+  "error": null, "rules_version": "rules-v2.0" | null, "report": Report | null }
 ```
 
 Frontend har 1.5 s da so'raydi (ko'pi bilan ~3 daqiqa). Vaqtlar doim UTC belgisi
 bilan. Faqat public hovuz; research skani va noto'g'ri id — `404`. `report` —
-yadrodagi `Report.to_dict()` (schema_version 2):
+yadrodagi `Report.to_dict()` (schema_version 3; kalitlar — asosiy `README.md`,
+"Hisobot formati"):
 
 ```json
 {
-  "schema_version": 2, "engine_version": "0.2.0",
+  "schema_version": 3, "engine_version": "0.3.0",
   "valid": true, "complete": true, "http_tls_verified": true,
+  "rules_version": "rules-v2.0", "analyzer_version": "0.3.0",
+  "analyzed_at": "2026-10-19T08:00:00+00:00", "reanalyzed": false,
   "evidence": { "url": "…", "final_url": "…", "collected_at": "…", "…": "…" },
   "findings": [
     { "check_id": "csp", "name": "Content-Security-Policy",
@@ -117,14 +120,15 @@ yadrodagi `Report.to_dict()` (schema_version 2):
 ```
 
 (Misol — `review/expired.badssl.com.json`.) `layers` da faqat taalluqli qatlamlar bor. `runScan()` natijasi —
-`{...report, rules_version}`.
+hisobotning o'zi; sxema 0–2 hisobotda `rules_version` yo'q — `null` (`/skan` da
+"qoidalar: noma’lum"), `engine_version` dan taxmin qilinmaydi.
 
-### `GET /stats?pool=research|public&by_sector=1`
+### `GET /stats?pool=research|public&by_sector=1[&rules_version=rules-vX.Y]`
 
 ```json
 {
   "pool": "research", "rules_version": "rules-v2.0",
-  "n_sites": 15, "n_valid": 15, "n_complete": 14, "n_anonymized": 9,
+  "n_sites": 15, "n_valid": 15, "n_complete": 14, "n_anonymized": 9, "n_other_rules": 0,
   "summary":   { "median_P": 92.0, "median_E": 42.0, "median_T": 0.28, "theater_share": 0.29 },
   "per_control": [ { "check_id": "csp", "layer": "browser", "n": 14,
                      "ok": 2, "misconfigured": 7, "missing": 5,
@@ -143,6 +147,10 @@ yadrodagi `Report.to_dict()` (schema_version 2):
 - **Hisoblash bazasi.** Har sayt uchun eng oxirgi `valid` va `complete` skan
   (`n_complete`). `per_control` sonlarda (ulush emas), `n = n_complete`;
   `n_sites` — tugagan skani bor saytlar, `n_valid` — oxirgi skani valid bo'lganlar.
+- **Bitta qoidalar versiyasi.** Statistika faqat `rules_version` (standart —
+  joriy) bilan baholangan skanlardan. Yaroqli skani faqat boshqa versiyada yoki
+  versiyasi noma'lum (sxema 0–2) bo'lgan saytlar kiritilmaydi, soni —
+  `n_other_rules`; `> 0` bo'lsa, Dashboard panelida izoh chiqadi.
 - **`sites` (M1/M2).** Research'da — faqat `disclosure=open` saytlar.
   Anonimlashtirilganlar faqat jamlangan raqamlarga kiradi, ularning soni
   `n_anonymized` da. Public hovuzda `sites` doim `[]`. `anonymized` maydoni
@@ -236,24 +244,22 @@ cd frontend && npm ci && npm run dev
 ### Tarmoqsiz tekshiruv ma'lumotlari (faqat lokal dev bazaga)
 
 Worker'ni ishga tushirmasdan (tashqi so'rovsiz) barcha sahifalarni haqiqiy API
-bilan tekshirish. Ma'lumot — repodagi anonimlashtirilgan fixture'lar
-(`review/` badssl hisobotlari, hostname'lar `.sinov.example` ga almashtirilgan).
+bilan tekshirish. Bitta buyruq dev bazasini tozalab, qayta to'ldiradi:
 
 ```bash
-# / va /reyting: research hovuzi
-.venv/bin/python -c "
-import json, glob
-for f in sorted(glob.glob('frontend/tests/fixtures/reports/*.sinov.example.json')):
-    print(json.dumps({'report': json.load(open(f)), 'sector': 'sinov',
-                      'vantage': 'review/ lokal skani'}))
-" > /tmp/dev-pool.jsonl
-.venv/bin/sergak-api import-research /tmp/dev-pool.jsonl --replace \
-    --disclosure open --note "dev: anonimlashtirilgan sinov saytlari"
-
-# /skan: saqlangan hisobot public hovuzga dev skani (source=dev) sifatida
-.venv/bin/python scripts/dev_seed_scan.py \
-    frontend/tests/fixtures/reports/incomplete-chain.sinov.example.json
+scripts/dev_reset_db.sh          # baza nomini ko'rsatadi va to'xtaydi
+scripts/dev_reset_db.sh --yes
 ```
+
+Bosqichlar: `DROP SCHEMA public CASCADE; CREATE SCHEMA public` (baza egasining
+huquqi yetadi — rol huquqlari o'zgartirilmaydi) → `sergak-api migrate` →
+`review/*.badssl.com.json` research hovuziga (`import-research --reanalyze
+--disclosure open`: sxema 2 hisobotlar joriy qoidalar bilan qayta baholanadi,
+aks holda `/stats` ularni `n_other_rules` ga chiqaradi) → `dev_seed_scan.py`
+(`frontend/tests/fixtures/reports/incomplete-chain.sinov.example.json`, `/skan`
+uchun). Skript faqat `SERGAK_API_ENV=dev`, lokal PostgreSQL va
+`SERGAK_TEST_DATABASE_URL` dan farqli bazada ishlaydi (aks holda chiqish kodi 3,
+bazaga ulanilmaydi; testlar — `api/tests/test_dev_reset_db.py`).
 
 Keyin `/skan` da `http://incomplete-chain.sinov.example` kiritilsa, API domen
 cooldown'i (60 daqiqa) bo'yicha yozilgan skanni qaytaradi (`200, reused`) — yangi

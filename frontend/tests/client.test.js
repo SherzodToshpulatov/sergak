@@ -120,7 +120,7 @@ describe('production rejim', () => {
 
 describe('POST /scan + polling', () => {
   beforeEach(() => mode('prod'));
-  const report = { valid: true, scores: { 'sergak-v2': {}, 'sergak-v1': {} } };
+  const report = { valid: true, rules_version: 'rules-v2.0', scores: { 'sergak-v2': {}, 'sergak-v1': {} } };
 
   it('queued -> running -> done', async () => {
     const f = fetchSeq(
@@ -132,7 +132,7 @@ describe('POST /scan + polling', () => {
     const seen = [];
     const r = await runScan('https://a.example', (s) => seen.push(s), { pollMs: 1 });
     expect(seen).toEqual(['queued', 'running']);
-    expect(r).toEqual({ ...report, rules_version: 'rules-v2.0' });
+    expect(r).toEqual(report);                 // rules_version — hisobotning o'zidan
     expect(f.mock.calls[0][0]).toBe('/api/scan');
     expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ url: 'https://a.example' });
     expect(f.mock.calls[1][0]).toBe('/api/scan/abc');
@@ -145,6 +145,16 @@ describe('POST /scan + polling', () => {
     );
     const r = await runScan('https://a.example', undefined, { pollMs: 1 });
     expect(r.valid).toBe(true);
+  });
+
+  it('sxema 2 hisobot (rules_version yo‘q) -> null, taxmin qilinmaydi', async () => {
+    const { rules_version: _, ...old } = report;
+    fetchSeq(
+      json(200, { scan_id: 'old', status: 'done', reused: true }),
+      json(200, { scan_id: 'old', status: 'done', rules_version: null, report: old }),
+    );
+    const r = await runScan('https://a.example', undefined, { pollMs: 1 });
+    expect(r.rules_version).toBeNull();
   });
 
   it('failed -> ApiError(error)', async () => {

@@ -108,7 +108,7 @@ function Report({ report }) {
               <Flag ok={report.valid} label="valid" />
               <Flag ok={report.complete} label="complete" />
               <Flag ok={report.http_tls_verified} label="http_tls_verified" />
-              <span className="pill">{report.rules_version || 'rules'} · engine {report.engine_version}</span>
+              <span className="pill">{report.rules_version || 'qoidalar: noma’lum'} · engine {report.engine_version}</span>
             </div>
           </div>
           <div className="t-big">

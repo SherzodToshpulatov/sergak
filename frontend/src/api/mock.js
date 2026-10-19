@@ -288,6 +288,7 @@ export function mockStats(pool = 'research') {
     n_valid: rows.length,
     n_complete: complete.length,
     n_anonymized: complete.filter((r) => r.anonymized).length,
+    n_other_rules: 0,
     summary: {
       median_P: round1(median(complete.map((r) => v2(r).P))),
       median_E: round1(median(complete.map((r) => v2(r).E))),
@@ -306,6 +307,5 @@ export function mockStats(pool = 'research') {
 export function mockScanReport(url) {
   const host = url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   // Demo: "soxta xavfsizlik" holatini ko'rsatadigan namunaviy hisobot
-  // runScan kabi: rules_version — /scan/{id} javobidan qo'shiladi
-  return { ...buildReport(host, 'BOBOBWM OWBOM BW', 'B', 'B', 20), rules_version: RULES_VERSION };
+  return buildReport(host, 'BOBOBWM OWBOM BW', 'B', 'B', 20);
 }

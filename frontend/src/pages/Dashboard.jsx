@@ -6,7 +6,8 @@ import {
 } from 'recharts';
 import { getStats } from '../api/client';
 import {
-  ANON_NOTE, CONTROLS, LAYERS, LAYER_ORDER, LAYER_WEIGHTS, THEATER_MIN_P, THEATER_MIN_T, fmtT,
+  ANON_NOTE, CONTROLS, LAYERS, LAYER_ORDER, LAYER_WEIGHTS, OTHER_RULES_NOTE, THEATER_MIN_P,
+  THEATER_MIN_T, fmtT,
 } from '../model';
 import {
   StatCard, TheaterGauge, ThresholdNote, Loading, ErrorBox,
@@ -60,11 +61,17 @@ export default function Dashboard() {
   );
 }
 
+export function OtherRulesNote({ n, version }) {
+  if (!(n > 0)) return null;
+  return <div className="stat-note" style={{ marginBottom: 12 }}>{OTHER_RULES_NOTE(n, version)}</div>;
+}
+
 function DashboardBody({ data, pool }) {
   const s = data.summary;
   return (
     <>
       {s.suppressed && <ErrorBox>{s.reason}</ErrorBox>}
+      <OtherRulesNote n={data.n_other_rules} version={data.rules_version} />
       <div className="grid grid-4" style={{ marginBottom: 16 }}>
         <StatCard
           value={data.n_complete}

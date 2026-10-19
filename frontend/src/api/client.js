@@ -2,6 +2,7 @@
 // sergak-api mijozi (shartnoma: frontend/README.md).
 //   POST /scan {url}      -> 202 {scan_id, status, reused}  (200 — cooldown, reused)
 //   GET  /scan/{id}       -> {status: queued|running|done|failed, rules_version, report, error}
+//                            (rules_version — skanning o'zidan; report.rules_version bilan bir xil)
 //   GET  /stats?pool=...  -> hovuz statistikasi
 //
 // Xatolar:
@@ -107,8 +108,9 @@ export async function getStats(pool = 'research') {
 }
 
 // ---------- Skan ----------
-// onStatus(status) — queued | running; natija: Report.to_dict() +
-// rules_version (u /scan/{id} javobida, hisobot ichida emas).
+// onStatus(status) — queued | running; natija: Report.to_dict() (sxema 3:
+// rules_version hisobot ichida). Sxema 0–2 hisobotda u yo'q — null (noma'lum),
+// taxmin qilinmaydi.
 
 export const POLL_MS = 1500;
 const POLL_LIMIT = 120; // ~3 daqiqa
@@ -131,7 +133,7 @@ export async function runScan(url, onStatus, { pollMs = POLL_MS } = {}) {
       if (e instanceof Unreachable) throw new ApiError(0, MSG_UNREACHABLE);
       throw e;
     }
-    if (s.status === 'done') return { ...s.report, rules_version: s.rules_version };
+    if (s.status === 'done') return { rules_version: null, ...s.report };
     if (s.status === 'failed') {
       throw new ApiError(500, s.error || 'Skan muvaffaqiyatsiz tugadi');
     }

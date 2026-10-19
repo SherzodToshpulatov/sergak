@@ -190,6 +190,12 @@ export const round2 = (x) => pyRound(x, 2);
 export const ANON_NOTE = (n) =>
   `yana ${n} ta sayt mas’uliyatli oshkor qilish tamoyiliga ko‘ra faqat jamlangan ko‘rsatkichlarda`;
 
+// /stats faqat bitta qoidalar versiyasi bo'yicha hisoblanadi; boshqa versiyadagi
+// (yoki versiyasi noma'lum — sxema 0–2) saytlar soni n_other_rules da.
+export const OTHER_RULES_NOTE = (n, version) =>
+  `yana ${n} ta sayt boshqa qoidalar versiyasi (yoki noma’lum) bilan baholangan — ` +
+  `bu statistika faqat ${version} bo‘yicha, ular kiritilmadi`;
+
 export function fmtT(t) {
   return t === null || t === undefined ? '—' : t.toFixed(2);
 }
