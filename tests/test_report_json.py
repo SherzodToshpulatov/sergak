@@ -6,7 +6,7 @@ import pytest
 
 from sergak.checks.base import Status
 from sergak.cli import main
-from sergak.engine import SCHEMA_VERSION, Engine, Report, UnsupportedSchema
+from sergak.engine import PROVENANCE_KEYS, SCHEMA_VERSION, Engine, Report, UnsupportedSchema
 from sergak.evidence import Evidence, RequestLog, SchemaError
 
 TLS = {"host": "t.uz", "port": 443, "verified": True, "verify_code": None,
@@ -194,7 +194,7 @@ def test_missing_flags_do_not_warn(caplog):
 # --- schema_version va qat'iylik ---------------------------------------------
 
 def test_schema_version_written():
-    assert as_json(report())["schema_version"] == SCHEMA_VERSION == 2
+    assert as_json(report())["schema_version"] == SCHEMA_VERSION == 3
 
 
 def test_newer_schema_gives_clear_error():
@@ -217,8 +217,11 @@ def test_invalid_schema_version(bad):
 
 def test_missing_schema_version_is_legacy_and_loads():
     d = as_json(report())
-    del d["schema_version"]
-    assert Report.from_dict(d) == report()
+    for k in ("schema_version", *PROVENANCE_KEYS):
+        del d[k]
+    back = Report.from_dict(d)
+    assert (back.findings, back.scores) == (report().findings, report().scores)
+    assert all(getattr(back, k) is None for k in PROVENANCE_KEYS)    # taxmin qilinmaydi
 
 
 @pytest.mark.parametrize("path", [
@@ -270,6 +273,8 @@ def _as_schema_1(d):
     d["schema_version"] = 1
     d["engine_version"] = "0.1.0"
     del d["evidence"]["port_policy"]
+    for k in PROVENANCE_KEYS:
+        del d[k]
     return d
 
 
@@ -281,7 +286,8 @@ def test_schema_1_report_loads(caplog):
     assert back.evidence.port_policy is None
     assert back.findings == rep.findings and back.scores == rep.scores
     # qayta yozilsa — joriy sxemada
-    assert as_json(back)["schema_version"] == 2 and as_json(back)["evidence"]["port_policy"] is None
+    assert as_json(back)["schema_version"] == 3 and as_json(back)["evidence"]["port_policy"] is None
+    assert as_json(back)["rules_version"] is None                    # taxmin qilinmaydi
 
 
 def test_schema_1_review_files_load():

@@ -27,12 +27,12 @@ def test_scan_lifecycle(client, run_jobs, session_factory, fake_engine):
     assert run_jobs() == ["done"]
     assert fake_engine.calls == [("https://www.example.uz/path?q=1", True, "Toshkent")]
     d = client.get(f"/scan/{body['scan_id']}").json()
-    assert d["status"] == "done" and d["report"]["schema_version"] == 2
+    assert d["status"] == "done" and d["report"]["schema_version"] == 3
     assert d["report"]["complete"] is True and d["finished_at"]
     with session_factory() as s:
         scan = s.get(Scan, body["scan_id"])
         assert (scan.valid, scan.complete, scan.http_tls_verified, scan.schema_version) == (
-            True, True, True, 2)
+            True, True, True, 3)
         assert scan.site.domain == "example.uz" and scan.cooldown_key == "example.uz"
         [a] = s.scalars(select(Attempt)).all()
         assert (a.result, a.vantage, a.not_measured) == ("complete", "Toshkent", [])
@@ -115,7 +115,7 @@ def test_ip_stored_only_as_hmac(client, session_factory):
 
 def test_health(client):
     d = client.get("/health").json()
-    assert d["status"] == "ok" and d["passive"] is True and d["schema_version"] == 2
+    assert d["status"] == "ok" and d["passive"] is True and d["schema_version"] == 3
 
 
 def test_cors(client):

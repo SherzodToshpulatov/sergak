@@ -1,9 +1,13 @@
 {
-  "schema_version": 2,
-  "engine_version": "0.2.0",
+  "schema_version": 3,
+  "engine_version": "0.3.0",
   "valid": true,
   "complete": false,
   "http_tls_verified": true,
+  "rules_version": "rules-v2.0",
+  "analyzer_version": "0.3.0",
+  "analyzed_at": "2026-10-17T00:00:00+00:00",
+  "reanalyzed": false,
   "evidence": {
     "url": "https://site.example/",
     "final_url": "https://site.example/",

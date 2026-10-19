@@ -560,16 +560,51 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
     teg mavjudligini tekshiradi. Status/q va hisobot sxemasi o'zgarmadi (schema_version 2,
     `Report.to_dict()` ga maydon qo'shilmadi).
 
+53. **Sxema 3: hisobotning kelib chiqishi.** (⚠1–⚠3 — muallif tasdiqlagan; qolgani ✔)
+    - ⚠1 `Report.rules_version` — hisobotning o'z maydoni; qiymatni faqat
+      `Engine.analyze()` beradi, `to_dict()` `self.rules_version` ni yozadi. Global
+      konstanta yozilsa, eski hisobot qayta saqlanganda joriy versiya bilan
+      belgilanib qolardi.
+    - Sxema 0–2 hisobotlarda `rules_version`, `analyzer_version`, `analyzed_at`,
+      `reanalyzed` — `null`; `engine_version` dan taxmin qilinmaydi (taxmin
+      "o'lchangan" qiymatdek ko'rinib qoladi). Sxema 0–2 faylda bu kalitlar bo'lsa —
+      `SchemaError`; sxema 3 da to'rttasi yo hammasi `null`, yo hammasi to'ldirilgan;
+      `reanalyzed=false` ⇒ `analyzer_version == engine_version`.
+    - ⚠2 `Engine.reanalyze` / `import-research --reanalyze`: dalil, `collected_at` va
+      `engine_version` (dalilni yig'gan) asl hisobotdan; `analyzer_version`,
+      `analyzed_at`, `reanalyzed=true` — qayta baholashdan. Birorta topilmaning
+      status/q farqi — butun partiya rad etiladi (sayt, check_id, eski → yangi);
+      faqat `--allow-rules-diff` bilan qabul qilinadi va farqlar jurnalga yoziladi.
+      Eski dalilda TLS/DNS qatlami umuman bo'lmasa — `not_measured` (`missing`
+      emas), `from_dict` legacy qoidasi bilan bir xil.
+    - ✔ Oddiy skanda `analyzed_at = evidence.collected_at` (bo'sh bo'lsa — hozir):
+      natija deterministik, fixture'lar har ishga tushirishda o'zgarmaydi.
+    - ✔ `/stats` faqat bitta qoidalar versiyasi bo'yicha (standart — joriy;
+      `?rules_version=` bilan boshqasi), ikkala hovuzda ham; boshqa versiyadagi yoki
+      `null` saytlar soni — `n_other_rules` (saytlar bo'yicha, `n_sites` kabi).
+      Partiya boshqa versiya bilan import qilinsa — qabul, ogohlantirish jurnalda.
+    - ✔ `GET /scan/{id}` dagi `rules_version` — skanning o'zidan (`scans.rules_version`,
+      migratsiya 0003, eski yozuvlar `null`), global konstantadan emas.
+    - ✔ Sergak 0.3.0: yangi sxema yangi versiya bilan (`UnsupportedSchema` xabari
+      "Sergak >= {engine_version} kerak" to'g'ri ishlashi uchun).
+    - ⚠3 `scripts/dev_reset_db.sh`: `DROP SCHEMA public CASCADE; CREATE SCHEMA public`
+      (rol huquqlariga tegilmaydi), faqat `SERGAK_API_ENV=dev`, lokal PostgreSQL,
+      test bazasidan farqli baza va `--yes` bilan.
+
 ---
 
-## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 2
+## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 3
 
 ### Yuqori daraja
 
 | maydon | turi | ma'nosi |
 |---|---|---|
-| `schema_version` | int | hisobot sxemasi (joriy: 2; 1 — rules-v2.0/Sergak 0.1.0). Yangiroq sxema eski Sergak bilan yuklanmaydi |
-| `engine_version` | str | hisobotni yozgan dvigatel versiyasi (`sergak.__version__`) |
+| `schema_version` | int | hisobot sxemasi (joriy: 3; 2 — Sergak 0.2.0; 1 — rules-v2.0/Sergak 0.1.0). Yangiroq sxema eski Sergak bilan yuklanmaydi |
+| `engine_version` | str | dalilni **yig'gan** dvigatel versiyasi (`sergak.__version__`); qayta baholashda o'zgarmaydi |
+| `rules_version` | str \| null | topilmalarni hisoblagan qoidalar versiyasi (`sergak.RULES_VERSION`, git tegi). Sxema 3 dan; eski hisobotda `null` |
+| `analyzer_version` | str \| null | topilma va ballarni hisoblagan dvigatel versiyasi. Sxema 3 dan |
+| `analyzed_at` | str \| null | baholash vaqti (ISO 8601, UTC); oddiy skanda `evidence.collected_at`. Sxema 3 dan |
+| `reanalyzed` | bool \| null | `true` — saqlangan dalil keyinroq qayta baholangan; `false` — skan bilan birga (`analyzer_version == engine_version`). Sxema 3 dan |
 | `valid` | bool | `evidence.status_code < 400`. False — xato sahifasi baholangan; statistikaga kirmaydi |
 | `complete` | bool | birorta check `not_measured` emas. False — research hovuziga yozilmaydi |
 | `http_tls_verified` | bool | HTTP kollektori yakuniy sahifani sertifikat tekshiruvi bilan olganmi. False — alohida tahlil guruhi (TLS kollektorining natijasi: `evidence.tls.verified`) |
@@ -612,12 +647,13 @@ kalit — `SchemaError`.
 - **sergak-v1** (`NominalScore`): `profile`, `sn`, `present_points`, `n`, `missing[]`,
   `misconfigured[]`, `not_measured[]`.
 
-### Eski formatlar (sxema 0 va 1, yuklashda qabul qilinadi)
+### Eski formatlar (sxema 0, 1 va 2, yuklashda qabul qilinadi)
 
 | eski | yangi |
 |---|---|
 | `schema_version` yo'q | sxema 0 |
 | sxema 1: `evidence.port_policy` yo'q | `null` (cheklovsiz) |
+| sxema 0–2: `rules_version`, `analyzer_version`, `analyzed_at`, `reanalyzed` yo'q | `null` (taxmin qilinmaydi; qayta saqlanganda ham `null`) |
 | `tls_verified` (yuqori daraja va evidence) | `http_tls_verified` |
 | `scores["sergak-v2"].unmeasured` | `not_measured` |
 | `findings[].measured=false` + `status="not_applicable"` | `status="not_measured"` |

@@ -187,6 +187,7 @@ const SITES = [
 ];
 
 const DAY = 86400000;
+const ENGINE_VERSION = '0.3.0';
 
 function buildReport(host, codes, disc, xxp, idx = 0) {
   const flat = codes.replace(/\s+/g, '');
@@ -194,14 +195,19 @@ function buildReport(host, codes, disc, xxp, idx = 0) {
   const byId = Object.fromEntries(findings.map((f) => [f.check_id, f]));
   const all = [...findings, ...hygiene(disc, xxp)];
   const notMeasured = findings.some((f) => f.status === 'not_measured');
+  const collectedAt = new Date(Date.now() - (20 - idx) * DAY).toISOString();
   return {
-    schema_version: 2,
-    engine_version: '0.2.0',
+    schema_version: 3,
+    engine_version: ENGINE_VERSION,
     valid: true,
     complete: !notMeasured,
     http_tls_verified: !notMeasured,
+    rules_version: RULES_VERSION,
+    analyzer_version: ENGINE_VERSION,
+    analyzed_at: collectedAt,
+    reanalyzed: false,
     evidence: {
-      collected_at: new Date(Date.now() - (20 - idx) * DAY).toISOString(),
+      collected_at: collectedAt,
       url: `https://${host}`,
       final_url: `https://${host}/`,
       redirect_chain: [`http://${host}/ → 301`, `https://${host}/ → 200`],

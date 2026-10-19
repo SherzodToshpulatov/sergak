@@ -8,9 +8,10 @@ yaratadi va ishga tushishda assert_passive_only() ni chaqiradi.
 from __future__ import annotations
 
 import logging
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+from datetime import datetime, timezone
 
-from sergak import __version__
+from sergak import RULES_VERSION, __version__
 from sergak.checks.base import Finding, Phase, Status
 from sergak.evidence import Evidence, SchemaError, check_keys, field_names
 from sergak.registry import available_checks
@@ -24,9 +25,25 @@ log = logging.getLogger(__name__)
 # (rules-v2.0 dan oldingi fayllar) — moslik qatlami orqali yuklanadi.
 #   1 — rules-v2.0 (Sergak 0.1.0)
 #   2 — evidence.port_policy qo'shildi (Sergak 0.2.0); 0 va 1 ham o'qiladi
-SCHEMA_VERSION = 2
+#   3 — kelib chiqish (Sergak 0.3.0): rules_version, analyzer_version,
+#       analyzed_at, reanalyzed (PROVENANCE_KEYS); 0–2 ham o'qiladi
+SCHEMA_VERSION = 3
+# Kelib chiqish maydonlari. engine_version — dalilni YIG'GAN dvigatel (qayta
+# baholashda asl hisobotdan o'zgarmay o'tadi); dalil yig'ilgan vaqt —
+# evidence.collected_at. Topilma va ballarni hisoblagan tomon:
+#   rules_version    — qoidalar versiyasi (sergak.RULES_VERSION, git tegi);
+#   analyzer_version — baholagan dvigatel versiyasi;
+#   analyzed_at      — baholash vaqti (ISO 8601, UTC); yangi skanda = collected_at;
+#   reanalyzed       — True: saqlangan dalil keyinroq qayta baholangan
+#                      (Engine.reanalyze); False: skan bilan birga baholangan,
+#                      bunda analyzer_version == engine_version.
+# Sxema 0–2 hisobotlarda bu ma'lumot yo'q: hammasi None (null) bo'ladi va
+# engine_version'dan taxmin qilinmaydi — taxmin "o'lchangan" qiymatdek
+# ko'rinib qoladi. Sxema 3 da to'rttasi yo hammasi null (eski hisobot qayta
+# saqlangan), yo hammasi to'ldirilgan bo'lishi shart.
+PROVENANCE_KEYS = ("rules_version", "analyzer_version", "analyzed_at", "reanalyzed")
 REPORT_KEYS = {"schema_version", "engine_version", "valid", "complete", "http_tls_verified",
-               "tls_verified", "evidence", "findings", "scores"}
+               "tls_verified", "evidence", "findings", "scores", *PROVENANCE_KEYS}
 TOOLCHAIN_PACKAGES = ("publicsuffixlist", "certifi", "dnspython", "cryptography", "httpx")
 
 
@@ -60,6 +77,11 @@ class Report:
     evidence: Evidence
     findings: list[Finding]
     scores: dict            # profil nomi -> ball; barcha profillar parallel
+    # Kelib chiqish (PROVENANCE_KEYS); None — noma'lum (sxema 0–2 hisobot).
+    rules_version: str | None = None
+    analyzer_version: str | None = None
+    analyzed_at: str | None = None
+    reanalyzed: bool | None = None
 
     @property
     def score(self):
@@ -97,6 +119,7 @@ class Report:
             "valid": self.valid,
             "complete": self.complete,
             "http_tls_verified": self.http_tls_verified,
+            **{k: getattr(self, k) for k in PROVENANCE_KEYS},
             "evidence": self.evidence.to_dict(),
             "findings": [{**asdict(f), "status": f.status.value} for f in self.findings],
             "scores": {name: asdict(s) for name, s in self.scores.items()},
@@ -113,6 +136,10 @@ class Report:
         solishtiriladi. Eski JSON'da Finding.measured = False bo'lgan
         NOT_APPLICABLE holati NOT_MEASURED ga aylantiriladi (avvalgi ma'nosi).
 
+        Kelib chiqish (PROVENANCE_KEYS): sxema 0–2 da None — bunday kalit
+        faylda bo'lsa SchemaError (u sxemada yo'q edi, demak qo'lda qo'shilgan);
+        sxema 3 da check_provenance qoidalari.
+
         Yangiroq schema_version — UnsupportedSchema; noma'lum kalit — SchemaError.
         """
         version = d.get("schema_version", 0)
@@ -124,6 +151,13 @@ class Report:
                 f"<= {SCHEMA_VERSION} ni o'qiydi: Sergak >= "
                 f"{d.get('engine_version') or '(noma`lum)'} kerak")
         check_keys(d, REPORT_KEYS, "report")
+        provenance = {k: d.get(k) for k in PROVENANCE_KEYS}
+        if version < 3:
+            extra = sorted(k for k in PROVENANCE_KEYS if k in d)
+            if extra:
+                raise SchemaError(f"report: sxema {version} da {extra} kalitlari bo'lmaydi")
+        else:
+            check_provenance(provenance, d.get("engine_version", ""))
         findings = []
         for i, f in enumerate(d.get("findings", [])):
             f = dict(f)
@@ -140,6 +174,7 @@ class Report:
             findings=findings,
             scores={name: score_from_dict(s, f"scores.{name}")
                     for name, s in d.get("scores", {}).items()},
+            **provenance,
         )
         for flag, keys in DERIVED_FLAGS.items():
             actual = getattr(report, flag)
@@ -148,6 +183,28 @@ class Report:
                     log.warning("saqlangan %s=%r qayta hisoblangan qiymatdan farq qiladi "
                                 "(%r): %s", key, d[key], actual, report.evidence.url)
         return report
+
+
+def check_provenance(p: dict, engine_version: str) -> None:
+    """Sxema 3 kelib chiqish maydonlari: hammasi null yoki hammasi to'g'ri turda."""
+    if all(p[k] is None for k in PROVENANCE_KEYS):
+        return
+    missing = [k for k in PROVENANCE_KEYS if p[k] is None]
+    if missing:
+        raise SchemaError(f"report: kelib chiqish maydonlari qisman to'ldirilgan "
+                          f"({missing} null): hammasi null yoki hammasi berilishi kerak")
+    for k in ("rules_version", "analyzer_version", "analyzed_at"):
+        if not isinstance(p[k], str) or not p[k]:
+            raise SchemaError(f"report: {k} bo'sh bo'lmagan satr bo'lishi kerak: {p[k]!r}")
+    if not isinstance(p["reanalyzed"], bool):
+        raise SchemaError(f"report: reanalyzed bool bo'lishi kerak: {p['reanalyzed']!r}")
+    if not p["reanalyzed"] and p["analyzer_version"] != engine_version:
+        raise SchemaError(f"report: reanalyzed=false, lekin analyzer_version "
+                          f"({p['analyzer_version']}) != engine_version ({engine_version})")
+
+
+def utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 class Engine:
@@ -178,7 +235,23 @@ class Engine:
             evidence=evidence,
             findings=findings,
             scores=score_all(findings),
+            rules_version=RULES_VERSION,
+            analyzer_version=__version__,
+            analyzed_at=evidence.collected_at or utc_now_iso(),
+            reanalyzed=False,
         )
+
+    def reanalyze(self, original: Report, *, at: str | None = None) -> Report:
+        """Saqlangan dalilni joriy qoidalar bilan qayta baholaydi (tarmoqsiz).
+
+        Dalil (collected_at ham) va engine_version — dalilni yig'gan dvigatel —
+        asl hisobotdan o'zgarmay olinadi; analyzer_version, analyzed_at (at yoki
+        hozir) va rules_version — qayta baholash, reanalyzed=True. Asl hisobot
+        bilan status/q farqini findings_diff ko'rsatadi."""
+        fresh = self.analyze(original.evidence)
+        return replace(fresh, engine_version=original.engine_version,
+                       analyzed_at=at or utc_now_iso(), reanalyzed=True)
+
 
     def scan(self, url: str, *, block_private: bool = True, vantage: str = "",
              allowed_ports=None, min_interval: float | None = None,
@@ -225,3 +298,16 @@ class Engine:
             "per_host_waited_seconds": round(sum(limiter.waited.values()), 3),
         }
         return self.analyze(evidence)
+
+
+def findings_diff(old: Report, new: Report) -> list[tuple[str, str, str]]:
+    """(check_id, eski, yangi) — status yoki q farq qilgan topilmalar.
+
+    Ikkala tomon Report ko'rinishida solishtiriladi: eski JSON'dagi legacy
+    qoidalar (measured=False -> not_measured) from_dict'da qo'llangan bo'ladi.
+    Faqat bir tomonda bor topilma "—" bilan ko'rsatiladi."""
+    def sq(r):
+        return {f.check_id: f"{f.status.value} q={f.quality:g}" for f in r.findings}
+    a, b = sq(old), sq(new)
+    return [(cid, a.get(cid, "—"), b.get(cid, "—"))
+            for cid in sorted(a.keys() | b.keys()) if a.get(cid) != b.get(cid)]

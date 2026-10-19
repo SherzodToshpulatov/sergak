@@ -1,5 +1,5 @@
 """Sergak — veb ilovalar xavfsizligini passiv audit qilish yadrosi."""
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 # Aniqlash qoidalari (status/q) versiyasi — shu nomdagi git tegi. Qoidalar
 # invarianti (scripts/check_rules_invariant.py) joriy yadro status/q natijasini

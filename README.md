@@ -78,6 +78,37 @@ sergak stats research/pool.jsonl --format csv -o stats.csv
 sergak stats review/                       # hisobotlar papkasi
 ```
 
+## Hisobot formati (`schema_version` 3)
+
+`--json` hisobotining yuqori darajadagi kalitlari:
+
+| Kalit | Ma'nosi |
+|---|---|
+| `schema_version` | JSON sxemasi (3). Yangiroq sxemali fayl eski Sergak bilan yuklanmaydi |
+| `engine_version` | dalilni **yig'gan** Sergak versiyasi |
+| `valid`, `complete`, `http_tls_verified` | hisoblanadigan bayroqlar (yuklashda qayta hisoblanadi) |
+| `rules_version` | topilmalar qaysi aniqlash qoidalari bilan hisoblangani (`sergak.RULES_VERSION`, git tegi) |
+| `analyzer_version` | topilma va ballarni **hisoblagan** Sergak versiyasi |
+| `analyzed_at` | baholash vaqti (ISO 8601, UTC); oddiy skanda `evidence.collected_at` ga teng |
+| `reanalyzed` | `true` — saqlangan dalil keyinroq qayta baholangan; `false` — skan bilan birga (`analyzer_version == engine_version`) |
+| `evidence` | xom dalil; dalil yig'ilgan vaqt — `evidence.collected_at` |
+| `findings`, `scores` | topilmalar va profillar bo'yicha ballar |
+
+Kelib chiqish maydonlari (`rules_version`, `analyzer_version`, `analyzed_at`,
+`reanalyzed`) sxema 3 da qo'shilgan. Sxema 0–2 hisobotlar ham yuklanadi, lekin ularda
+bu maydonlar `null` bo'ladi: `engine_version` dan taxmin qilinmaydi, chunki taxmin
+qilingan qiymat o'lchangan qiymatdek ko'rinib qoladi. Bunday hisobot qayta saqlansa
+ham `null` qoladi. Yuklashdagi tekshiruvlar:
+
+- sxema 0–2 faylda bu kalitlardan biri bo'lsa — xato (u sxemada bo'lmagan);
+- sxema 3 da to'rttasi yo hammasi `null`, yo hammasi to'ldirilgan bo'lishi kerak;
+- `reanalyzed: false` bo'lsa, `analyzer_version` `engine_version` ga teng bo'lishi kerak.
+
+Qayta baholash (`Engine.reanalyze`, `sergak-api import-research --reanalyze`) saqlangan
+dalilni joriy qoidalar bilan tarmoqsiz baholaydi. Dalil, `evidence.collected_at` va
+`engine_version` asl hisobotdan o'zgarmay olinadi. Eski dalilda TLS yoki DNS
+qatlami umuman bo'lmasa, tegishli nazoratlar `not_measured` bo'ladi (`missing` emas).
+
 ## Passiv tamoyil
 
 Sergak saytga oddiy foydalanuvchi brauzeri qiladigan ishdan ortiq hech narsa
