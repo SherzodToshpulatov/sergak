@@ -7,8 +7,15 @@ sifatida import qilinadi:
   - hovuz bo'sh bo'lsa — fayl bitta partiya sifatida yoziladi;
   - hovuzda allaqachon ma'lumot bo'lsa — qisman qo'shish rad etiladi;
     --replace bilan butun hovuz almashtiriladi: eski partiya replaced_at bilan
-    belgilanadi, uning skanlari o'chiriladi. Saytlar (disclosure qarorlari va
-    ularning tarixi, anon kodlar) saqlanib qoladi.
+    belgilanadi, research skanlari o'chiriladi. Saytlar (disclosure qarorlari va
+    ularning tarixi, anon kodlar) saqlanib qoladi. Research skaniga attempts
+    yozuvi bog'langan bo'lsa (attempts.scan_id, ON DELETE yo'q), --replace FK
+    xatosi o'rniga tushunarli xabar bilan to'xtaydi.
+
+Sektor: bazadagi research saytida sektor bo'sh bo'lsa (yoki sayt yangi) —
+partiyadagi qiymat yoziladi. Ikkalasi farq qilsa, partiya rad etiladi (sayt,
+eski -> yangi); faqat ataylab berilgan --update-sector bilan yangilanadi va
+har bir o'zgarish jurnalga yoziladi.
 
 Butun fayl avval (bazaga tegmasdan) o'qiladi va tekshiriladi, keyin bitta
 tranzaksiyada yoziladi. Yaroqli yozuvi bo'lmagan fayl hovuzni almashtirmaydi.
@@ -20,14 +27,18 @@ bo'yicha hisoblaydi. Partiyada boshqa versiyadagi yoki versiyasi noma'lum
 (sxema 0–2) yozuvlar bo'lsa, partiya qabul qilinadi, lekin ogohlantirish
 jurnalga yoziladi va natijada (rules_versions) ko'rsatiladi.
 
---reanalyze: har bir hisobotning saqlangan dalili joriy qoidalar bilan
-tarmoqsiz qayta baholanadi (Engine.reanalyze: dalil, collected_at va
-engine_version asl hisobotdan; analyzer_version, analyzed_at, reanalyzed=true —
-qayta baholashdan). Asl hisobotga nisbatan birorta topilmaning status yoki q
-qiymati farq qilsa, butun partiya rad etiladi va farqlar ro'yxati (sayt,
-check_id, eski -> yangi) chiqariladi; faqat ataylab berilgan
---allow-rules-diff bilan qabul qilinadi (yangi qoidalar versiyasi uchun),
-bunda har bir farq jurnalga yoziladi. Asl JSONL fayl o'zgarmaydi.
+--reanalyze: yangi skan yaratilmaydi va hech narsa o'chirilmaydi. Partiyadagi
+har bir yozuv bazadagi mavjud research skaniga moslanadi — kalit (sayt,
+evidence.collected_at, vantage) va bazadagi dalil fayldagi bilan to'liq bir xil
+bo'lishi sharti — va shu skan joyida qayta baholanadi (Engine.reanalyze: dalil,
+collected_at va engine_version asl hisobotdan; analyzer_version, analyzed_at,
+reanalyzed=true — qayta baholashdan). Skan id'si, batch_id, attempts va sayt
+havolalari o'zgarmaydi; yangi partiya yaratilmaydi. Moslanmagan yozuv bo'lsa,
+butun partiya rad etiladi (ro'yxat bilan). Asl hisobotga nisbatan birorta
+topilmaning status yoki q qiymati farq qilsa ham partiya rad etiladi (sayt,
+check_id, eski -> yangi); faqat ataylab berilgan --allow-rules-diff bilan
+qabul qilinadi (yangi qoidalar versiyasi uchun), har bir farq jurnalga
+yoziladi. --replace bilan birga ishlatilmaydi. Asl JSONL fayl o'zgarmaydi.
 """
 from __future__ import annotations
 
@@ -45,7 +56,7 @@ from sergak.collectors.dnsrec import org_domain
 from sergak.engine import Engine, Report, UnsupportedSchema, findings_diff, utc_now_iso
 from sergak.evidence import SchemaError
 from sergak_api.devmode import is_test_host
-from sergak_api.models import ResearchBatch, Scan, Site, utcnow
+from sergak_api.models import Attempt, ResearchBatch, Scan, Site, utcnow
 from sergak_api.sites import get_or_create_site
 from sergak_api.urls import site_domain
 
@@ -101,15 +112,80 @@ def active_batch(session) -> ResearchBatch | None:
                            .order_by(ResearchBatch.id.desc())).first()
 
 
+def _sector_plan(s, items, update_sector: bool) -> dict[str, tuple[str | None, str]]:
+    """Partiyadagi sektorlarni bazadagi research saytlari bilan solishtiradi.
+
+    Bazada sektor bo'sh (yoki sayt yangi) — partiyadagi qiymat yoziladi. Ikkalasi
+    farq qilsa — partiya rad etiladi (sayt, eski -> yangi); faqat update_sector bilan
+    qabul qilinadi va har bir o'zgarish jurnalga yoziladi. Natija: domen ->
+    (eski, yangi) — yoziladigan o'zgarishlar."""
+    wanted: dict[str, set[str]] = {}
+    for _, entry, _, _, host in items:
+        if entry.get("sector"):
+            wanted.setdefault(site_domain(host), set()).add(entry["sector"])
+    mixed = sorted(f"  {d}: {', '.join(sorted(v))}" for d, v in wanted.items() if len(v) > 1)
+    if mixed:
+        raise ImportRejected("\n".join(["partiyada bitta saytga turli sektorlar berilgan — "
+                                        "research hovuzi o'zgartirilmadi:", *mixed]))
+    current = {site.domain: site.sector for site in s.scalars(
+        select(Site).where(Site.pool == "research", Site.domain.in_(list(wanted))))}
+    plan, conflicts = {}, []
+    for domain, (sector,) in sorted(wanted.items()):
+        old = current.get(domain)
+        if old == sector:
+            continue
+        if old and not update_sector:
+            conflicts.append(f"  {domain}: {old} -> {sector}")
+        plan[domain] = (old, sector)
+    if conflicts:
+        raise ImportRejected("\n".join([
+            f"{len(conflicts)} ta saytning sektori bazadagidan farq qiladi — partiya rad etildi "
+            "(ataylab yangilash uchun: --update-sector):", *conflicts]))
+    for domain, (old, sector) in plan.items():
+        if old:
+            log.warning("--update-sector: %s: %s -> %s", domain, old, sector)
+    return plan
+
+
+def _apply_sectors(s, plan) -> list[dict]:
+    """Mavjud saytlarga sektor o'zgarishlari (yangi saytlar sektor bilan yaratiladi)."""
+    changes = []
+    for site in s.scalars(select(Site).where(Site.pool == "research",
+                                             Site.domain.in_(list(plan)))):
+        old, sector = plan[site.domain]
+        site.sector = sector
+        changes.append({"site": site.domain, "old": old, "new": sector})
+    return changes
+
+
+def _reject_attempts_on_research_scans(s) -> None:
+    """--replace research skanlarini o'chiradi; attempts.scan_id ularga bog'langan
+    bo'lsa (ON DELETE yo'q), FK xatosi o'rniga tushunarli xabar bilan to'xtaydi."""
+    rows = s.execute(select(Site.domain, func.count(Attempt.id))
+                     .join(Scan, Scan.id == Attempt.scan_id).join(Site, Site.id == Scan.site_id)
+                     .where(Site.pool == "research").group_by(Site.domain)
+                     .order_by(Site.domain)).all()
+    if rows:
+        total = sum(n for _, n in rows)
+        listed = ", ".join(f"{d} ({n})" for d, n in rows[:5]) + (" …" if len(rows) > 5 else "")
+        raise ImportRejected(
+            f"research skanlariga {total} ta attempts yozuvi bog'langan: {listed} — --replace "
+            "skanlarni o'chiradi, attempts esa ularga havola qiladi; research hovuzi "
+            "o'zgartirilmadi (skanlarni joyida qayta baholash: --reanalyze)")
+
+
 def import_research(session_factory, path: str | Path, *, disclosure: str = "anonymized",
                     note: str | None = None, replace: bool = False,
                     allow_test_hosts: bool = False, reanalyze: bool = False,
-                    allow_rules_diff: bool = False) -> dict:
+                    allow_rules_diff: bool = False, update_sector: bool = False) -> dict:
     """allow_test_hosts — sinov/zaxira domenlari (badssl, .example ...) bo'lgan
     partiyani qabul qilish; faqat ENV=dev va lokal bazada (cli: devmode.dev_allowed).
-    reanalyze / allow_rules_diff — modul izohida."""
+    reanalyze, allow_rules_diff, update_sector — modul izohida."""
     if allow_rules_diff and not reanalyze:
         raise ImportRejected("--allow-rules-diff faqat --reanalyze bilan ma'noga ega")
+    if reanalyze and replace:
+        raise ImportRejected("--reanalyze mavjud skanlarni joyida yangilaydi: --replace bilan "
+                             "birga ishlatilmaydi")
     path = Path(path)
     raw = path.read_bytes()
     note = note or f"import-research: {path.name}"
@@ -128,35 +204,25 @@ def import_research(session_factory, path: str | Path, *, disclosure: str = "ano
     if not items:
         raise ImportRejected(f"{path.name} da yaroqli yozuv yo'q ({lines} qator): "
                              "research hovuzi o'zgartirilmadi")
-    rules_diffs = []
-    if reanalyze:
-        engine, at = Engine(), utc_now_iso()
-        redone = []
-        for i, entry, report, vantage, host in items:
-            new = engine.reanalyze(report, at=at)
-            rules_diffs += [(host, *d) for d in findings_diff(report, new)]
-            redone.append((i, entry, new, vantage, host))
-        items = redone
-        if rules_diffs and not allow_rules_diff:
-            raise ImportRejected(
-                "\n".join([f"{path.name}: qayta baholashda {len(rules_diffs)} ta topilmaning "
-                           "status/q qiymati asl hisobotdan farq qildi — partiya rad etildi "
-                           "(yangi qoidalar versiyasi uchun ataylab: --allow-rules-diff):",
-                           *_diff_lines(rules_diffs)]))
-        for host, cid, old, new in rules_diffs:
-            log.warning("--allow-rules-diff: %s %s: %s -> %s", host, cid, old, new)
-    versions = Counter(report.rules_version or "null" for _, _, report, _, _ in items)
-    other = {v: n for v, n in versions.items() if v != RULES_VERSION}
-    if other:
-        log.warning("%s: %d ta yozuv joriy qoidalar versiyasida (%s) emas: %s — /stats ularni "
-                    "hisobga olmaydi (n_other_rules)", path.name, sum(other.values()),
-                    RULES_VERSION, dict(sorted(other.items())))
     test_hosts = sorted({host for *_, host in items if is_test_host(host)})
     if test_hosts and not allow_test_hosts:
         raise ImportRejected(
             f"{path.name} da sinov/zaxira domenlari bor ({', '.join(test_hosts[:3])}"
             f"{' …' if len(test_hosts) > 3 else ''}): bunday ma'lumot faqat lokal dev bazaga "
             "(SERGAK_API_ENV=dev) import qilinadi — research hovuzi o'zgartirilmadi")
+    base = {"lines": lines, "skipped": sum(reasons.values()), "skipped_reasons": dict(reasons),
+            "errors": errors}
+    if reanalyze:
+        return {**base, **_reanalyze_in_place(session_factory, path, items,
+                                              allow_rules_diff=allow_rules_diff,
+                                              update_sector=update_sector)}
+
+    versions = Counter(report.rules_version or "null" for _, _, report, _, _ in items)
+    other = {v: n for v, n in versions.items() if v != RULES_VERSION}
+    if other:
+        log.warning("%s: %d ta yozuv joriy qoidalar versiyasida (%s) emas: %s — /stats ularni "
+                    "hisobga olmaydi (n_other_rules)", path.name, sum(other.values()),
+                    RULES_VERSION, dict(sorted(other.items())))
 
     with session_factory() as s:
         # 2. Faqat butun partiya: mavjud hovuzga qisman qo'shish yo'q
@@ -170,11 +236,14 @@ def import_research(session_factory, path: str | Path, *, disclosure: str = "ano
             raise ImportRejected(
                 f"research hovuzida allaqachon {existing} ta skan bor{since}: qisman qo'shish "
                 "mumkin emas — butun hovuzni almashtirish uchun --replace")
+        plan = _sector_plan(s, items, update_sector)
         replaced = None
         if replace:
+            _reject_attempts_on_research_scans(s)
             s.execute(delete(Scan).where(Scan.site_id.in_(research_ids)))
             if current is not None:
                 current.replaced_at, replaced = utcnow(), current.id
+        sector_changes = _apply_sectors(s, plan)
 
         batch = ResearchBatch(imported_at=utcnow(), source_name=path.name,
                               sha256=hashlib.sha256(raw).hexdigest(), lines=lines,
@@ -192,8 +261,6 @@ def import_research(session_factory, path: str | Path, *, disclosure: str = "ano
             seen.add(key)
             site = get_or_create_site(s, domain, "research", sector=entry.get("sector"),
                                       disclosure=disclosure, note=note)
-            if entry.get("sector"):
-                site.sector = entry["sector"]
             d = report.to_dict()
             s.add(Scan(site=site, url=report.evidence.url, cooldown_key=org_domain(domain),
                        status="done", source="import", vantage=vantage,
@@ -212,25 +279,120 @@ def import_research(session_factory, path: str | Path, *, disclosure: str = "ano
                 "sha256": batch.sha256, "collected_from": batch.collected_from,
                 "collected_to": batch.collected_to}
 
-    return {"lines": lines, "imported": len(seen), "duplicates": duplicates,
-            "skipped": sum(reasons.values()), "skipped_reasons": dict(reasons),
-            "errors": errors, "batch": info, "replaced_batch": replaced,
-            "reanalyzed": reanalyze, "rules_versions": dict(sorted(versions.items())),
+    return {**base, "mode": "import", "imported": len(seen), "duplicates": duplicates,
+            "batch": info, "replaced_batch": replaced,
+            "rules_versions": dict(sorted(versions.items())), "sector_changes": sector_changes}
+
+
+def _reanalyze_in_place(session_factory, path: Path, items, *, allow_rules_diff: bool,
+                        update_sector: bool) -> dict:
+    """--reanalyze: partiyadagi har bir yozuv bazadagi mavjud research skaniga
+    moslanadi va shu skan joyida qayta baholanadi (id, attempts, batch_id, sayt
+    havolalari o'zgarmaydi; yangi partiya yaratilmaydi).
+
+    Moslash kaliti: (sayt, evidence.collected_at, vantage) — importer takrorlarni
+    ham shu kalit bilan aniqlaydi — va qo'shimcha shart: bazadagi hisobot dalili
+    fayldagi dalil bilan to'liq bir xil. Mos skan topilmasa, bir nechta topilsa
+    yoki dalil farq qilsa — butun partiya rad etiladi (ro'yxat bilan). Qayta
+    baholash bazadagi saqlangan hisobot ustida; status/q farqi bo'lsa — rad
+    (faqat allow_rules_diff bilan qabul)."""
+    engine, at = Engine(), utc_now_iso()
+    with session_factory() as s:
+        index: dict[tuple, list[Scan]] = {}
+        research = s.execute(select(Scan, Site.domain).join(Site, Site.id == Scan.site_id)
+                             .where(Site.pool == "research")).all()
+        for scan, domain in research:
+            index.setdefault((domain, scan.collected_at or "", scan.vantage or ""), []).append(scan)
+
+        matched, problems, seen, duplicates = [], [], set(), 0
+        for i, _, report, vantage, host in items:
+            key = (site_domain(host), report.evidence.collected_at or "", vantage)
+            if key in seen:
+                duplicates += 1
+                continue
+            seen.add(key)
+            where = f"  {path.name}:{i}  {key[0]}  collected_at={key[1] or '—'}  vantage={vantage}"
+            cands = index.get(key, [])
+            if not cands:
+                problems.append(f"{where}: bazada mos skan yo'q")
+                continue
+            if len(cands) > 1:
+                problems.append(f"{where}: bazada {len(cands)} ta mos skan (noaniq)")
+                continue
+            stored = Report.from_dict(cands[0].report)
+            if stored.evidence != report.evidence:
+                problems.append(f"{where}: bazadagi skan dalili fayldagidan farq qiladi")
+                continue
+            matched.append((cands[0], stored, host))
+        if problems:
+            raise ImportRejected("\n".join([
+                f"{path.name}: {len(problems)} ta yozuv bazadagi research skaniga moslanmadi — "
+                "partiya rad etildi, hech narsa o'zgartirilmadi:", *problems[:MAX_LISTED_DIFFS],
+                *([f"  … yana {len(problems) - MAX_LISTED_DIFFS} ta"]
+                  if len(problems) > MAX_LISTED_DIFFS else [])]))
+
+        plan = _sector_plan(s, items, update_sector)
+        before = Counter(stored.rules_version or "null" for _, stored, _ in matched)
+        rules_diffs, updates = [], []
+        for scan, stored, host in matched:
+            new = engine.reanalyze(stored, at=at)
+            rules_diffs += [(host, *d) for d in findings_diff(stored, new)]
+            updates.append((scan, new))
+        if rules_diffs and not allow_rules_diff:
+            raise ImportRejected(
+                "\n".join([f"{path.name}: qayta baholashda {len(rules_diffs)} ta topilmaning "
+                           "status/q qiymati asl hisobotdan farq qildi — partiya rad etildi "
+                           "(yangi qoidalar versiyasi uchun ataylab: --allow-rules-diff):",
+                           *_diff_lines(rules_diffs)]))
+        for host, cid, old, new in rules_diffs:
+            log.warning("--allow-rules-diff: %s %s: %s -> %s", host, cid, old, new)
+
+        for scan, new in updates:
+            d = new.to_dict()
+            scan.report = d
+            scan.schema_version, scan.rules_version = d["schema_version"], d["rules_version"]
+            scan.engine_version = d["engine_version"]
+            scan.valid, scan.complete = d["valid"], d["complete"]
+            scan.http_tls_verified = d["http_tls_verified"]
+        sector_changes = _apply_sectors(s, plan)
+        not_covered = len(research) - len(matched)
+        if not_covered:
+            log.warning("%s: bazadagi %d ta research skani partiyada yo'q — qayta baholanmadi",
+                        path.name, not_covered)
+        after = Counter(scan.rules_version or "null" for scan, _ in research)
+        batches = sorted({scan.batch_id for scan, _, _ in matched if scan.batch_id is not None})
+        s.commit()
+
+    return {"mode": "reanalyze", "updated": len(updates), "duplicates": duplicates,
+            "batches": batches, "not_covered": not_covered,
+            "rules_versions_before": dict(sorted(before.items())),
+            "rules_versions": dict(sorted(after.items())),
             "rules_diffs": [{"site": h, "check_id": c, "old": o, "new": n}
-                            for h, c, o, n in rules_diffs]}
+                            for h, c, o, n in rules_diffs],
+            "sector_changes": sector_changes}
 
 
 def summary_text(result: dict) -> str:
     """Import yakuni (konsol uchun): sonlar va o'tkazib yuborilganlar sabablari."""
-    out = [f"Import yakuni: {result['lines']} qator — {result['imported']} ta import qilindi, "
-           f"{result['duplicates']} ta takroriy, {result['skipped']} ta o'tkazib yuborildi"]
-    b = result["batch"]
-    out.append(f"Partiya #{b['id']} ({b['imported_at']}), ma'lumot davri: "
-               f"{b['collected_from']} — {b['collected_to']}"
-               + (f"; almashtirildi: partiya #{result['replaced_batch']}"
-                  if result["replaced_batch"] else ""))
-    if result.get("reanalyzed"):
-        out.append(f"Qayta baholandi (--reanalyze): joriy qoidalar {RULES_VERSION}")
+    if result.get("mode") == "reanalyze":
+        out = [f"Qayta baholash yakuni (--reanalyze, joyida): {result['lines']} qator — "
+               f"{result['updated']} ta skan yangilandi, {result['duplicates']} ta takroriy, "
+               f"{result['skipped']} ta o'tkazib yuborildi; partiyalar: "
+               f"{', '.join(f'#{b}' for b in result['batches']) or '—'}",
+               f"Qoidalar versiyalari: oldin {result['rules_versions_before']}, keyin (butun "
+               f"research hovuzi) {result['rules_versions']}; joriy {RULES_VERSION}"]
+        if result["not_covered"]:
+            out.append(f"⚠ bazadagi {result['not_covered']} ta research skani partiyada yo'q — "
+                       "qayta baholanmadi")
+    else:
+        out = [f"Import yakuni: {result['lines']} qator — {result['imported']} ta import "
+               f"qilindi, {result['duplicates']} ta takroriy, {result['skipped']} ta o'tkazib "
+               "yuborildi"]
+        b = result["batch"]
+        out.append(f"Partiya #{b['id']} ({b['imported_at']}), ma'lumot davri: "
+                   f"{b['collected_from']} — {b['collected_to']}"
+                   + (f"; almashtirildi: partiya #{result['replaced_batch']}"
+                      if result["replaced_batch"] else ""))
     other = {v: n for v, n in result.get("rules_versions", {}).items() if v != RULES_VERSION}
     if other:
         out.append(f"⚠ {sum(other.values())} ta yozuv boshqa qoidalar versiyasida: {other} — "
@@ -240,6 +402,9 @@ def summary_text(result: dict) -> str:
                    "qilindi:")
         out += _diff_lines([(d["site"], d["check_id"], d["old"], d["new"])
                             for d in result["rules_diffs"]])
+    for c in result.get("sector_changes", []):
+        out.append(f"sektor: {c['site']}: {c['old'] or '—'} -> {c['new']}"
+                   + (" (--update-sector)" if c["old"] else ""))
     if result["skipped"]:
         out.append("O'tkazib yuborilganlar sabablari:")
         for reason, n in sorted(result["skipped_reasons"].items(), key=lambda kv: -kv[1]):

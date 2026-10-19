@@ -575,6 +575,17 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       `analyzed_at`, `reanalyzed=true` — qayta baholashdan. Birorta topilmaning
       status/q farqi — butun partiya rad etiladi (sayt, check_id, eski → yangi);
       faqat `--allow-rules-diff` bilan qabul qilinadi va farqlar jurnalga yoziladi.
+    - ⚠ (muallif) `--reanalyze` skanni o'chirib qayta yaratmaydi: mavjud research
+      skani joyida yangilanadi (id, `batch_id`, attempts, sayt havolalari o'zgarmaydi;
+      yangi partiya yo'q). ✔ Moslash kaliti — (sayt, `evidence.collected_at`,
+      `vantage`), importerdagi takror kaliti bilan bir xil; qo'shimcha shart — bazadagi
+      dalil fayldagi bilan to'liq bir xil (kalit tasodifan mos kelsa ham boshqa dalil
+      qayta baholanmaydi). Moslanmagan/noaniq yozuv — butun partiya rad etiladi.
+      ✔ Qayta baholash bazadagi hisobot ustida (asl = bazadagi), `--replace` bilan
+      birga ishlatilmaydi.
+    - ⚠ (muallif) Sektor: bazada bo'sh — partiyadagi yoziladi; farq — partiya rad
+      etiladi, faqat `--update-sector` bilan (jurnalga yoziladi). `--replace` research
+      skaniga attempts bog'langan bo'lsa tushunarli xabar bilan to'xtaydi.
       Eski dalilda TLS/DNS qatlami umuman bo'lmasa — `not_measured` (`missing`
       emas), `from_dict` legacy qoidasi bilan bir xil.
     - ✔ Oddiy skanda `analyzed_at = evidence.collected_at` (bo'sh bo'lsa — hozir):

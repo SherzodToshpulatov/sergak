@@ -2,7 +2,7 @@
 
     sergak-api migrate
     sergak-api import-research research/pool.jsonl [--replace] [--disclosure open --note "..."]
-                               [--reanalyze [--allow-rules-diff]]
+                               [--reanalyze [--allow-rules-diff]] [--update-sector]
     sergak-api set-disclosure example.uz open --note "egasi rozilik berdi"
     sergak-api check-image
 """
@@ -31,7 +31,8 @@ def _cmd_import(args, session_factory) -> int:
                                  note=args.note, replace=args.replace,
                                  allow_test_hosts=dev_allowed(get_settings()),
                                  reanalyze=args.reanalyze,
-                                 allow_rules_diff=args.allow_rules_diff)
+                                 allow_rules_diff=args.allow_rules_diff,
+                                 update_sector=args.update_sector)
     except ImportRejected as e:
         print(f"Xato: {e}", file=sys.stderr)
         return 1
@@ -78,11 +79,15 @@ def main(argv=None, session_factory=None) -> int:
                     help="butun research hovuzini shu partiya bilan almashtirish "
                          "(qisman qo'shish mumkin emas)")
     pi.add_argument("--reanalyze", action="store_true",
-                    help="saqlangan dalilni joriy qoidalar bilan qayta baholash (tarmoqsiz); "
+                    help="mavjud research skanlarini joyida qayta baholash (tarmoqsiz; "
+                         "skan id'si va attempts o'zgarmaydi); moslanmagan yozuv yoki "
                          "status/q farqi bo'lsa partiya rad etiladi")
     pi.add_argument("--allow-rules-diff", action="store_true",
                     help="--reanalyze dagi status/q farqlarini ataylab qabul qilish "
                          "(yangi qoidalar versiyasi uchun); farqlar jurnalga yoziladi")
+    pi.add_argument("--update-sector", action="store_true",
+                    help="bazadagi sektor partiyadagidan farq qilsa ataylab yangilash "
+                         "(aks holda partiya rad etiladi); o'zgarishlar jurnalga yoziladi")
 
     pd = sub.add_parser("set-disclosure", help="saytning disclosure holatini o'zgartirish")
     pd.add_argument("domain")

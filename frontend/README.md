@@ -253,9 +253,10 @@ scripts/dev_reset_db.sh --yes
 
 Bosqichlar: `DROP SCHEMA public CASCADE; CREATE SCHEMA public` (baza egasining
 huquqi yetadi — rol huquqlari o'zgartirilmaydi) → `sergak-api migrate` →
-`review/*.badssl.com.json` research hovuziga (`import-research --reanalyze
---disclosure open`: sxema 2 hisobotlar joriy qoidalar bilan qayta baholanadi,
-aks holda `/stats` ularni `n_other_rules` ga chiqaradi) → `dev_seed_scan.py`
+`review/*.badssl.com.json` research hovuziga (`import-research --disclosure open`,
+keyin `import-research --reanalyze`: sxema 2 skanlar joyida joriy qoidalar bilan
+qayta baholanadi, aks holda `/stats` ularni `n_other_rules` ga chiqaradi) →
+`dev_seed_scan.py`
 (`frontend/tests/fixtures/reports/incomplete-chain.sinov.example.json`, `/skan`
 uchun). Skript faqat `SERGAK_API_ENV=dev`, lokal PostgreSQL va
 `SERGAK_TEST_DATABASE_URL` dan farqli bazada ishlaydi (aks holda chiqish kodi 3,

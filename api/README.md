@@ -42,7 +42,7 @@ bazada ishlaydi (`sergak_api/devmode.py`). Docker'siz dev — `frontend/README.m
 ```sh
 sergak-api migrate
 sergak-api import-research research/pool.jsonl [--disclosure open --note "..."] \
-                           [--replace] [--reanalyze [--allow-rules-diff]]
+                           [--replace] [--reanalyze [--allow-rules-diff]] [--update-sector]
 sergak-api set-disclosure example.uz open --note "egasi rozilik berdi"   # tarix saqlanadi
 sergak-api check-image          # image'da sergak_active va aktiv plaginlar yo'qligi
 ```
@@ -55,15 +55,29 @@ Qoidalar versiyasi (`scans.rules_version`, migratsiya 0003; eski yozuvlar `null`
 - Partiyada joriy `RULES_VERSION` dan boshqa (yoki `null` — sxema 0–2) yozuvlar
   bo'lsa, partiya qabul qilinadi, lekin ogohlantirish jurnalga yoziladi va
   natijada (`rules_versions`) ko'rsatiladi; `/stats` ularni hisobga olmaydi.
-- `--reanalyze` — saqlangan dalil joriy qoidalar bilan tarmoqsiz qayta baholanadi
-  (`Engine.reanalyze`). Dalil, `evidence.collected_at` va `engine_version` asl
-  hisobotdan; `analyzer_version`, `analyzed_at`, `reanalyzed: true` — qayta
-  baholashdan (formati — asosiy `README.md`, "Hisobot formati"). Asl JSONL
-  o'zgarmaydi.
+- `--reanalyze` — mavjud research skanlari **joyida** qayta baholanadi: yangi skan
+  yoki partiya yaratilmaydi, hech narsa o'chirilmaydi; skan id'si, `batch_id`,
+  `attempts` va sayt havolalari o'zgarmaydi. Partiyadagi har bir yozuv bazadagi
+  skanga (sayt, `evidence.collected_at`, `vantage`) kaliti bilan moslanadi va
+  bazadagi dalil fayldagi bilan to'liq bir xil bo'lishi shart. Mos skan topilmasa,
+  bir nechta topilsa yoki dalil farq qilsa — **butun partiya rad etiladi**
+  (ro'yxat bilan). Bazadagi saqlangan hisobot `Engine.reanalyze` bilan
+  baholanadi: dalil, `evidence.collected_at` va `engine_version` asl hisobotdan;
+  `analyzer_version`, `analyzed_at`, `reanalyzed: true` — qayta baholashdan
+  (formati — asosiy `README.md`, "Hisobot formati"). `--replace` bilan birga
+  ishlatilmaydi. Partiyada yo'q research skanlari soni ogohlantirishda.
 - Qayta baholashda birorta topilmaning status yoki q qiymati asl hisobotdan farq
   qilsa, **butun partiya rad etiladi** va farqlar ro'yxati (sayt, check_id,
   eski -> yangi) chiqariladi. Faqat ataylab berilgan `--allow-rules-diff` bilan
   (yangi qoidalar versiyasi uchun) qabul qilinadi; har bir farq jurnalga yoziladi.
+- `--replace` research skanlarini o'chiradi (saytlar, anon kodlar, disclosure va
+  uning tarixi, eski partiya yozuvi qoladi). Research skaniga `attempts` yozuvi
+  bog'langan bo'lsa, FK xatosi o'rniga tushunarli xabar bilan to'xtaydi.
+
+Sektor: bazadagi research saytida sektor bo'sh bo'lsa, partiyadagi qiymat yoziladi;
+partiyada sektor bo'lmasa, bazadagisi qoladi. Ikkalasi farq qilsa, partiya rad
+etiladi (sayt, eski -> yangi); faqat `--update-sector` bilan yangilanadi va har bir
+o'zgarish jurnalga yoziladi.
 
 ## Testlar
 

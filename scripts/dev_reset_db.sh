@@ -9,9 +9,9 @@
 #   1. DROP SCHEMA public CASCADE; CREATE SCHEMA public — baza egasining huquqi
 #      yetadi: baza o'chirilmaydi, rol huquqlari o'zgartirilmaydi;
 #   2. sergak-api migrate;
-#   3. review/*.badssl.com.json -> research hovuzi (import-research --reanalyze,
-#      disclosure=open): sxema 2 hisobotlar joriy qoidalar bilan tarmoqsiz qayta
-#      baholanadi (status/q farqi bo'lsa import rad etiladi);
+#   3. review/*.badssl.com.json -> research hovuzi (import-research, disclosure=open),
+#      keyin shu partiya import-research --reanalyze bilan: sxema 2 skanlar joyida
+#      joriy qoidalar bilan tarmoqsiz qayta baholanadi (status/q farqi bo'lsa rad);
 #   4. scripts/dev_seed_scan.py — /skan uchun public dev skani (source=dev,
 #      /stats'ga kirmaydi).
 #
@@ -103,8 +103,9 @@ with open(sys.argv[1], "w", encoding="utf-8") as out:
         out.write(json.dumps({"report": report, "sector": "sinov",
                               "vantage": "review/ lokal skani"}, ensure_ascii=False) + "\n")
 PYEOF
-api import-research "$POOL" --reanalyze --disclosure open \
+api import-research "$POOL" --disclosure open \
     --note "dev_reset_db: review/ ochiq sinov saytlari (faqat lokal dev)" >/dev/null
+api import-research "$POOL" --reanalyze >/dev/null
 
 echo "4/4 dev_seed_scan (/skan)" >&2
 "$PY" scripts/dev_seed_scan.py frontend/tests/fixtures/reports/incomplete-chain.sinov.example.json
