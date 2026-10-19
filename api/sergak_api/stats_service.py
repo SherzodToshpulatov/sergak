@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from sergak.analysis import stats
 from sergak.engine import Report
-from sergak_api import RULES_VERSION
+from sergak import RULES_VERSION
 from sergak_api.devmode import DEV_SOURCE
 from sergak_api.limits import as_utc
 from sergak_api.models import Scan, Site

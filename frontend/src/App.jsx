@@ -4,6 +4,7 @@ import Dashboard from './pages/Dashboard';
 import Scan from './pages/Scan';
 import Ranking from './pages/Ranking';
 import { onDemoModeChange } from './api/client';
+import { RULES_VERSION } from './model';
 
 const NAV = [
   { to: '/', label: 'Boshqaruv paneli', glyph: '::' },
@@ -37,7 +38,7 @@ export default function App() {
         </nav>
         <div className="sidebar-foot">
           model: sergak-v2<br />
-          qoidalar: rules-v2.0<br />
+          qoidalar: {RULES_VERSION}<br />
           rejim: passiv audit<br />
           TATU · Kiberxavfsizlik
         </div>

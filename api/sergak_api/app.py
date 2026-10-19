@@ -19,7 +19,8 @@ from sqlalchemy import select, text
 
 from sergak import __version__ as engine_version
 from sergak.engine import SCHEMA_VERSION
-from sergak_api import RULES_VERSION, __version__
+from sergak import RULES_VERSION
+from sergak_api import __version__
 from sergak_api.config import Settings, get_settings
 from sergak_api.db import make_session_factory
 from sergak_api.limits import (as_utc, client_ip, cooldown_scan, hash_ip,

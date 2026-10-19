@@ -552,6 +552,14 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
     - Testlar: `tests/test_ratelimit.py` (soxta soat, haqiqiy kutishsiz),
       `api/tests/test_ratelimit_worker.py`.
 
+52. **`RULES_VERSION` yadroda.** ✔ `sergak/__init__.py` da `RULES_VERSION = "rules-v2.0"`
+    — aniqlash qoidalari versiyasining yagona manbai (shu nomdagi git tegi). Uni
+    `sergak-api` (`/scan/{id}`, `/stats` dagi `rules_version`), invariant va korpus
+    skriptlarining standart `--ref` i, `scripts/export_profile.py` (frontend
+    `profile.json` → yon panel va demo ma'lumotlar) oladi. `tests/test_rules_invariant.py`
+    teg mavjudligini tekshiradi. Status/q va hisobot sxemasi o'zgarmadi (schema_version 2,
+    `Report.to_dict()` ga maydon qo'shilmadi).
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 2

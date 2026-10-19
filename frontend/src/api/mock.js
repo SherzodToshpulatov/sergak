@@ -8,7 +8,7 @@
 // ============================================================
 
 import {
-  CONTROLS, CONTROL_ORDER, LAYER_ORDER, V1_PROFILE, scoreV2, median, round1, round2,
+  CONTROLS, CONTROL_ORDER, LAYER_ORDER, RULES_VERSION, V1_PROFILE, scoreV2, median, round1, round2,
 } from '../model';
 
 // ---------- Nazorat holatlari uchun shablonlar ----------
@@ -277,7 +277,7 @@ export function mockStats(pool = 'research') {
 
   return {
     pool,
-    rules_version: 'rules-v2.0',
+    rules_version: RULES_VERSION,
     n_sites: REPORTS.length,
     n_valid: rows.length,
     n_complete: complete.length,
@@ -301,5 +301,5 @@ export function mockScanReport(url) {
   const host = url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   // Demo: "soxta xavfsizlik" holatini ko'rsatadigan namunaviy hisobot
   // runScan kabi: rules_version — /scan/{id} javobidan qo'shiladi
-  return { ...buildReport(host, 'BOBOBWM OWBOM BW', 'B', 'B', 20), rules_version: 'rules-v2.0' };
+  return { ...buildReport(host, 'BOBOBWM OWBOM BW', 'B', 'B', 20), rules_version: RULES_VERSION };
 }

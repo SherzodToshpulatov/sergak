@@ -40,6 +40,8 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from sergak import RULES_VERSION  # noqa: E402  (standart --ref: qoidalar tegi)
 CORPUS = ROOT / "tests" / "corpus"
 STATES = ("q=1", "q=0.5", "q=0", "missing", "not_applicable", "not_measured")
 
@@ -233,7 +235,7 @@ def freeze_corpus(ref: str, ref_root: Path, corpus: Path) -> int:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--ref", default="rules-v2.0", help="solishtiriladigan git teg/commit")
+    p.add_argument("--ref", default=RULES_VERSION, help="solishtiriladigan git teg/commit")
     p.add_argument("--dir", type=Path, default=ROOT / "review")
     p.add_argument("--include-private", action="store_true",
                    help="review-private/ ni ham tekshirish (lokal; repozitoriyda yo'q)")

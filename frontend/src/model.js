@@ -19,6 +19,7 @@ import PROFILE from './generated/profile.json';
 
 const V2 = PROFILE['sergak-v2'];
 export const V1_PROFILE = PROFILE['sergak-v1'];
+export const RULES_VERSION = PROFILE.rules_version;
 
 export const LAYERS = {
   browser: { label: 'Brauzer', short: 'BRW' },

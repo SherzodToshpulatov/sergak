@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from sergak import RULES_VERSION  # noqa: E402
 from sergak.scoring import SERGAK_V1, SERGAK_V2  # noqa: E402
 
 OUT = ROOT / "frontend" / "src" / "generated" / "profile.json"
@@ -26,6 +27,7 @@ OUT = ROOT / "frontend" / "src" / "generated" / "profile.json"
 def build() -> dict:
     return {
         "_generated": "scripts/export_profile.py — qo'lda tahrirlamang",
+        "rules_version": RULES_VERSION,
         "sergak-v2": {
             "layers": SERGAK_V2.layers,
             "layer_weights": SERGAK_V2.layer_weights,

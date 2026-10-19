@@ -7,10 +7,19 @@ from pathlib import Path
 
 import pytest
 
+from sergak import RULES_VERSION
+
 ROOT = Path(__file__).resolve().parent.parent
 HAS_TAG = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "-q", "--verify",
-                          "rules-v2.0^{commit}"], capture_output=True).returncode == 0
-pytestmark = pytest.mark.skipif(not HAS_TAG, reason="rules-v2.0 tegi yo'q (git tarixisiz checkout)")
+                          f"{RULES_VERSION}^{{commit}}"], capture_output=True).returncode == 0
+pytestmark = pytest.mark.skipif(not HAS_TAG,
+                                reason=f"{RULES_VERSION} tegi yo'q (git tarixisiz checkout)")
+
+
+def test_rules_version_names_existing_tag():
+    """sergak.RULES_VERSION — mavjud git tegi (invariant shu bilan solishtiradi)."""
+    assert RULES_VERSION == "rules-v2.0"
+    assert HAS_TAG
 
 
 @pytest.fixture

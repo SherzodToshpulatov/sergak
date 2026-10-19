@@ -18,6 +18,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from sergak import RULES_VERSION  # noqa: E402  (standart --ref: qoidalar tegi)
 CORPUS = ROOT / "tests" / "corpus"
 
 EVAL = r"""
@@ -43,7 +45,7 @@ def git(*args: str) -> str:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--ref", default="rules-v2.0")
+    p.add_argument("--ref", default=RULES_VERSION)
     p.add_argument("--corpus", type=Path, default=CORPUS)
     args = p.parse_args(argv)
 
