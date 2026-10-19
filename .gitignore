@@ -16,3 +16,9 @@ review/*
 !review/DECISIONS.md
 !review/*.badssl.com.json
 !review/runs.jsonl
+
+# Frontend (frontend/): bog'liqliklar, build va lokal muhit
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
