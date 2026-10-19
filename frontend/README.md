@@ -1,0 +1,285 @@
+# Sergak — frontend (sergak-v2)
+
+**Sergak** — veb-ilovalar xavfsizligini baholash platformasi ("sergak" — hushyor,
+doimo ogoh). Bu papka monorepodagi `frontend/` qismi: React + Vite + Recharts.
+
+Frontend **sergak-v2** samaradorlik modeliga moslangan:
+
+```
+P = Σ wᵢ·mavjudᵢ / Σ wᵢ × 100     nominal qamrov
+E = Σ wᵢ·qᵢ     / Σ wᵢ × 100     samarali himoya
+T = (P − E) / P                   soxta xavfsizlik indeksi (0..1)
+```
+
+Uch qatlam: brauzer, transport, email. Qatlam og'irliklari: brauzer 1, transport 1,
+email 0.5 (`sergak/scoring.py`, `SERGAK_V2`). NOT_APPLICABLE va NOT_MEASURED
+maxrajga kirmaydi; qatlam butunlay taalluqli bo'lmasa, u umumiy ballga kirmaydi.
+sergak-v1 (Sₙ) faqat taqqoslash uchun ko'rsatiladi.
+
+**Ballarni frontend hisoblamaydi** — P, E, T, is_theater, breakdown va qatlamlar
+backend javobidan olinadi. `src/model.js` dagi hisob faqat demo ma'lumotlar uchun
+(va `layers` maydoni bo'lmagan eski javoblar uchun fallback).
+
+## Sahifalar
+
+| Yo'l       | Sahifa           | Nima ko'rsatadi |
+|------------|------------------|-----------------|
+| `/`        | Boshqaruv paneli | **Asosiy natija — nazoratlar bo'yicha** (og'irliksiz): ishlaydi / nominal / yo'q / taalluqli emas, va "nominal ulush" = nominal ÷ mavjud. P–E sochilma diagrammasi (faqat research'dagi ochiq saytlar), qatlamlar medianasi, sektorlar jadvali. `research` / `public` hovuz tanlovi; `public` da alohida saytlar ko'rsatilmaydi |
+| `/skan`    | Yangi skan       | `POST /scan` → holatni kuzatish → hisobot: P/E o'lchagichi va T, `valid`/`complete`/`http_tls_verified` belgilari, qatlamlar, **P − E ga hissalar** (breakdown), topilmalar (holat, q, dalil, muammolar, tavsiya, CWE), gigiyena, v1 taqqoslash |
+| `/reyting` | Saytlar reytingi | Faqat research hovuzi, faqat ochiq (`disclosure=open`) saytlar: E bo'yicha v2 reytingi, Sₙ bo'yicha v1 reytingi va o'rin farqi (Δ) |
+
+`/tarix` eski havola sifatida `/reyting` ga yo'naltiriladi.
+
+## Ishga tushirish
+
+```bash
+npm ci
+npm run dev        # http://localhost:5173 (Vite proxy /api -> VITE_API_PROXY)
+npm test           # vitest (tarmoqsiz)
+npm run build      # dist/
+```
+
+`.env` — namuna `.env.example`:
+
+| O'zgaruvchi | Qayerda | Ma'nosi |
+|---|---|---|
+| `VITE_API_PROXY` | dev | Vite `/api/*` ni shu manzilga uzatadi (prefiksni olib); standart `http://localhost:8000` |
+| `VITE_API_BASE` | prod | API manzili; standart `/api` (bir xil origin orqasidagi proksi) |
+| `VITE_DEMO` | prod | `true` — API ulanmasa demo ma'lumot (taqdimot uchun); standart — yo'q |
+
+### Demo rejim va xatolar
+
+| Holat | dev (`npm run dev`) | production build |
+|---|---|---|
+| API'ga yetib bo'lmadi: tarmoq xatosi, proksi 502/503/504, JSON emas | demo rejim (banner) | xato: "Server bilan aloqa yo'q…" (`VITE_DEMO=true` bo'lsa — demo) |
+| API JSON `503` (navbat/Redis ishlamayapti) | xato: "Server vaqtincha ishlamayapti, keyinroq urinib ko'ring" | xuddi shu |
+| `429` (soatlik limit) | xato: limit xabari | xuddi shu |
+| boshqa JSON xato (`422`, `404` …) | `detail` matni | xuddi shu |
+| skan boshlangandan keyin aloqa uzildi | xato (demo natija ko'rsatilmaydi) | xuddi shu |
+
+Demo ma'lumotlar namunaviy (`src/api/mock.js`, saytlar `.example` nomli) —
+research natijasi emas.
+
+## sergak-api bilan shartnoma
+
+Shartnoma API qatlamida (`api/sergak_api/stats_contract.py`, `app.py`) amalga
+oshirilgan va ikki tomondan test qilinadi:
+`api/tests/test_contract.py` (API shakli, frontend fixture'lari eskirmaganligi) va
+`frontend/tests/contract.test.js` (mock.js shakli API fixture'lari bilan bir xilligi).
+
+### `POST /scan` `{ "url": "https://example.uz" }`
+
+| Javob | Ma'nosi |
+|---|---|
+| `202 {scan_id, status: "queued", reused: false}` | yangi skan navbatga qo'yildi |
+| `200 {scan_id, status, reused: true}` | asosiy domen (PSL) bo'yicha cooldown: mavjud skan qaytarildi |
+| `422 {detail}` | URL rad etildi (`detail` — matn yoki pydantic ro'yxati) |
+| `429 {detail}` + `Retry-After` | IP bo'yicha soatlik limit |
+| `503 {detail}` | navbat (Redis) mavjud emas — skan `failed` deb yozildi |
+
+### `GET /scan/{id}`
+
+```json
+{ "scan_id": "…", "status": "queued|running|done|failed", "url": "…",
+  "created_at": "2026-10-19T08:00:00+00:00", "started_at": "…", "finished_at": "…",
+  "error": null, "rules_version": "rules-v2.0", "report": Report | null }
+```
+
+Frontend har 1.5 s da so'raydi (ko'pi bilan ~3 daqiqa). Vaqtlar doim UTC belgisi
+bilan. Faqat public hovuz; research skani va noto'g'ri id — `404`. `report` —
+yadrodagi `Report.to_dict()` (schema_version 2):
+
+```json
+{
+  "schema_version": 2, "engine_version": "0.2.0",
+  "valid": true, "complete": true, "http_tls_verified": true,
+  "evidence": { "url": "…", "final_url": "…", "collected_at": "…", "…": "…" },
+  "findings": [
+    { "check_id": "csp", "name": "Content-Security-Policy",
+      "status": "ok|misconfigured|missing|not_applicable|not_measured",
+      "quality": 0.5, "observed": ["…"], "issues": ["…"],
+      "recommendation": "…", "cwe": "CWE-79", "owasp": "…", "…": "…" }
+  ],
+  "scores": {
+    "sergak-v2": { "profile": "sergak-v2", "P": 28.0, "E": 16.0, "T": 0.43,
+                   "is_theater": false, "breakdown": { "tls_cert": 12.0 },
+                   "not_applicable": ["cookies"], "not_measured": [],
+                   "hygiene_issues": ["Texnologiya oshkor qilinishi — Server: nginx/1.10.3 (Ubuntu)"],
+                   "layers": {
+                     "browser":   { "P": 0.0,  "E": 0.0,  "T": null, "breakdown": {} },
+                     "transport": { "P": 70.0, "E": 40.0, "T": 0.43, "breakdown": { "tls_cert": 30.0 } },
+                     "email":     { "P": 0.0,  "E": 0.0,  "T": null, "breakdown": {} } } },
+    "sergak-v1": { "profile": "sergak-v1", "sn": 0, "present_points": 0, "n": 0,
+                   "missing": ["csp", "hsts", "xfo", "xcto", "xxp"], "misconfigured": [],
+                   "not_measured": [] }
+  }
+}
+```
+
+(Misol — `review/expired.badssl.com.json`.) `layers` da faqat taalluqli qatlamlar bor. `runScan()` natijasi —
+`{...report, rules_version}`.
+
+### `GET /stats?pool=research|public&by_sector=1`
+
+```json
+{
+  "pool": "research", "rules_version": "rules-v2.0",
+  "n_sites": 15, "n_valid": 15, "n_complete": 14, "n_anonymized": 9,
+  "summary":   { "median_P": 92.0, "median_E": 42.0, "median_T": 0.28, "theater_share": 0.29 },
+  "per_control": [ { "check_id": "csp", "layer": "browser", "n": 14,
+                     "ok": 2, "misconfigured": 7, "missing": 5,
+                     "not_applicable": 0, "not_measured": 0 } ],
+  "layers":    [ { "layer": "browser", "median_P": 86.0, "median_E": 30.0, "median_T": 0.38 } ],
+  "by_sector": [ { "sector": "bank", "n": 6, "median_P": 92.5, "median_E": 87.3,
+                   "median_T": 0.06, "theater_share": 0.0 } ],
+  "sites":     [ { "site": "ochiq-sayt.example", "anonymized": false, "sector": "bank",
+                   "complete": true, "P": 100.0, "E": 99.0, "T": 0.01,
+                   "is_theater": false, "sn_v1": 95, "scanned_at": "…" } ],
+  "groups": { "…": "sergak.analysis.stats natijasi (nazorat bo'yicha batafsil)" },
+  "snapshot": { "batch_id": 1, "imported_at": "…", "…": "…" }
+}
+```
+
+- **Hisoblash bazasi.** Har sayt uchun eng oxirgi `valid` va `complete` skan
+  (`n_complete`). `per_control` sonlarda (ulush emas), `n = n_complete`;
+  `n_sites` — tugagan skani bor saytlar, `n_valid` — oxirgi skani valid bo'lganlar.
+- **`sites` (M1/M2).** Research'da — faqat `disclosure=open` saytlar.
+  Anonimlashtirilganlar faqat jamlangan raqamlarga kiradi, ularning soni
+  `n_anonymized` da. Public hovuzda `sites` doim `[]`. `anonymized` maydoni
+  shartnomada qoladi, lekin hozir doim `false`.
+- **Yashirish.** Guruhda anonimlashtirilgan saytlar 1…4 ta bo'lsa
+  (`SERGAK_API_MIN_ANONYMIZED_PER_GROUP`, standart 5), qayta identifikatsiya xavfi
+  sababli raqamlar qaytarilmaydi:
+  - umumiy guruh — `summary` qiymatlari `null` + `suppressed: true, reason`;
+    `per_control` va `layers` — `[]`;
+  - sektor — `n` va medianalar `null` + `suppressed, reason`.
+- Medianalar — backend ballaridan (`P`, `E` bir xonali, `T` ikki xonali yaxlitlash).
+  Bo'sh guruhda `null`.
+
+## Og'irliklar va profil
+
+Og'irliklarning yagona manbai — `sergak/scoring.py`. `scripts/export_profile.py` ularni
+`src/generated/profile.json` ga yozadi; `src/model.js` shu faylni import qiladi
+(o'zbekcha yorliqlar `model.js` da qoladi). CI (`.github/workflows/frontend.yml`)
+skriptni qayta ishga tushirib, `git diff --exit-code` bilan tekshiradi — yadroda
+og'irlik o'zgarsa, faylni qayta eksport qilish kerak:
+
+```bash
+python scripts/export_profile.py
+```
+
+`model.js` dagi `scoreV2`/`scoreLayer` backend algoritmining takrori (yaxlitlash
+ham Python `round()` kabi). `tests/scoring.test.js` ularni saqlangan hisobotlarda
+(`review/` dagi badssl va sintetik korpus) backend natijasi bilan solishtiradi.
+
+## Testlar
+
+```bash
+npm test
+```
+
+| Fayl | Nima tekshiriladi |
+|---|---|
+| `tests/scoring.test.js` | P/E/T, is_theater, breakdown, qatlamlar backend bilan ±0.1 ichida (amalda bir xil) |
+| `tests/client.test.js` | demo faqat dev'da yoki `VITE_DEMO=true`; JSON 503 va 429 — xato, demo emas; POST + polling oqimi (fetch mock) |
+| `tests/contract.test.js` | `mock.js` shakli haqiqiy API javoblari bilan bir xil |
+
+Fixture'lar (`tests/fixtures/`) — `python scripts/export_frontend_fixtures.py`:
+`reports/` — `review/` dagi 3 ta badssl hisoboti (hostname'lar `.sinov.example`
+ga almashtirilgan: url, final_url, redirect_chain, TLS CN/SAN/issuer, DNS
+domenlari, observed/issues) va `tests/corpus` dan yadro bilan baholangan
+sintetik hisobotlar; `api/` — xotiradagi sergak-api javoblari (shu
+anonimlashtirilgan hisobotlardan). Almashtirishdan keyin dalil yadroda qayta
+baholanadi va ballar, status/q asl hisobot bilan bir xilligi tekshiriladi
+(skriptda va `tests/test_frontend_fixtures.py` da). Research domenlari bu yerga
+tushmaydi; CI `scripts/review_privacy.py` bilan tekshiradi.
+
+## Docker'siz dev
+
+PostgreSQL va Redis lokal o'rnatilgan bo'lishi kerak:
+
+```bash
+sudo apt install redis-server postgresql
+```
+
+Production PostgreSQL'da ishlaydi, shuning uchun dev ham PostgreSQL bilan
+(SQLite'da farqlar yashirinib qolishi mumkin).
+
+```bash
+# 1. Baza (bir marta)
+sudo -u postgres psql -c "CREATE ROLE sergak LOGIN PASSWORD 'PAROL'"
+sudo -u postgres psql -c "CREATE DATABASE sergak OWNER sergak"
+
+# 2. Python muhiti (repozitoriy ildizida)
+python3 -m venv .venv
+.venv/bin/pip install -e . -e "./api[dev]"
+
+# 3. Umumiy sozlamalar (har terminalda)
+export SERGAK_API_ENV=dev          # dev vositalari faqat shunda va lokal bazada ishlaydi
+export SERGAK_API_DATABASE_URL=postgresql+psycopg://sergak:PAROL@localhost:5432/sergak
+export SERGAK_API_REDIS_URL=redis://localhost:6379
+export SERGAK_API_IP_HASH_KEY=$(openssl rand -hex 32)   # har dev bazasi uchun bir marta yarating
+export SERGAK_API_VANTAGE=Toshkent
+export SERGAK_API_CORS_ORIGINS='["http://localhost:5173"]'
+
+# 4. Migratsiya va API
+.venv/bin/sergak-api migrate
+.venv/bin/uvicorn --factory sergak_api.app:create_app --host 127.0.0.1 --port 8000
+
+# 5. Worker (alohida terminal) — tashqi saytlarni haqiqatan skan qiladi
+.venv/bin/arq sergak_api.worker.WorkerSettings
+
+# 6. Frontend (alohida terminal)
+cd frontend && npm ci && npm run dev
+```
+
+### Tarmoqsiz tekshiruv ma'lumotlari (faqat lokal dev bazaga)
+
+Worker'ni ishga tushirmasdan (tashqi so'rovsiz) barcha sahifalarni haqiqiy API
+bilan tekshirish. Ma'lumot — repodagi anonimlashtirilgan fixture'lar
+(`review/` badssl hisobotlari, hostname'lar `.sinov.example` ga almashtirilgan).
+
+```bash
+# / va /reyting: research hovuzi
+.venv/bin/python -c "
+import json, glob
+for f in sorted(glob.glob('frontend/tests/fixtures/reports/*.sinov.example.json')):
+    print(json.dumps({'report': json.load(open(f)), 'sector': 'sinov',
+                      'vantage': 'review/ lokal skani'}))
+" > /tmp/dev-pool.jsonl
+.venv/bin/sergak-api import-research /tmp/dev-pool.jsonl --replace \
+    --disclosure open --note "dev: anonimlashtirilgan sinov saytlari"
+
+# /skan: saqlangan hisobot public hovuzga dev skani (source=dev) sifatida
+.venv/bin/python scripts/dev_seed_scan.py \
+    frontend/tests/fixtures/reports/incomplete-chain.sinov.example.json
+```
+
+Keyin `/skan` da `http://incomplete-chain.sinov.example` kiritilsa, API domen
+cooldown'i (60 daqiqa) bo'yicha yozilgan skanni qaytaradi (`200, reused`) — yangi
+skan yaratilmaydi. Worker ishlamayotgan bo'lsa, cooldown o'tgandan keyin yuborilgan
+so'rov `queued` holatida qoladi (tarmoqqa chiqilmaydi).
+
+Himoyalar (`api/sergak_api/devmode.py`, testlar — `api/tests/test_dev_seed.py`):
+
+- `dev_seed_scan.py` faqat `SERGAK_API_ENV=dev` va lokal baza (localhost/SQLite)
+  bilan ishlaydi; standart `production` da chiqish kodi 3, bazaga hech narsa yozilmaydi.
+- Dev skanlari `source="dev"` bilan belgilanadi va `/stats` ga (research ham,
+  public ham) kirmaydi.
+- Sinov/zaxira domenlari (badssl.com, `.example`, `.test` …) bo'lgan research
+  partiyasi faqat `SERGAK_API_ENV=dev` va lokal bazaga import qilinadi; aks holda
+  butun partiya rad etiladi.
+
+## Tuzilma
+
+```
+src/
+  model.js             — yorliqlar, holatlar, v2 formulasi (demo/fallback)
+  generated/profile.json — og'irliklar (scripts/export_profile.py; qo'lda tahrirlanmaydi)
+  api/client.js        — sergak-api mijozi (POST /scan + polling, /stats), demo/xato siyosati
+  api/mock.js          — namunaviy hisobotlar va statistika (API shaklida)
+  components/ui.jsx    — TheaterGauge (P/E/T), StatusChip, QualityPips, ...
+  pages/Dashboard.jsx  pages/Scan.jsx  pages/Ranking.jsx
+  index.css            — dizayn tokenlari; holatlar palitrasi CVD bo'yicha tekshirilgan
+tests/                 — vitest; fixtures/ (scripts/export_frontend_fixtures.py)
+```

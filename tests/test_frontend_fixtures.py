@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import export_frontend_fixtures as fx  # noqa: E402
 
+FIXTURES = ROOT / "frontend" / "tests" / "fixtures"
 REVIEW = sorted((ROOT / "review").glob("*.badssl.com.json"))
 
 
@@ -36,3 +37,16 @@ def test_verify_detects_changed_scores():
                                    ["X-Content-Type-Options", "nosniff"]]
     with pytest.raises(AssertionError):
         fx.verify_anonymized(original, anon)
+
+
+def test_review_fixtures_up_to_date():
+    reviewed = fx.review_reports()
+    for name in fx.FIXTURE_REVIEW_REPORTS:
+        saved = json.loads((FIXTURES / "reports" / name).read_text(encoding="utf-8"))
+        assert saved == reviewed[name], "python scripts/export_frontend_fixtures.py"
+
+
+def test_no_original_hostnames_in_fixtures():
+    for f in FIXTURES.rglob("*.json"):
+        assert not re.search("badssl", f.read_text(encoding="utf-8"), re.I), f
+        assert "badssl" not in f.name

@@ -1,0 +1,259 @@
+import { useState } from 'react';
+import { runScan } from '../api/client';
+import {
+  CONTROLS, HYGIENE, LAYERS, LAYER_ORDER, controlLabel, layersFromReport, fmtT,
+} from '../model';
+import {
+  TheaterGauge, StatusChip, QualityPips, TheaterPill, ThresholdNote, ErrorBox,
+} from '../components/ui';
+
+const STATUS_TEXT = {
+  queued: 'Navbatda… skan tez orada boshlanadi',
+  running: 'Skan ketmoqda: HTTP, TLS va DNS dalillari yig‘ilmoqda…',
+};
+
+export default function Scan() {
+  const [url, setUrl] = useState('');
+  const [phase, setPhase] = useState('idle'); // idle | running | done
+  const [status, setStatus] = useState('');
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
+
+  async function start() {
+    let target = url.trim();
+    if (target && !/^https?:\/\//i.test(target)) target = `https://${target}`;
+    if (!/^https?:\/\/[^\s/.]+\.[^\s]+$/i.test(target)) {
+      setError('Sayt manzilini kiriting, masalan: example.uz');
+      return;
+    }
+    setUrl(target);
+    setError('');
+    setReport(null);
+    setStatus('queued');
+    setPhase('running');
+    try {
+      const r = await runScan(target, setStatus);
+      setReport(r);
+      setPhase('done');
+    } catch (e) {
+      setError(e.status === 429
+        ? 'So‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'
+        : e.message);
+      setPhase('idle');
+    }
+  }
+
+  return (
+    <>
+      <div className="page-head">
+        <div className="eyebrow">PASSIV AUDIT</div>
+        <h1 className="page-title">Yangi skan</h1>
+        <p className="page-desc">
+          Saytga hech qanday hujum yuborilmaydi: oddiy HTTP so‘rovlari, TLS ulanishi va
+          ochiq DNS yozuvlari tahlil qilinadi. Yaqinda skan qilingan domen uchun mavjud
+          natija qaytariladi.
+        </p>
+      </div>
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <form
+          className="scan-form"
+          onSubmit={(e) => { e.preventDefault(); if (phase !== 'running') start(); }}
+        >
+          <input
+            className="input"
+            inputMode="url"
+            placeholder="example.uz"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            aria-label="Skan qilinadigan sayt manzili"
+            disabled={phase === 'running'}
+          />
+          <button className="btn btn-primary" type="submit" disabled={phase === 'running'}>
+            {phase === 'running' ? 'Skan ketmoqda…' : 'Skanni boshlash'}
+          </button>
+        </form>
+        {error && <div style={{ marginTop: 10 }}><ErrorBox>{error}</ErrorBox></div>}
+        {phase === 'running' && (
+          <div className="progress-line" style={{ marginTop: 12 }}>
+            <span className="spinner" /> {STATUS_TEXT[status] || 'Kutilmoqda…'}
+          </div>
+        )}
+      </div>
+
+      {report && <Report report={report} />}
+    </>
+  );
+}
+
+function Report({ report }) {
+  const v2 = report.scores['sergak-v2'];
+  const v1 = report.scores['sergak-v1'];
+  const layers = layersFromReport(report);
+  const findings = report.findings || [];
+  const byLayer = LAYER_ORDER.map((l) => ({
+    layer: l,
+    items: findings.filter((f) => CONTROLS[f.check_id]?.layer === l),
+  })).filter((g) => g.items.length);
+  const hygiene = findings.filter((f) => HYGIENE[f.check_id]);
+  const gap = Math.max(0, v2.P - v2.E);
+
+  return (
+    <>
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div className="report-head">
+          <div style={{ minWidth: 0 }}>
+            <div className="mono report-url">{report.evidence?.final_url || report.evidence?.url}</div>
+            <div className="flags">
+              <Flag ok={report.valid} label="valid" />
+              <Flag ok={report.complete} label="complete" />
+              <Flag ok={report.http_tls_verified} label="http_tls_verified" />
+              <span className="pill">{report.rules_version || 'rules'} · engine {report.engine_version}</span>
+            </div>
+          </div>
+          <div className="t-big">
+            <div className="t-num mono" style={{ color: v2.is_theater ? 'var(--theater)' : 'var(--ink)' }}>
+              {fmtT(v2.T)}
+            </div>
+            <div className="t-cap">soxta xavfsizlik indeksi T</div>
+            {v2.is_theater && <TheaterPill />}
+          </div>
+        </div>
+
+        {!report.valid && (
+          <div className="warn-box">Hisobot yaroqsiz: natijalar statistikaga kiritilmaydi.</div>
+        )}
+        {report.valid && !report.complete && (
+          <div className="warn-box">
+            Ba’zi nazoratlar o‘lchanmadi ({(v2.not_measured || []).map((id) => controlLabel(id)).join(', ')}).
+            Ular xavfsizlik nuqsoni sifatida baholanmaydi va maxrajga kirmaydi — P, E va T
+            to‘liq o‘lchovda o‘zgarishi mumkin.
+          </div>
+        )}
+
+        <TheaterGauge P={v2.P} E={v2.E} T={v2.T} />
+        <div style={{ marginTop: 6 }}><ThresholdNote /></div>
+      </div>
+
+      <div className="grid grid-2" style={{ marginBottom: 16 }}>
+        <div className="card">
+          <h2 className="card-title">Qatlamlar</h2>
+          <div className="layer-stack">
+            {LAYER_ORDER.map((l) => (
+              <div key={l} className="layer-block">
+                <div className="layer-head">
+                  <span className="layer-tag">{LAYERS[l].short}</span>
+                  <span>{LAYERS[l].label}</span>
+                  <span className="mono muted small" style={{ marginLeft: 'auto' }}>
+                    T = {fmtT(layers[l]?.T)}
+                  </span>
+                </div>
+                {layers[l]
+                  ? <TheaterGauge P={layers[l].P} E={layers[l].E} T={layers[l].T} compact />
+                  : <div className="small muted">taalluqli yoki o‘lchangan nazorat yo‘q</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="card">
+          <h2 className="card-title">P − E qayerdan kelyapti</h2>
+          {Object.keys(v2.breakdown || {}).length === 0 ? (
+            <div className="small muted">
+              Mavjud nazoratlarning hammasi to‘liq ishlaydi — soxta xavfsizlik yo‘q.
+            </div>
+          ) : (
+            <>
+              {Object.entries(v2.breakdown).map(([id, v]) => (
+                <div key={id} className="contrib-row">
+                  <span className="mono small">{controlLabel(id)}</span>
+                  <div className="contrib-track">
+                    <div className="contrib-fill" style={{ width: `${gap ? (v / gap) * 100 : 0}%` }} />
+                  </div>
+                  <span className="mono small">{v.toFixed(1)}</span>
+                </div>
+              ))}
+              <div className="stat-note">
+                Hissalar yig‘indisi P − E = {gap.toFixed(1)} ga teng. Eng katta hissa — birinchi tuzatiladigan joy.
+              </div>
+            </>
+          )}
+
+          {v1 && (
+            <div className="v1-box">
+              <div className="small" style={{ fontWeight: 600 }}>sergak-v1 · taqqoslash uchun</div>
+              <div className="mono small muted">
+                Sₙ = {v1.sn} / 100 · n = {v1.n}
+                {v1.misconfigured?.length ? ` (${v1.misconfigured.join(', ')})` : ''}
+              </div>
+              <div className="stat-note">
+                Chop etilgan formula mavjudlikni o‘lchaydi: noto‘g‘ri sozlangan header ham ball oladi.
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="card">
+        {byLayer.map((g) => (
+          <div key={g.layer}>
+            <div className="section-tag">{LAYERS[g.layer].label} qatlami</div>
+            {g.items.map((f) => <FindingRow key={f.check_id} f={f} />)}
+          </div>
+        ))}
+        {hygiene.length > 0 && (
+          <div>
+            <div className="section-tag">Gigiyena · og‘irliksiz</div>
+            {hygiene.map((f) => <FindingRow key={f.check_id} f={f} hygiene />)}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Flag({ ok, label }) {
+  return (
+    <span className={`flag ${ok ? 'flag-ok' : 'flag-no'}`}>
+      <span aria-hidden="true">{ok ? '✓' : '✕'}</span> {label}
+    </span>
+  );
+}
+
+function FindingRow({ f, hygiene }) {
+  const [open, setOpen] = useState(false);
+  const needsFix = hygiene ? f.status === 'misconfigured' : !['ok', 'not_applicable', 'not_measured'].includes(f.status);
+  const hasDetail = f.issues?.length || f.recommendation || f.cwe;
+
+  return (
+    <div className={`finding${needsFix ? ' needs-fix' : ''}`}>
+      <button
+        className="finding-main"
+        onClick={() => hasDetail && setOpen((v) => !v)}
+        aria-expanded={open}
+        disabled={!hasDetail}
+      >
+        {hygiene
+          ? <span className={`chip chip-${f.status === 'misconfigured' ? 'theater' : 'ok'}`}>
+              {f.status === 'misconfigured' ? 'muammo' : 'toza'}
+            </span>
+          : <StatusChip status={f.status} />}
+        <span className="finding-name mono">{controlLabel(f.check_id, f.name)}</span>
+        <span className="finding-obs mono">{f.observed?.join(' · ') || '—'}</span>
+        {hygiene ? <span /> : <QualityPips q={f.quality} status={f.status} />}
+        {hasDetail ? <span className="caret" aria-hidden="true">{open ? '▾' : '▸'}</span> : <span />}
+      </button>
+      {open && (
+        <div className="finding-detail">
+          {f.issues?.map((i, k) => <div key={k} className="issue">{i}</div>)}
+          {f.recommendation && needsFix && (
+            <div className="rec"><span className="muted">Tavsiya:</span> <code className="mono">{f.recommendation}</code></div>
+          )}
+          {(f.cwe || f.owasp) && (
+            <div className="small muted mono">{[f.cwe, f.owasp].filter(Boolean).join(' · ')}</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

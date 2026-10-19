@@ -1,0 +1,48 @@
+{
+  "_generated": "scripts/export_profile.py — qo'lda tahrirlamang",
+  "sergak-v2": {
+    "layers": {
+      "browser": {
+        "csp": 25,
+        "clickjacking": 15,
+        "cookies": 15,
+        "xcto": 10,
+        "referrer": 5,
+        "permissions": 5,
+        "coop": 5
+      },
+      "transport": {
+        "tls_cert": 3,
+        "tls_protocol": 2,
+        "hsts": 2,
+        "https_redirect": 2,
+        "caa": 1
+      },
+      "email": {
+        "dmarc": 2,
+        "spf": 1
+      }
+    },
+    "layer_weights": {
+      "browser": 1,
+      "transport": 1,
+      "email": 0.5
+    },
+    "hygiene": [
+      "disclosure",
+      "xxp"
+    ],
+    "theater_min_p": 50.0,
+    "theater_min_t": 0.3
+  },
+  "sergak-v1": {
+    "weights": {
+      "csp": 30,
+      "hsts": 25,
+      "xfo": 20,
+      "xcto": 15,
+      "xxp": 10
+    },
+    "misconfig_penalty": 5
+  }
+}

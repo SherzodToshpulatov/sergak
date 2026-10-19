@@ -181,3 +181,66 @@ def test_queue_unavailable_is_json_503(settings, session_factory):
         r = c.post("/scan", json={"url": "https://www.example.uz/"})
     assert r.status_code == 503 and r.headers["content-type"].startswith("application/json")
     assert isinstance(r.json()["detail"], str)
+
+
+# --- frontend fixture'lari eskirmaganmi ---------------------------------------
+# frontend/tests/contract.test.js mock.js ni shu fayllar bilan solishtiradi;
+# bu yerda esa fayllar hozirgi API javobi bilan bir xil tuzilmada ekani
+# tekshiriladi. Yangilash: python scripts/export_frontend_fixtures.py
+
+from pathlib import Path  # noqa: E402
+
+FIXTURES = Path(__file__).resolve().parents[2] / "frontend" / "tests" / "fixtures" / "api"
+
+
+def key_tree(x):
+    """Faqat kalitlar tuzilmasi (qiymatlar emas); ro'yxat — birinchi element."""
+    if isinstance(x, dict):
+        return {k: key_tree(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [key_tree(x[0])] if x and isinstance(x[0], (dict, list)) else []
+    return None
+
+
+def badssl_like(session_factory):
+    """review/ dagi badssl hisobotlari — fixture skripti kabi .example ga
+    almashtirilgan va ballari qayta baholash bilan tekshirilgan holda."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    import export_frontend_fixtures as fx
+    from sergak_api.sites import get_or_create_site
+
+    with session_factory() as s:
+        for name, rep in fx.review_reports().items():       # verify_anonymized ichida
+            for pool in ("research", "public"):
+                site = get_or_create_site(s, name.removesuffix(".json"), pool, sector="sinov",
+                                          disclosure="open", note="test")
+                s.add(Scan(site=site, url=rep["evidence"]["url"], cooldown_key=site.domain,
+                           status="done", source="import", collected_at="2026-10-17T10:00:00+00:00",
+                           report=rep, valid=rep["valid"], complete=rep["complete"],
+                           http_tls_verified=rep["http_tls_verified"]))
+        s.commit()
+
+
+@pytest.mark.parametrize("pool", ["research", "public"])
+def test_frontend_stats_fixture_up_to_date(client, session_factory, pool):
+    badssl_like(session_factory)
+    live = stats(client, pool)
+    saved = json.loads((FIXTURES / f"stats-{pool}.json").read_text(encoding="utf-8"))
+    assert key_tree(saved) == key_tree(live), "python scripts/export_frontend_fixtures.py"
+    assert saved["summary"] == live["summary"] and saved["per_control"] == live["per_control"]
+
+
+def test_frontend_scan_fixture_up_to_date(client, run_jobs):
+    sid = client.post("/scan", json={"url": "https://www.example.uz/"}).json()["scan_id"]
+    run_jobs()
+    live = client.get(f"/scan/{sid}").json()
+    saved = json.loads((FIXTURES / "scan-done.json").read_text(encoding="utf-8"))
+    assert set(saved) == set(live) == SCAN_KEYS
+    assert set(saved["report"]) == set(live["report"])
+    for name in ("sergak-v2", "sergak-v1"):
+        assert set(saved["report"]["scores"][name]) == set(live["report"]["scores"][name])
+    for x in (saved, live):                    # breakdown — check'ga bog'liq, kalitlari emas
+        assert all(set(v) == {"P", "E", "T", "breakdown"}
+                   for v in x["report"]["scores"]["sergak-v2"]["layers"].values())
+    assert set(saved["report"]["findings"][0]) == set(live["report"]["findings"][0])

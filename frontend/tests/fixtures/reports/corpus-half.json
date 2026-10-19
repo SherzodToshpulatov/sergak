@@ -1,0 +1,503 @@
+{
+  "schema_version": 2,
+  "engine_version": "0.2.0",
+  "valid": true,
+  "complete": true,
+  "http_tls_verified": false,
+  "evidence": {
+    "url": "https://site.example/",
+    "final_url": "https://site.example/",
+    "status_code": 200,
+    "headers": [
+      [
+        "Content-Security-Policy",
+        "script-src 'self' 'unsafe-eval'"
+      ],
+      [
+        "Strict-Transport-Security",
+        "max-age=2592000"
+      ],
+      [
+        "X-Frame-Options",
+        "DENY"
+      ],
+      [
+        "X-Frame-Options",
+        "SAMEORIGIN"
+      ],
+      [
+        "X-Content-Type-Options",
+        "nosniff"
+      ],
+      [
+        "X-Content-Type-Options",
+        "sniff"
+      ],
+      [
+        "X-XSS-Protection",
+        "0"
+      ],
+      [
+        "X-XSS-Protection",
+        "1; mode=block"
+      ],
+      [
+        "Referrer-Policy",
+        "origin"
+      ],
+      [
+        "Permissions-Policy",
+        "fullscreen=(self)"
+      ],
+      [
+        "Cross-Origin-Opener-Policy",
+        "same-origin-allow-popups"
+      ],
+      [
+        "Set-Cookie",
+        "sid=x; Secure; HttpOnly"
+      ],
+      [
+        "Set-Cookie",
+        "lang=uz"
+      ]
+    ],
+    "redirect_chain": [
+      "https://site.example/"
+    ],
+    "requests": [],
+    "vantage": "korpus",
+    "collected_at": "2026-10-17T00:00:00+00:00",
+    "http_tls_verified": false,
+    "tls_errors": [
+      {
+        "url": "https://site.example/",
+        "code": 20,
+        "error": "unable to get local issuer certificate"
+      }
+    ],
+    "tls": {
+      "host": "x",
+      "port": 443,
+      "verified": false,
+      "verify_code": 20,
+      "verify_error": "unable to get local issuer certificate",
+      "protocol": "TLSv1.2",
+      "cipher": "ECDHE-RSA-AES256-SHA384",
+      "cipher_bits": 128,
+      "issuer": "CN=Test CA,O=Example",
+      "subject": "CN=site.example",
+      "san": [
+        "site.example"
+      ],
+      "not_before": "2026-09-01T00:00:00+00:00",
+      "not_after": "2026-12-01T00:00:00+00:00",
+      "self_signed": false,
+      "interception_suspected": false,
+      "chain_len": 1,
+      "aia": {
+        "chain_completed": true,
+        "measured": true,
+        "error": null,
+        "verifier_reason": null,
+        "fetched": [
+          {
+            "url": "http://ca.example/i.crt",
+            "verify": "ok"
+          }
+        ]
+      }
+    },
+    "dns": {
+      "host": "site.example",
+      "domain": "site.example",
+      "reliable": true,
+      "address": {
+        "A": {
+          "status": "ok",
+          "records": [
+            "192.0.2.10"
+          ]
+        },
+        "AAAA": {
+          "status": "none",
+          "records": []
+        }
+      },
+      "mx": {
+        "status": "ok",
+        "records": [
+          "10 mail.site.example."
+        ]
+      },
+      "spf": {
+        "status": "ok",
+        "records": [
+          "v=spf1 mx ?all"
+        ],
+        "domain": "site.example"
+      },
+      "spf_includes": {},
+      "spf_void": {},
+      "dmarc": {
+        "status": "ok",
+        "records": [
+          "v=DMARC1; p=quarantine; pct=50"
+        ],
+        "domain": "site.example",
+        "inherited": false,
+        "inherited_from": null
+      },
+      "caa": {
+        "status": "ok",
+        "records": [
+          {
+            "flags": 0,
+            "tag": "issue",
+            "value": "ca.example"
+          }
+        ],
+        "domain": "site.example",
+        "inherited_from": null
+      }
+    },
+    "toolchain": null,
+    "port_policy": null
+  },
+  "findings": [
+    {
+      "check_id": "csp",
+      "name": "Content-Security-Policy",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "script-src 'self' 'unsafe-eval'"
+      ],
+      "issues": [
+        "'unsafe-eval': eval() ga ruxsat"
+      ],
+      "recommendation": "default-src 'self'; script-src 'self' 'nonce-<tasodifiy>'; object-src 'none'",
+      "cwe": "CWE-79",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "hsts",
+      "name": "Strict-Transport-Security",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "max-age=2592000"
+      ],
+      "issues": [
+        "max-age=2592000: bir yildan kam"
+      ],
+      "recommendation": "max-age=31536000; includeSubDomains",
+      "cwe": "CWE-319",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xfo",
+      "name": "X-Frame-Options",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "DENY",
+        "SAMEORIGIN"
+      ],
+      "issues": [
+        "header bir-biriga zid qiymatlar bilan bir necha marta yuborilgan"
+      ],
+      "recommendation": "DENY yoki SAMEORIGIN",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "clickjacking",
+      "name": "Clickjacking himoyasi",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "DENY",
+        "SAMEORIGIN"
+      ],
+      "issues": [
+        "header bir-biriga zid qiymatlar bilan bir necha marta yuborilgan"
+      ],
+      "recommendation": "CSP: frame-ancestors 'self' (yoki X-Frame-Options: DENY)",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xcto",
+      "name": "X-Content-Type-Options",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "nosniff",
+        "sniff"
+      ],
+      "issues": [
+        "header bir-biriga zid qiymatlar bilan bir necha marta yuborilgan"
+      ],
+      "recommendation": "nosniff",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xxp",
+      "name": "X-XSS-Protection",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "0",
+        "1; mode=block"
+      ],
+      "issues": [
+        "header bir-biriga zid qiymatlar bilan bir necha marta yuborilgan"
+      ],
+      "recommendation": "0",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "referrer",
+      "name": "Referrer-Policy",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "origin"
+      ],
+      "issues": [
+        "origin: kelib chiqish manzili har doim yuboriladi"
+      ],
+      "recommendation": "strict-origin-when-cross-origin",
+      "cwe": "CWE-200",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "permissions",
+      "name": "Permissions-Policy",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "fullscreen=(self)"
+      ],
+      "issues": [
+        "kamera, mikrofon, geolokatsiya kabi xavfli imkoniyatlar cheklanmagan"
+      ],
+      "recommendation": "camera=(), microphone=(), geolocation=()",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "coop",
+      "name": "Cross-Origin-Opener-Policy",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "same-origin-allow-popups"
+      ],
+      "issues": [
+        "same-origin-allow-popups: popup oynalar uchun izolyatsiya yo'q"
+      ],
+      "recommendation": "same-origin",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "cookies",
+      "name": "Cookie bayroqlari",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "sid=x; Secure; HttpOnly",
+        "lang=uz"
+      ],
+      "issues": [
+        "lang: Secure yo'q"
+      ],
+      "recommendation": "Secure; HttpOnly (sessiya cookie'lari uchun); SameSite=Lax",
+      "cwe": "CWE-614",
+      "owasp": "ASVS 4.0 V3.4"
+    },
+    {
+      "check_id": "disclosure",
+      "name": "Texnologiya oshkor qilinishi",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "Server header'idan versiyani olib tashlang, X-Powered-By ni o'chiring",
+      "cwe": "CWE-200",
+      "owasp": "ASVS 4.0 V14.3"
+    },
+    {
+      "check_id": "https_redirect",
+      "name": "HTTPS'ga yo'naltirish",
+      "status": "not_applicable",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "Barcha HTTP so'rovlarini 301 bilan HTTPS'ga yo'naltiring",
+      "cwe": "CWE-319",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "tls_cert",
+      "name": "TLS sertifikati",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "issuer: CN=Test CA,O=Example",
+        "subject: CN=site.example",
+        "amal qiladi: 2026-09-01T00:00:00+00:00 — 2026-12-01T00:00:00+00:00",
+        "AIA: http://ca.example/i.crt"
+      ],
+      "issues": [
+        "oraliq sertifikat yuborilmagan: zanjir AIA orqali ishonchli ildizgacha quriladi — Chrome/Firefox tiklaydi, boshqa mijozlar ulanmaydi"
+      ],
+      "recommendation": "Ishonchli CA sertifikati, to'liq zanjir, domen nomi mos, muddati amalda",
+      "cwe": "CWE-295",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "tls_protocol",
+      "name": "TLS protokoli va shifr",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "TLSv1.2 ECDHE-RSA-AES256-SHA384"
+      ],
+      "issues": [
+        "ECDHE-RSA-AES256-SHA384: CBC rejimi (padding oracle sinfidagi hujumlar), AEAD shifr afzal"
+      ],
+      "recommendation": "TLS 1.3 (yoki TLS 1.2 + ECDHE va AEAD shifr: AES-GCM, ChaCha20)",
+      "cwe": "CWE-327",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "caa",
+      "name": "CAA yozuvi",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "site.example: 0 issue \"ca.example\""
+      ],
+      "issues": [],
+      "recommendation": "example.com. CAA 0 issue \"letsencrypt.org\"",
+      "cwe": "CWE-295",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "spf",
+      "name": "SPF",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "v=spf1 mx ?all",
+        "DNS lookup'lar: 1/10"
+      ],
+      "issues": [
+        "?all (neutral): ro'yxatda bo'lmagan server ruxsat etilmagan deb belgilanmaydi"
+      ],
+      "recommendation": "v=spf1 <ruxsat etilgan serverlar> -all (xat yubormasa: v=spf1 -all)",
+      "cwe": "CWE-290",
+      "owasp": "RFC 7208"
+    },
+    {
+      "check_id": "dmarc",
+      "name": "DMARC",
+      "status": "misconfigured",
+      "quality": 0.5,
+      "observed": [
+        "_dmarc.site.example: v=DMARC1; p=quarantine; pct=50"
+      ],
+      "issues": [
+        "pct=50: quarantine xatlarning faqat 50% iga qo'llanadi, qolganiga p=none (RFC 7489 §6.6.4)"
+      ],
+      "recommendation": "v=DMARC1; p=reject; rua=mailto:dmarc@example.com",
+      "cwe": "CWE-290",
+      "owasp": "RFC 7489"
+    }
+  ],
+  "scores": {
+    "sergak-v2": {
+      "profile": "sergak-v2",
+      "P": 100.0,
+      "E": 52.5,
+      "T": 0.47,
+      "is_theater": true,
+      "layers": {
+        "browser": {
+          "P": 100.0,
+          "E": 50.0,
+          "T": 0.5,
+          "breakdown": {
+            "csp": 15.6,
+            "clickjacking": 9.4,
+            "cookies": 9.4,
+            "xcto": 6.2,
+            "referrer": 3.1,
+            "permissions": 3.1,
+            "coop": 3.1
+          }
+        },
+        "transport": {
+          "P": 100.0,
+          "E": 56.2,
+          "T": 0.44,
+          "breakdown": {
+            "tls_cert": 18.8,
+            "tls_protocol": 12.5,
+            "hsts": 12.5
+          }
+        },
+        "email": {
+          "P": 100.0,
+          "E": 50.0,
+          "T": 0.5,
+          "breakdown": {
+            "dmarc": 33.3,
+            "spf": 16.7
+          }
+        }
+      },
+      "breakdown": {
+        "tls_cert": 7.5,
+        "dmarc": 6.7,
+        "csp": 6.2,
+        "tls_protocol": 5.0,
+        "hsts": 5.0,
+        "clickjacking": 3.8,
+        "cookies": 3.8,
+        "spf": 3.3,
+        "xcto": 2.5,
+        "referrer": 1.2,
+        "permissions": 1.2,
+        "coop": 1.2
+      },
+      "not_applicable": [
+        "https_redirect"
+      ],
+      "not_measured": [],
+      "hygiene_issues": [
+        "X-XSS-Protection — 0, 1; mode=block"
+      ]
+    },
+    "sergak-v1": {
+      "profile": "sergak-v1",
+      "sn": 75,
+      "present_points": 100,
+      "n": 5,
+      "missing": [],
+      "misconfigured": [
+        "csp",
+        "hsts",
+        "xfo",
+        "xcto",
+        "xxp"
+      ],
+      "not_measured": []
+    }
+  }
+}
