@@ -675,7 +675,8 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       tegi qo'yilgach `RULES_BASELINE = "rules-v2.1"`, `tests/corpus/expected.json`
       shu yadro bilan qotirilgan. Invariant skripti dalilning yangi maydonlarini faqat
       solishtiriladigan yadro ularni tanimasa olib tashlaydi.
-    - **v2.0 → v2.1 ataylab o'zgartirilgan holatlar** (saqlangan dalil bo'yicha
+    - **v2.0 → v2.1 ataylab o'zgartirilgan holatlar** — 8 ta status/q farqi,
+      `python scripts/check_rules_invariant.py --no-pytest --ref rules-v2.0` (saqlangan dalil bo'yicha
       `review/` (5 hisobot, 85 finding) va eski 8 ta korpus holatida farq yo'q —
       tekshirildi; farq faqat yangi dalil maydonlari bor holatlarda):
 
@@ -685,7 +686,7 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       | HTTPS bor, HTTP kontent beradi (`https-no-redirect`) | `https_redirect` | `not_applicable` | `missing` |
       | HTTP tekshiruvi xatosi (`http-probe-error`) | `https_redirect` | `not_applicable` | `not_measured` |
       | HTTPS yo'q (`no-https`) | `tls_cert`, `tls_protocol` | `not_applicable` | `missing` |
-      | HTTPS'dan HTTP'ga yo'naltiradi (`https-downgrade`) | `tls_cert`, `tls_protocol` | `not_applicable` | `missing` |
+      | HTTPS'dan HTTP'ga yo'naltiradi (`https-downgrade`) | `https_redirect`, `tls_cert`, `tls_protocol` | `not_applicable` | `missing` |
       | HTTP javob bermaydi (`http-refused`) | `https_redirect` | `not_applicable` | `not_applicable` (sababi bilan) |
 
       Yangi skanlarda (dalil yig'ish o'zgargani uchun) qo'shimcha: `http://` bilan
