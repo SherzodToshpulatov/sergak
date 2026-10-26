@@ -9,6 +9,7 @@ kollektorga qaytadi va bog'liq check'lar NOT_MEASURED holatini oladi.
 """
 from __future__ import annotations
 
+import builtins
 import ssl
 
 from sergak.evidence import RequestLog
@@ -19,16 +20,24 @@ _TRANSIENT_OS = (ConnectionResetError, ConnectionAbortedError, BrokenPipeError,
                  TimeoutError, ssl.SSLEOFError)
 
 
+_GROUP = getattr(builtins, "BaseExceptionGroup", ())      # Python 3.11+
+
+
 def _chain(exc: BaseException):
     """Xato va uning sabablari. httpcore asl xatoni (reset, sertifikat)
     __context__ da, __suppress_context__ bilan saqlaydi, shuning uchun u ham
-    kuzatiladi. Muhim: qayta urinish except bloki ichida bajarilmasligi
-    kerak, aks holda yangi xato oldingisini "meros" qiladi."""
-    seen = set()
-    while exc is not None and id(exc) not in seen:
-        seen.add(id(exc))
-        yield exc
-        exc = exc.__cause__ or exc.__context__
+    kuzatiladi. ExceptionGroup a'zolari ham (ulanishdagi har bir manzil xatosi —
+    http._address_errors_backend). Muhim: qayta urinish except bloki ichida
+    bajarilmasligi kerak, aks holda yangi xato oldingisini "meros" qiladi."""
+    seen, pending = set(), [exc]
+    while pending:
+        exc = pending.pop(0)
+        while exc is not None and id(exc) not in seen:
+            seen.add(id(exc))
+            yield exc
+            if isinstance(exc, _GROUP):
+                pending.extend(exc.exceptions)
+            exc = exc.__cause__ or exc.__context__
 
 
 def _transient_types() -> tuple:

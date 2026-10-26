@@ -70,7 +70,8 @@ class Evidence:
     # Kiritilgan asl manzil (sergak.target). Sxema 4 dan; eski fayllarda None.
     requested_url: str | None = None
     # rules-v2.1: alohida HTTP tekshiruvi (http://<host>/, faqat https_redirect
-    # uchun): {"url", "result", "chain", "status_code", "error"}; result —
+    # uchun): {"url", "result", "chain", "status_code", "error"} (+ "from_main_chain":
+    # True — natija asosiy zanjirdan, qayta so'ralmagan); result —
     # redirect_https | content | refused | timeout | error. None — tekshiruv
     # o'tkazilmagan (eski dalil yoki standart bo'lmagan port). Sxema 4 dan.
     http_probe: dict | None = None

@@ -27,7 +27,9 @@ bilan skanni to'xtatadi.
 """
 from __future__ import annotations
 
+import socket
 import ssl
+import sys
 from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -52,11 +54,61 @@ def redact(name: str, value: str) -> str:
     return f"{first.split('=', 1)[0].strip()}={REDACTED}{sep}{rest}"
 
 
+def _pick_connect_error(errors: list[BaseException]) -> BaseException:
+    """Bir nechta manzil xatosidan eng mazmunlisi: rad etildi (server javob berdi)
+    > timeout > oxirgisi (masalan, mahalliy tarmoqda IPv6 yo'q — "Network is
+    unreachable" saytning javobi emas)."""
+    for kind in (ConnectionRefusedError, TimeoutError):
+        for e in errors:
+            if isinstance(e, kind):
+                return e
+    return errors[-1]
+
+
+def _address_errors_backend():
+    """httpcore backend'i: socket.create_connection kabi manzillarni tartib bilan
+    sinaydi (yuboriladigan paketlar bir xil), lekin faqat oxirgi xatoni emas, har
+    bir manzil xatosini yig'adi. Aks holda dual-stack saytda IPv6'siz tarmoqdan
+    IPv4'ning "rad etildi"/timeout javobi IPv6'ning "Network is unreachable"
+    xatosi ostida yo'qolardi va HTTP tekshiruvi "o'lchanmadi" bo'lardi."""
+    import httpcore
+    from httpcore._backends.sync import SyncStream
+
+    class AddressErrorsBackend(httpcore.SyncBackend):
+        def connect_tcp(self, host, port, timeout=None, local_address=None,
+                        socket_options=None):
+            source = None if local_address is None else (local_address, 0)
+            try:
+                sock = socket.create_connection((host, port), timeout, source_address=source,
+                                                all_errors=True)
+            except ExceptionGroup as group:
+                picked = _pick_connect_error(list(group.exceptions))
+                text = "; ".join(f"{type(e).__name__}: {e}" for e in group.exceptions)
+                kind = (httpcore.ConnectTimeout if isinstance(picked, TimeoutError)
+                        else httpcore.ConnectError)
+                raise kind(f"{host}:{port} — {text}") from picked
+            except TimeoutError as e:
+                raise httpcore.ConnectTimeout(str(e)) from e
+            except OSError as e:                   # masalan, DNS (gaierror)
+                raise httpcore.ConnectError(str(e)) from e
+            for option in socket_options or []:
+                sock.setsockopt(*option)
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            return SyncStream(sock)
+
+    return AddressErrorsBackend()
+
+
 def _client(verify: bool, timeout: float):
     """Testlarda httpx.MockTransport bilan almashtiriladi."""
     import httpx
-    return httpx.Client(follow_redirects=False, timeout=timeout, verify=verify,
-                        headers={"User-Agent": USER_AGENT})
+    client = httpx.Client(follow_redirects=False, timeout=timeout, verify=verify,
+                          headers={"User-Agent": USER_AGENT})
+    # Manzil xatolarini yig'ish (Python 3.11+: create_connection(all_errors=True)).
+    pool = getattr(client._transport, "_pool", None)
+    if sys.version_info >= (3, 11) and hasattr(pool, "_network_backend"):
+        pool._network_backend = _address_errors_backend()
+    return client
 
 
 def cert_error(exc: BaseException) -> ssl.SSLCertVerificationError | None:
@@ -121,7 +173,8 @@ def collect_site(https_url: str, http_url: str, *, block_private: bool = True,
     HTTP tekshiruvi https:// manzilga yo'naltirishni ko'rgach to'xtaydi (u manzil
     asosiy zanjirda o'lchangan) — odatda bitta qo'shimcha so'rov. Natija
     evidence.http_probe: {url, result, chain, status_code, error}, result:
-    redirect_https | content | refused | timeout | error.
+    redirect_https | content | refused | timeout | error. Asosiy zanjir
+    http://<host>/ ni allaqachon so'ragan bo'lsa — natija undan (from_main_chain).
 
     HTTPS'ga ulanib bo'lmasa (rad etildi, timeout, TLS handshake xatosi; sertifikat
     xatosi emas): asosiy o'lchov HTTP javobidan, evidence.https_error = {url,
@@ -143,6 +196,20 @@ def collect_site(https_url: str, http_url: str, *, block_private: bool = True,
 
     chain: list[str] = []
     probe = {"url": http_url, "result": None, "chain": chain, "status_code": None, "error": None}
+    if evidence is not None and http_url in evidence.redirect_chain:
+        # Asosiy zanjir http://<host>/ ni allaqachon so'ragan (masalan, HTTPS'dan
+        # HTTP'ga yo'naltirish) — qayta so'ralmaydi, natija zanjirning o'zidan.
+        tail = evidence.redirect_chain[evidence.redirect_chain.index(http_url):]
+        to_https = next((u for u in tail if urlsplit(u).scheme == "https"), None)
+        if to_https:
+            chain.extend(tail[:tail.index(to_https) + 1])
+            probe["result"] = "redirect_https"
+        else:
+            chain.extend(tail)
+            probe["result"], probe["status_code"] = "content", evidence.status_code
+        probe["from_main_chain"] = True
+        evidence.requests, evidence.http_probe, evidence.https_error = log, probe, None
+        return evidence
     try:
         got = _follow(http_url, chain, log, block_private, timeout, vantage, allowed_ports,
                       limiter, stop_on_https=True)

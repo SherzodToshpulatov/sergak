@@ -493,6 +493,76 @@
         1.0
       ]
     },
+    "https-downgrade": {
+      "csp": [
+        "missing",
+        0.0
+      ],
+      "hsts": [
+        "missing",
+        0.0
+      ],
+      "xfo": [
+        "missing",
+        0.0
+      ],
+      "clickjacking": [
+        "missing",
+        0.0
+      ],
+      "xcto": [
+        "missing",
+        0.0
+      ],
+      "xxp": [
+        "missing",
+        0.0
+      ],
+      "referrer": [
+        "missing",
+        0.0
+      ],
+      "permissions": [
+        "missing",
+        0.0
+      ],
+      "coop": [
+        "missing",
+        0.0
+      ],
+      "cookies": [
+        "not_applicable",
+        0.0
+      ],
+      "disclosure": [
+        "ok",
+        1.0
+      ],
+      "https_redirect": [
+        "missing",
+        0.0
+      ],
+      "tls_cert": [
+        "missing",
+        0.0
+      ],
+      "tls_protocol": [
+        "missing",
+        0.0
+      ],
+      "caa": [
+        "missing",
+        0.0
+      ],
+      "spf": [
+        "missing",
+        0.0
+      ],
+      "dmarc": [
+        "missing",
+        0.0
+      ]
+    },
     "https-no-redirect": {
       "csp": [
         "ok",

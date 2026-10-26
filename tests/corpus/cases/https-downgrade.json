@@ -1,0 +1,89 @@
+{
+  "url": "https://site.example/",
+  "final_url": "http://site.example/",
+  "status_code": 200,
+  "headers": [],
+  "redirect_chain": [
+    "https://site.example/",
+    "http://site.example/"
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://site.example/",
+      "status_code": 301,
+      "verified": true,
+      "error": null
+    },
+    {
+      "method": "GET",
+      "url": "http://site.example/",
+      "status_code": 200,
+      "verified": true,
+      "error": null
+    }
+  ],
+  "vantage": "korpus",
+  "collected_at": "2026-10-17T00:00:00+00:00",
+  "http_tls_verified": true,
+  "tls_errors": [],
+  "tls": {
+    "skipped": "sayt HTTPS orqali ochilmaydi: TLS ulanishi baholanmaydi"
+  },
+  "dns": {
+    "host": "site.example",
+    "domain": "site.example",
+    "reliable": true,
+    "address": {
+      "A": {
+        "status": "ok",
+        "records": [
+          "192.0.2.10"
+        ]
+      },
+      "AAAA": {
+        "status": "none",
+        "records": []
+      }
+    },
+    "mx": {
+      "status": "ok",
+      "records": [
+        "10 mail.site.example."
+      ]
+    },
+    "spf": {
+      "status": "none",
+      "records": [],
+      "domain": "site.example"
+    },
+    "spf_includes": {},
+    "spf_void": {},
+    "dmarc": {
+      "status": "none",
+      "records": [],
+      "domain": "site.example",
+      "inherited": false,
+      "inherited_from": null
+    },
+    "caa": {
+      "status": "none",
+      "records": [],
+      "domain": null,
+      "inherited_from": null
+    }
+  },
+  "toolchain": null,
+  "requested_url": "site.example",
+  "http_probe": {
+    "url": "http://site.example/",
+    "result": "content",
+    "chain": [
+      "http://site.example/"
+    ],
+    "status_code": 200,
+    "error": null,
+    "from_main_chain": true
+  },
+  "https_error": null
+}

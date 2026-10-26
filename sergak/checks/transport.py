@@ -91,6 +91,13 @@ class TLSCheck(Check):
             why = self.HTTPS_REASONS.get(err.get("result"), err.get("result"))
             return self.finding(present=False, observed=[f"{err.get('url')}: {err.get('error')}"],
                                 issues=[f"sayt HTTPS'ni qo'llab-quvvatlamaydi ({why})"])
+        if (evidence.http_probe is not None
+                and urlparse(evidence.final_url).scheme == "http"):
+            # rules-v2.1: https://<host>/ ulanadi, lekin HTTP'ga yo'naltiradi — HTTPS
+            # orqali kontent yo'q, amalda HTTPS'siz sayt (missing).
+            return self.finding(present=False, observed=[" -> ".join(evidence.redirect_chain)],
+                                issues=["sayt HTTPS'ni qo'llab-quvvatlamaydi (HTTPS'dan "
+                                        "HTTP'ga yo'naltiradi)"])
         tls = evidence.tls
         if tls is None:
             return self.unmeasured("TLS dalili yig'ilmagan")

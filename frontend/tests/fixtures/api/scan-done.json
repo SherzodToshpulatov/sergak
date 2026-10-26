@@ -1,9 +1,9 @@
 {
-  "scan_id": "c821196d-6498-4d6f-abe7-9f53ee0a7fd3",
+  "scan_id": "165db19b-10cc-4d36-b9ca-7ca884a380a9",
   "status": "done",
   "url": "http://incomplete-chain.sinov.example",
   "requested_url": null,
-  "created_at": "2026-10-26T13:10:37.406270+00:00",
+  "created_at": "2026-10-26T13:54:48.921871+00:00",
   "started_at": null,
   "finished_at": null,
   "error": null,

@@ -623,10 +623,25 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       (`evidence.https_error`), `tls_cert` va `tls_protocol` — `missing` ("sayt
       HTTPS'ni qo'llab-quvvatlamaydi (…)"), `not_applicable` emas. Asos: HTTPS — talab
       qilinadigan nazorat; uning yo'qligi "taalluqli emas" emas, balki "yo'q".
+    - ⚠ (muallif, QA-3 kutilgan natijasi `http.badssl.com`) **HTTPS'dan HTTP'ga
+      yo'naltirish** (`https://<host>/` ulanadi, lekin yakuniy sahifa `http://`):
+      HTTPS orqali kontent yo'q — `tls_cert`, `tls_protocol` = `missing` ("sayt
+      HTTPS'ni qo'llab-quvvatlamaydi (HTTPS'dan HTTP'ga yo'naltiradi)"). Faqat v2.1
+      dalilida (`http_probe` bor); eski dalil avvalgidek `not_applicable`.
     - ✔ "HTTPS'ga ulanib bo'lmadi" — ulanish rad etildi, timeout (bitta qayta
       urinishdan keyin) yoki TLS handshake xatosi (`ssl.SSLError`, sertifikat
       tekshiruvi xatosi bundan mustasno). Reset va DNS xatosi — o'lchash xatosi,
       skan avvalgidek to'xtaydi (worker uni bir marta qayta navbatga qo'yadi, 55-band).
+    - ⚠ (tasnifga ta'sir qiladi; paketlar o'zgarmaydi) **Har bir manzil xatosi.**
+      `socket.create_connection` saytning barcha manzillarini sinaydi, lekin faqat
+      OXIRGI xatoni qaytaradi. QA-3 da `dns.quad9.net`: IPv4'da 80-port timeout, IPv6
+      manzil esa IPv6'siz vantage'da "Network is unreachable" — natija "javob
+      bermadi" o'rniga "HTTP tekshiruvi xatosi" (`not_measured`) bo'lgan. Endi HTTP
+      kollektori o'sha manzillarga o'sha tartibda ulanadi (`create_connection(...,
+      all_errors=True)`, Python 3.11+), har bir manzil xatosini yig'adi (matnda
+      hammasi) va eng mazmunlisini ko'taradi: rad etildi > timeout > oxirgisi.
+      Mahalliy "Network is unreachable" saytning javobi emas. Barcha manzillar
+      faqat mahalliy tarmoq xatosi bilan tugasa — avvalgidek o'lchash xatosi.
     - ✔ HTTP tekshiruvining boshqa xatosi (reset qayta urinishdan keyin ham, keyingi
       hop'dagi xato, redirect'lar ko'pligi) — `https_redirect = not_measured`
       ("HTTP tekshiruvi xatosi: …"); asosiy o'lchovni to'xtatmaydi (o'lchash xatosi
@@ -634,7 +649,11 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       skanni to'xtatadi.
     - ✔ Ulanishlar minimal: HTTP tekshiruvi `http://` hop'larni kuzatadi va
       `https://` manzilga yo'naltirish ko'rilishi bilan to'xtaydi (u manzil asosiy
-      zanjirda o'lchangan) — odatda bitta qo'shimcha so'rov. HTTPS ishlamasa, asosiy
+      zanjirda o'lchangan) — odatda bitta qo'shimcha so'rov. Asosiy zanjir
+      `http://<host>/` ni allaqachon so'ragan bo'lsa (HTTPS'dan HTTP'ga
+      yo'naltirish), tekshiruv natijasi shu zanjirdan olinadi va so'rov
+      takrorlanmaydi (`http_probe.from_main_chain = true`; QA-3 da `http.badssl.com`
+      sahifasi ikki marta so'ralgan edi). HTTPS ishlamasa, asosiy
       o'lchov tekshiruvning o'z javobidan (qayta so'ralmaydi), TLS kollektori ham
       HTTPS'ga qayta ulanmaydi. Ikkala zanjir bitta `HostRateLimiter` (host va IP
       bo'yicha) va bitta `evidence.requests` da.
@@ -645,7 +664,8 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       bunday portlarni baribir rad etadi (43-band).
     - ✔ Sxemasiz kiritish (`example.uz`) API, frontend va CLI'da qabul qilinadi.
     - ✔ Sxema 4: `evidence.requested_url`, `evidence.http_probe` (`{url, result:
-      redirect_https|content|refused|timeout|error, chain, status_code, error}`),
+      redirect_https|content|refused|timeout|error, chain, status_code, error,
+      from_main_chain?}`),
       `evidence.https_error` (`{url, result: refused|timeout|tls_error, error}`).
       Sxema 0–3 faylda ular `null` bo'lmasa — `SchemaError`. Ular yo'q eski dalil
       avvalgi qoidalar bilan baholanadi (`https_redirect` — zanjir bo'yicha; HTTPS'siz
@@ -665,6 +685,7 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       | HTTPS bor, HTTP kontent beradi (`https-no-redirect`) | `https_redirect` | `not_applicable` | `missing` |
       | HTTP tekshiruvi xatosi (`http-probe-error`) | `https_redirect` | `not_applicable` | `not_measured` |
       | HTTPS yo'q (`no-https`) | `tls_cert`, `tls_protocol` | `not_applicable` | `missing` |
+      | HTTPS'dan HTTP'ga yo'naltiradi (`https-downgrade`) | `tls_cert`, `tls_protocol` | `not_applicable` | `missing` |
       | HTTP javob bermaydi (`http-refused`) | `https_redirect` | `not_applicable` | `not_applicable` (sababi bilan) |
 
       Yangi skanlarda (dalil yig'ish o'zgargani uchun) qo'shimcha: `http://` bilan
@@ -742,7 +763,7 @@ kalit — `SchemaError`.
 |---|---|
 | `url`, `final_url`, `status_code` | asosiy o'lchov zanjiri: boshlangan manzil (`https://<host>/`; HTTPS ishlamasa — `http://<host>/`), yakuniy manzil, yakuniy javob kodi |
 | `requested_url` | kiritilgan asl manzil (sxemasiz ham). Sxema 4 dan; eski dalilda `null` |
-| `http_probe` | alohida HTTP tekshiruvi: `{url, result: redirect_https/content/refused/timeout/error, chain, status_code, error}`; `null` — o'tkazilmagan (eski dalil, nostandart port). Sxema 4 dan |
+| `http_probe` | alohida HTTP tekshiruvi: `{url, result: redirect_https/content/refused/timeout/error, chain, status_code, error}` (+ `from_main_chain: true` — natija asosiy zanjirdan, qayta so'ralmagan); `null` — o'tkazilmagan (eski dalil, nostandart port). Sxema 4 dan |
 | `https_error` | HTTPS'ga ulanib bo'lmagan (asosiy o'lchov HTTP javobidan): `{url, result: refused/timeout/tls_error, error}`; aks holda `null`. Sxema 4 dan |
 | `headers` | `[[nom, qiymat], …]` — Set-Cookie qiymatlari yashirilgan |
 | `redirect_chain` | hop'lar ro'yxati |

@@ -107,7 +107,7 @@ def run(script, review_copy, corpus, *extra):
 def test_corpus_full_coverage(script, review_copy, corpus_copy, capsys):
     assert run(script, review_copy, corpus_copy, "--require-full-coverage") == 0
     err = capsys.readouterr().err
-    assert "Korpus qamrovi (13 ta holat fayli" in err and "QAMRALMAGAN: yo'q" in err
+    assert "Korpus qamrovi (14 ta holat fayli" in err and "QAMRALMAGAN: yo'q" in err
     assert "invariant: saqlangan" in err
 
 

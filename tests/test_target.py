@@ -402,3 +402,82 @@ def test_v4_fields_rejected_in_older_schema(field, value):
     d["evidence"][field] = None                              # null — ruxsat
     assert getattr(Report.from_dict(d).evidence, field) is None
 
+
+
+# --- HTTPS'dan HTTP'ga yo'naltirish (QA-3: http.badssl.com) --------------------------
+
+def test_https_downgrade_reuses_main_chain_and_tls_missing(offline):
+    """https://a.uz/ -> http://a.uz/: http://a.uz/ bir marta so'raladi, TLS — yo'q."""
+    table, seen, tls_calls = offline
+    table.update({S: (301, {"Location": H}), H: (200, {})})
+    rep = Engine().scan("a.uz")
+    assert seen == [S, H]                                     # http://a.uz/ bir marta
+    assert tls_calls == [H]           # haqiqiy kollektor http:// da ulanmasdan "skipped" qaytaradi
+    probe = rep.evidence.http_probe
+    assert (probe["result"], probe["chain"], probe["status_code"], probe["from_main_chain"]) == (
+        "content", [H], 200, True)
+    f = {x.check_id: x for x in rep.findings}
+    assert f["https_redirect"].status == Status.MISSING
+    for cid in ("tls_cert", "tls_protocol"):
+        assert f[cid].status == Status.MISSING
+        assert f[cid].issues == ["sayt HTTPS'ni qo'llab-quvvatlamaydi (HTTPS'dan HTTP'ga yo'naltiradi)"]
+
+
+def test_main_chain_through_http_then_https_reused(routes):
+    table, seen = routes
+    table.update({S: (301, {"Location": H}), H: (301, {"Location": "https://www.a.uz/"}),
+                  "https://www.a.uz/": (200, {})})
+    e = site()
+    assert seen == [S, H, "https://www.a.uz/"]
+    assert (e.http_probe["result"], e.http_probe["chain"]) == ("redirect_https",
+                                                               [H, "https://www.a.uz/"])
+
+
+# --- Ulanish xatolari: har bir manzil (dual-stack, IPv6'siz tarmoq) --------------------
+
+def _group(*errors):
+    return ExceptionGroup("create_connection", list(errors))
+
+
+NETUNREACH = OSError(101, "Network is unreachable")
+
+
+@pytest.mark.parametrize("errors,kind,reason", [
+    ((TimeoutError("timed out"), NETUNREACH), "ConnectTimeout", "timeout"),
+    ((ConnectionRefusedError(111, "Connection refused"), NETUNREACH), "ConnectError", "refused"),
+    ((NETUNREACH, ConnectionRefusedError(111, "Connection refused")), "ConnectError", "refused"),
+    ((TimeoutError("timed out"), ConnectionRefusedError(111, "x")), "ConnectError", "refused"),
+    ((NETUNREACH, OSError(113, "No route to host")), "ConnectError", None),
+])
+def test_backend_reports_most_meaningful_address_error(monkeypatch, errors, kind, reason):
+    import socket
+    import httpcore
+
+    def fake(*a, **kw):
+        assert kw.get("all_errors") is True
+        raise _group(*errors)
+    monkeypatch.setattr(socket, "create_connection", fake)
+    with pytest.raises(getattr(httpcore, kind)) as e:
+        http._address_errors_backend().connect_tcp("dual.example", 80, timeout=1)
+    assert http.unreachable_reason(e.value) == reason
+    for err in errors:                                         # barcha manzil xatolari matnda
+        assert str(err) in str(e.value)
+
+
+def test_backend_real_loopback_refused():
+    import socket
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()                                                  # port yopiq — rad etiladi
+    with http._client(True, 2) as client, pytest.raises(httpx.ConnectError) as e:
+        client.get(f"http://127.0.0.1:{port}/")
+    assert http.unreachable_reason(e.value) == "refused"
+
+
+def test_client_uses_address_errors_backend():
+    import sys
+    with http._client(False, 2) as client:
+        backend = client._transport._pool._network_backend
+    if sys.version_info >= (3, 11):
+        assert type(backend).__name__ == "AddressErrorsBackend"

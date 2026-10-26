@@ -51,8 +51,9 @@ e'tiborga olinmaydi, sxemasiz kiritish ham qabul qilinadi, asl manzil
 - **HTTP tekshiruvi** — `http://<host>/`, faqat `https_redirect` uchun: HTTPS'ga
   yo'naltirsa "ishlaydi", HTTP'da kontent bersa "yo'q", javob bermasa (rad etildi
   yoki timeout) "taalluqli emas".
-- **HTTPS ishlamasa** (sertifikat xatosi emas — u tekshiruvsiz o'qiladi): asosiy
-  o'lchov HTTP javobidan, `tls_cert` va `tls_protocol` — "yo'q".
+- **HTTPS ishlamasa** (sertifikat xatosi emas — u tekshiruvsiz o'qiladi) yoki
+  HTTPS'dan HTTP'ga yo'naltirsa: asosiy o'lchov HTTP javobidan, `tls_cert` va
+  `tls_protocol` — "yo'q".
 
 Asoslar va v2.0 dan farqlar: [`review/DECISIONS.md`](review/DECISIONS.md), 54-band.
 
