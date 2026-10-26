@@ -22,3 +22,7 @@ frontend/node_modules/
 frontend/dist/
 frontend/.env
 frontend/.env.local
+
+# QA natijalari (lokal uchidan-uchigacha tekshiruv)
+qa/
+qa.zip
