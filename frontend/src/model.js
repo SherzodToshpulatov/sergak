@@ -126,6 +126,24 @@ export function formatDate(iso, { time = false } = {}) {
   return time ? `${date}, ${p(d.getHours())}:${p(d.getMinutes())}` : date;
 }
 
+// "P − E qayerdan kelyapti" bo'sh bo'lganda: P = 0 — hech narsa yo'q (himoya ham
+// yo'q); aks holda mavjud nazoratlar to'liq ishlaydi.
+export function breakdownEmptyText(v2) {
+  return v2?.P === 0
+    ? 'Hech qanday nazorat o‘rnatilmagan — himoya ham, soxta xavfsizlik ham yo‘q.'
+    : 'Mavjud nazoratlarning hammasi to‘liq ishlaydi — soxta xavfsizlik yo‘q.';
+}
+
+// Sahifa ulanishi chipi: yakuniy sahifa HTTP bo'lsa — shifrlanmagan; aks holda
+// sertifikat tekshiruvi natijasi (http_tls_verified).
+export function pageFlag(report) {
+  const finalUrl = report?.evidence?.final_url || report?.evidence?.url || '';
+  if (/^http:/i.test(finalUrl)) return { ok: false, label: 'sahifa HTTP orqali (shifrlanmagan)' };
+  return report?.http_tls_verified
+    ? { ok: true, label: 'sertifikat tekshirildi' }
+    : { ok: false, label: 'Sertifikat tekshiruvdan o‘tmadi' };
+}
+
 const REASON_TEXT = { refused: 'rad etildi', timeout: 'timeout', tls_error: 'TLS handshake xatosi' };
 const reason = (r) => REASON_TEXT[r] || r;
 
@@ -143,6 +161,7 @@ export function scanStart(report) {
       content: `HTTP tekshiruvi: ${probe.url} kontent beradi (HTTP ${probe.status_code}) — HTTPS'ga yo‘naltirmaydi`,
       refused: `HTTP tekshiruvi: ${probe.url} javob bermadi (${reason('refused')})`,
       timeout: `HTTP tekshiruvi: ${probe.url} javob bermadi (${reason('timeout')})`,
+      host_unreachable: `HTTP tekshiruvi: ${probe.url} — HTTP xizmati yetib bo‘lmaydi (host unreachable)`,
     }[probe.result] || `HTTP tekshiruvi xatosi: ${probe.error}`;
   }
   const he = ev.https_error;

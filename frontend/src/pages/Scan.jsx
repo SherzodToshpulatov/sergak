@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { runScan } from '../api/client';
 import {
   CONTROLS, HYGIENE, LAYERS, LAYER_ORDER, controlLabel, layersFromReport, fmtT,
-  resultNotice, scanStart,
+  breakdownEmptyText, pageFlag, resultNotice, scanStart,
 } from '../model';
 import {
   TheaterGauge, StatusChip, QualityPips, TheaterPill, ThresholdNote, ErrorBox,
@@ -55,7 +55,7 @@ export default function Scan() {
         <h1 className="page-title">Yangi skan</h1>
         <p className="page-desc">
           Saytga hech qanday hujum yuborilmaydi: oddiy HTTP so‘rovlari, TLS ulanishi va
-          ochiq DNS yozuvlari tahlil qilinadi. Yaqinda skan qilingan domen uchun mavjud
+          ochiq DNS yozuvlari tahlil qilinadi. Yaqinda skan qilingan sayt uchun mavjud
           natija qaytariladi.
         </p>
       </div>
@@ -123,8 +123,7 @@ function Report({ report, input, meta }) {
             <div className="flags">
               <Flag ok={report.valid} label="valid" />
               <Flag ok={report.complete} label="complete" />
-              <Flag ok={report.http_tls_verified}
-                    label={report.http_tls_verified ? 'sertifikat tekshirildi' : 'Sertifikat tekshiruvdan o‘tmadi'} />
+              <Flag {...pageFlag(report)} />
               <span className="pill">{report.rules_version || 'qoidalar: noma’lum'} · engine {report.engine_version}</span>
             </div>
           </div>
@@ -177,9 +176,7 @@ function Report({ report, input, meta }) {
         <div className="card">
           <h2 className="card-title">P − E qayerdan kelyapti</h2>
           {Object.keys(v2.breakdown || {}).length === 0 ? (
-            <div className="small muted">
-              Mavjud nazoratlarning hammasi to‘liq ishlaydi — soxta xavfsizlik yo‘q.
-            </div>
+            <div className="small muted">{breakdownEmptyText(v2)}</div>
           ) : (
             <>
               {Object.entries(v2.breakdown).map(([id, v]) => (

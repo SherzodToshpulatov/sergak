@@ -4,8 +4,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { StatCard, StatusChip } from '../src/components/ui';
 import {
-  STATUS, THEATER_ZONE_LABEL, formatDate, groupPoints, hostKey, resultNotice, scanStart, statusKey,
+  STATUS, THEATER_ZONE_LABEL, breakdownEmptyText, formatDate, groupPoints, hostKey, pageFlag,
+  resultNotice, scanStart, statusKey,
 } from '../src/model';
+import hostUnreachable from './fixtures/reports/corpus-http-host-unreachable.json';
 import refused from './fixtures/reports/corpus-http-refused.json';
 import noRedirect from './fixtures/reports/corpus-https-no-redirect.json';
 import probeRedirect from './fixtures/reports/corpus-http-probe-redirect.json';
@@ -136,5 +138,25 @@ describe('resultNotice', () => {
   it('hostKey: www va registr e‘tiborsiz', () => {
     expect(hostKey('https://WWW.Badssl.com./x')).toBe('badssl.com');
     expect(hostKey('badssl.com/yo‘l')).toBe('badssl.com');
+  });
+});
+
+describe('QA-3 matnlari', () => {
+  it('P = 0: hech qanday nazorat yo‘q', () => {
+    expect(breakdownEmptyText({ P: 0 })).toBe('Hech qanday nazorat o‘rnatilmagan — himoya ham, soxta xavfsizlik ham yo‘q.');
+    expect(breakdownEmptyText({ P: 40 })).toBe('Mavjud nazoratlarning hammasi to‘liq ishlaydi — soxta xavfsizlik yo‘q.');
+  });
+
+  it.each([
+    [{ evidence: { final_url: 'http://a.uz/' }, http_tls_verified: true }, false, 'sahifa HTTP orqali (shifrlanmagan)'],
+    [{ evidence: { final_url: 'https://a.uz/' }, http_tls_verified: true }, true, 'sertifikat tekshirildi'],
+    [{ evidence: { final_url: 'https://a.uz/' }, http_tls_verified: false }, false, 'Sertifikat tekshiruvdan o‘tmadi'],
+  ])('sahifa chipi %#', (report, ok, label) => {
+    expect(pageFlag(report)).toEqual({ ok, label });
+  });
+
+  it('HTTP tekshiruvi host unreachable (rules-v2.2)', () => {
+    expect(scanStart(hostUnreachable).probe)
+      .toBe('HTTP tekshiruvi: http://site.example/ — HTTP xizmati yetib bo‘lmaydi (host unreachable)');
   });
 });
