@@ -17,7 +17,7 @@ from test_cert_error import make_cert
 
 POLICY = {80, 443}
 ROUTES = {
-    # Engine.scan http://<host>/ dan boshlaydi (rules-v2.1)
+    # Engine.scan: HTTP tekshiruvi http://<host>/ (rules-v2.1)
     "http://a.uz/": (301, {"Location": "https://a.uz/"}),
     "http://b.uz/": (301, {"Location": "https://b.uz/"}),
     "https://a.uz/": (301, {"Location": "https://a.uz:8443/admin"}),

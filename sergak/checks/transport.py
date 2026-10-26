@@ -29,10 +29,13 @@ class HTTPSRedirectCheck(Check):
     HTTPS'ga yo'naltirsa — ok; HTTP'da kontent bersa — yo'q; javob bermasa
     (ulanish rad etildi yoki qayta urinishdan keyin timeout) HTTP orqali hech
     narsa ochilmaydi, yo'naltirish talab qilinmaydi -> taalluqli emas (Mozilla
-    Observatory: redirection-not-needed-no-http); boshqa xato — o'lchanmadi.
+    Observatory: redirection-not-needed-no-http); rules-v2.2: host unreachable
+    (qayta urinishdan keyin) ham — taalluqli emas; boshqa xato — o'lchanmadi.
     Tekshiruv bo'lmasa (eski dalil, nostandart port) — avvalgi qoida (zanjir).
     """
     PROBE_REASONS = {"refused": "rad etildi", "timeout": "timeout"}
+    # rules-v2.2: ICMP host unreachable (qayta urinishdan keyin) — ham taalluqli emas.
+    HOST_UNREACHABLE = "HTTP xizmati yetib bo'lmaydi (host unreachable)"
     check_id = "https_redirect"
     name = "HTTPS'ga yo'naltirish"
     recommendation = "Barcha HTTP so'rovlarini 301 bilan HTTPS'ga yo'naltiring"
@@ -48,6 +51,10 @@ class HTTPSRedirectCheck(Check):
             if result == "content":
                 return self.finding(present=False, observed=chain, issues=[
                     "sayt HTTP orqali ochiladi va HTTPS'ga yo'naltirmaydi"])
+            if result == "host_unreachable":
+                return self.finding(present=False, applicable=False,
+                                    observed=[f"{probe.get('url')}: {probe.get('error')}"],
+                                    issues=[self.HOST_UNREACHABLE])
             if result in self.PROBE_REASONS:
                 return self.finding(present=False, applicable=False,
                                     observed=[f"{probe.get('url')}: {probe.get('error')}"],

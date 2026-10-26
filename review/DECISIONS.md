@@ -1,15 +1,16 @@
-# Sergak — qarorlar jurnali (rules-v2.0 → rules-v2.1)
+# Sergak — qarorlar jurnali (rules-v2.0 → rules-v2.1 → rules-v2.2)
 
 Holat: 2026-10-17. `rules-v2.0` tegida 346 ta test; joriy ish nusxasida yadro 489 ta,
 sergak-api 94 ta (Postgres migratsiya testi va git tarixisiz checkout'da invariant
 testlari o'tkaziladi) — hammasi o'tadi (`.venv/bin/pytest`). Asl `tests/test_core.py`
 (66 ta test) sessiya davomida o'zgartirilmagan. Yadro versiyasi 0.2.0.
 
-**Qoidalar invarianti** (45, 50, 54-bandlar): `pytest` o'tadi; `review/` dagi barcha
+**Qoidalar invarianti** (45, 50, 54, 56-bandlar): `pytest` o'tadi; `review/` dagi barcha
 findings'ning va sintetik korpus (`tests/corpus/`) natijalarining status/q qiymatlari
-`sergak.RULES_BASELINE` (`rules-v2.1`) bilan bir xil — tekshiruv: `python scripts/check_rules_invariant.py`. Check'lar kodi faqat matn (sabab) bo'yicha
-o'zgarishi mumkin. `rules-v2.0` → `rules-v2.1` ataylab o'zgartirilgan holatlar — 54-band
-(saqlangan `review/` dalili bo'yicha farq yo'q).
+`sergak.RULES_BASELINE` (`rules-v2.2`) bilan bir xil — tekshiruv: `python scripts/check_rules_invariant.py`. Check'lar kodi faqat matn (sabab) bo'yicha
+o'zgarishi mumkin. Ataylab o'zgartirilgan holatlar: `rules-v2.0` → `rules-v2.1` — 54-band,
+`rules-v2.1` → `rules-v2.2` — 56-band (saqlangan `review/` dalili bo'yicha farq yo'q).
+Teglar: push qilingan qoidalar tegi ko'chirilmaydi (57-band).
 
 Hisobot JSON sxemasi: `schema_version = 2` (Sergak 0.2.0; 0 va 1 ham o'qiladi). Ballash profillari: `sergak-v2` (asosiy),
 `sergak-v1`.
@@ -732,6 +733,46 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       nuqtalar `×n` bilan; skan boshlangan manzil, HTTP fallback sababi, kiritilgan
       manzil, mavjud natija va boshqa yakuniy manzil haqida ogohlantirish. Polling
       ~6 daqiqa (IP lock va 60 s qayta urinish uchun).
+
+56. **rules-v2.2: HTTP tekshiruvida host unreachable — `https_redirect` taalluqli emas
+    (Sergak 0.4.1, sxema 4 o'zgarmaydi).** Qoida — muallifniki (2026-10-26, QA-3:
+    `dns.quad9.net` 80-portda goh timeout, goh ICMP "No route to host"); tafsilotlar ✔.
+    - ⚠ (muallif) HTTP tekshiruvi (`http://<host>/`) qayta urinishdan keyin ham
+      EHOSTUNREACH bilan tugasa — `https_redirect = not_applicable`, sabab "HTTP
+      xizmati yetib bo'lmaydi (host unreachable)"; `http_probe.result =
+      "host_unreachable"`. Asos: ICMP host unreachable — HTTP orqali hech narsa
+      ochilmaydi (rad etildi/timeout bilan bir xil ma'noda, 54-band).
+    - ⚠ (muallif) ENETUNREACH ("Network is unreachable") — vantage'da shu manzil
+      oilasi yo'q (masalan, IPv6): sayt haqida hech narsa demaydi, shu oila uchun
+      e'tiborga olinmaydi; xulosa boshqa oila bo'yicha. Barcha manzillar faqat
+      ENETUNREACH bilan tugasa — avvalgidek `not_measured`.
+    - ⚠ (tarmoq) "qayta urinishdan keyin" uchun HTTP tekshiruvi EHOSTUNREACH'ni
+      vaqtinchalik xato deb bir marta qayta urinadi (`retry.call(transient=...)`).
+      Faqat HTTP tekshiruvida: asosiy HTTPS o'lchovi, TLS/DNS va worker'ning qayta
+      navbatga qo'yishi o'zgarmaydi (asosiy HTTPS'da host unreachable — avvalgidek
+      skan to'xtaydi, "HTTPS yo'q" emas).
+    - ✔ Manzil xatosini tanlash tartibi: rad etildi > timeout > host unreachable >
+      boshqasi; ENETUNREACH — faqat boshqa xato bo'lmasa.
+    - ✔ Sergak 0.4.1 (dvigatel xatti-harakati o'zgardi); hisobot sxemasi 4 (yangi
+      maydon yo'q, faqat `http_probe.result` ning yangi qiymati).
+    - ✔ Korpus: `http-host-unreachable` (IPv4 113 + IPv6 101, ikki urinish);
+      `expected.json` `rules-v2.2` bilan qotirildi.
+    - **v2.1 → v2.2 farqi** (`python scripts/check_rules_invariant.py --no-pytest
+      --ref rules-v2.1` va to'g'ridan-to'g'ri baholash: 15 korpus holati + 5 review
+      hisoboti) — faqat bitta holat:
+
+      | holat (korpus) | check | rules-v2.1 | rules-v2.2 |
+      |---|---|---|---|
+      | HTTP tekshiruvi host unreachable (`http-host-unreachable`) | `https_redirect` | `not_measured` | `not_applicable` (sababi bilan) |
+
+57. **Teglar: push qilingan teg ko'chirilmaydi.** Qoida — muallifniki (2026-10-26).
+    - Qoidalar tegi (`rules-vX.Y`) va reliz tegi remote'ga push qilingach
+      ko'chirilmaydi va o'chirilmaydi: invariant, hisobotlardagi `rules_version` va
+      dissertatsiyadagi havolalar shu tegga tayanadi. Xato topilsa — yangi versiya
+      (`rules-vX.Y+1`) va uning tegi, farqlar DECISIONS.md'da.
+    - Push qilinmagan lokal tegni ko'chirish mumkin, lekin bu commit xabarida yoki
+      DECISIONS.md'da aytiladi. Shunday holat bir marta bo'lgan: `rules-v2.1` QA-3
+      tuzatishlari uchun `0b3a2bd` dan `8178fad` ga ko'chirilgan (push'dan oldin).
 
 ---
 

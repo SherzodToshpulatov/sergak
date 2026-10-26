@@ -481,3 +481,50 @@ def test_client_uses_address_errors_backend():
         backend = client._transport._pool._network_backend
     if sys.version_info >= (3, 11):
         assert type(backend).__name__ == "AddressErrorsBackend"
+
+
+# --- rules-v2.2: HTTP tekshiruvida host unreachable -----------------------------------
+
+def host_unreach(request):
+    raise httpx.ConnectError("[Errno 113] No route to host") from OSError(113, "No route to host")
+
+
+def test_http_host_unreachable_retried_then_not_applicable(routes):
+    table, seen = routes
+    table.update({S: (200, {}), H: host_unreach})
+    e = site()
+    assert seen.count(H) == 2                                  # bitta qayta urinish
+    assert e.http_probe["result"] == "host_unreachable"
+    f = HTTPSRedirectCheck().run(e)
+    assert (f.status, f.quality) == (Status.NOT_APPLICABLE, 0.0)
+    assert f.issues == ["HTTP xizmati yetib bo'lmaydi (host unreachable)"]
+
+
+def test_https_host_unreachable_unchanged(routes):
+    """Qoida faqat HTTP tekshiruvi uchun: asosiy HTTPS'da qayta urinilmaydi va
+    "HTTPS yo'q" deb hisoblanmaydi — skan avvalgidek to'xtaydi."""
+    table, seen = routes
+    table.update({S: host_unreach, H: (200, {})})
+    with pytest.raises(httpx.ConnectError):
+        site()
+    assert seen == [S]
+
+
+@pytest.mark.parametrize("errors,reason", [
+    ((OSError(113, "No route to host"), NETUNREACH), "host_unreachable"),    # IPv4 113, IPv6 101
+    ((NETUNREACH, OSError(113, "No route to host")), "host_unreachable"),
+    ((OSError(113, "No route to host"), TimeoutError("timed out")), "timeout"),
+    ((NETUNREACH, NETUNREACH), None),                                        # faqat oila yo'q
+])
+def test_probe_reason_ignores_missing_address_family(monkeypatch, errors, reason):
+    import socket
+    import httpcore
+
+    def fake(*a, **kw):
+        raise _group(*errors)
+    monkeypatch.setattr(socket, "create_connection", fake)
+    with pytest.raises((httpcore.ConnectError, httpcore.ConnectTimeout)) as e:
+        http._address_errors_backend().connect_tcp("dual.example", 80, timeout=1)
+    assert http.probe_reason(e.value) == reason
+    picked = e.value.__cause__
+    assert not (isinstance(picked, OSError) and picked.errno == 101) or reason is None

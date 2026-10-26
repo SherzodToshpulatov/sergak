@@ -49,8 +49,8 @@ e'tiborga olinmaydi, sxemasiz kiritish ham qabul qilinadi, asl manzil
 
 - **Asosiy o'lchov** — `https://<host>/`: header, cookie, TLS va HSTS shu javobdan.
 - **HTTP tekshiruvi** — `http://<host>/`, faqat `https_redirect` uchun: HTTPS'ga
-  yo'naltirsa "ishlaydi", HTTP'da kontent bersa "yo'q", javob bermasa (rad etildi
-  yoki timeout) "taalluqli emas".
+  yo'naltirsa "ishlaydi", HTTP'da kontent bersa "yo'q", javob bermasa (rad etildi,
+  timeout yoki — rules-v2.2 — host unreachable) "taalluqli emas".
 - **HTTPS ishlamasa** (sertifikat xatosi emas — u tekshiruvsiz o'qiladi) yoki
   HTTPS'dan HTTP'ga yo'naltirsa: asosiy o'lchov HTTP javobidan, `tls_cert` va
   `tls_protocol` — "yo'q".

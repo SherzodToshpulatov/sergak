@@ -72,7 +72,8 @@ class Evidence:
     # rules-v2.1: alohida HTTP tekshiruvi (http://<host>/, faqat https_redirect
     # uchun): {"url", "result", "chain", "status_code", "error"} (+ "from_main_chain":
     # True — natija asosiy zanjirdan, qayta so'ralmagan); result —
-    # redirect_https | content | refused | timeout | error. None — tekshiruv
+    # redirect_https | content | refused | timeout | host_unreachable (v2.2) | error.
+    # None — tekshiruv
     # o'tkazilmagan (eski dalil yoki standart bo'lmagan port). Sxema 4 dan.
     http_probe: dict | None = None
     # rules-v2.1: HTTPS'ga ulanib bo'lmagan (asosiy o'lchov HTTP javobidan):

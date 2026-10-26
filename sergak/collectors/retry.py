@@ -71,8 +71,11 @@ def describe(exc: BaseException) -> str:
     return f"{type(exc).__name__}: {text}" if text else type(exc).__name__
 
 
-def call(fn, *, log: list[RequestLog], entry, before=None, after=None):
+def call(fn, *, log: list[RequestLog], entry, before=None, after=None, transient=None):
     """fn() ni ko'pi bilan ATTEMPTS marta chaqiradi (faqat vaqtinchalik xatoda).
+
+    transient(exc) — qaysi xato vaqtinchalik (standart: is_transient). Masalan,
+    HTTP tekshiruvi host unreachable'ni ham bir marta qayta urinadi (rules-v2.2).
 
     entry() — har bir urinish uchun yangi RequestLog yaratadi, u darhol log'ga
     qo'shiladi; muvaffaqiyatsiz urinishda error maydoni to'ldiriladi.
@@ -89,7 +92,7 @@ def call(fn, *, log: list[RequestLog], entry, before=None, after=None):
             return fn(), record
         except Exception as e:
             record.error = describe(e)
-            if attempt < ATTEMPTS and is_transient(e):
+            if attempt < ATTEMPTS and (transient or is_transient)(e):
                 continue
             raise
         finally:

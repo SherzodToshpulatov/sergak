@@ -27,6 +27,7 @@ bilan skanni to'xtatadi.
 """
 from __future__ import annotations
 
+import errno
 import socket
 import ssl
 import sys
@@ -56,11 +57,14 @@ def redact(name: str, value: str) -> str:
 
 def _pick_connect_error(errors: list[BaseException]) -> BaseException:
     """Bir nechta manzil xatosidan eng mazmunlisi: rad etildi (server javob berdi)
-    > timeout > oxirgisi (masalan, mahalliy tarmoqda IPv6 yo'q — "Network is
-    unreachable" saytning javobi emas)."""
-    for kind in (ConnectionRefusedError, TimeoutError):
+    > timeout > host unreachable > boshqasi. ENETUNREACH (vantage'da shu manzil
+    oilasi yo'q, masalan IPv6) — saytning javobi emas, faqat boshqa xato bo'lmasa."""
+    for match in (lambda e: isinstance(e, ConnectionRefusedError),
+                  lambda e: isinstance(e, TimeoutError),
+                  lambda e: _is_errno(e, errno.EHOSTUNREACH),
+                  lambda e: not _is_errno(e, errno.ENETUNREACH)):
         for e in errors:
-            if isinstance(e, kind):
+            if match(e):
                 return e
     return errors[-1]
 
@@ -134,6 +138,31 @@ def unreachable_reason(exc: BaseException) -> str | None:
     return None
 
 
+def _is_errno(exc: BaseException, code: int) -> bool:
+    return isinstance(exc, OSError) and exc.errno == code
+
+
+def host_unreachable(exc: BaseException) -> bool:
+    """Zanjirda EHOSTUNREACH ("No route to host": ICMP host unreachable) bormi."""
+    return any(_is_errno(e, errno.EHOSTUNREACH) for e in retry._chain(exc))
+
+
+def probe_reason(exc: BaseException) -> str | None:
+    """HTTP tekshiruvi (http://<host>/) javob bermagan holat: "refused", "timeout"
+    yoki (rules-v2.2) "host_unreachable". ENETUNREACH — vantage'da shu manzil
+    oilasi (masalan, IPv6) yo'q: sayt haqida hech narsa demaydi, e'tiborga
+    olinmaydi; xulosa boshqa oila bo'yicha. Boshqa xato — None (o'lchanmadi)."""
+    reason = unreachable_reason(exc)
+    if reason is not None:
+        return reason
+    return "host_unreachable" if host_unreachable(exc) else None
+
+
+def _probe_transient(exc: BaseException) -> bool:
+    """HTTP tekshiruvida host unreachable ham bir marta qayta urinadi (rules-v2.2)."""
+    return retry.is_transient(exc) or host_unreachable(exc)
+
+
 def https_unavailable_reason(exc: BaseException) -> str | None:
     """HTTPS'ga ulanib bo'lmadi: rad etildi, timeout yoki TLS handshake xatosi
     (sertifikat xatosi emas — u tekshiruvsiz o'qiladi). Boshqa xato — None."""
@@ -173,7 +202,7 @@ def collect_site(https_url: str, http_url: str, *, block_private: bool = True,
     HTTP tekshiruvi https:// manzilga yo'naltirishni ko'rgach to'xtaydi (u manzil
     asosiy zanjirda o'lchangan) — odatda bitta qo'shimcha so'rov. Natija
     evidence.http_probe: {url, result, chain, status_code, error}, result:
-    redirect_https | content | refused | timeout | error. Asosiy zanjir
+    redirect_https | content | refused | timeout | host_unreachable | error. Asosiy zanjir
     http://<host>/ ni allaqachon so'ragan bo'lsa — natija undan (from_main_chain).
 
     HTTPS'ga ulanib bo'lmasa (rad etildi, timeout, TLS handshake xatosi; sertifikat
@@ -212,13 +241,13 @@ def collect_site(https_url: str, http_url: str, *, block_private: bool = True,
         return evidence
     try:
         got = _follow(http_url, chain, log, block_private, timeout, vantage, allowed_ports,
-                      limiter, stop_on_https=True)
+                      limiter, stop_on_https=True, transient=_probe_transient)
     except netguard.BlockedTarget:
         raise                                      # SSRF va port siyosati — skan to'xtaydi
     except Exception as e:  # noqa: BLE001  HTTP tekshiruvi asosiy o'lchovni to'xtatmaydi
         got = None
         probe["error"] = retry.describe(e)
-        probe["result"] = (unreachable_reason(e) if not chain else None) or "error"
+        probe["result"] = (probe_reason(e) if not chain else None) or "error"
         if evidence is None:
             raise RuntimeError(f"sayt javob bermadi: HTTPS ({https_error['result']}: "
                                f"{https_error['error']}), HTTP ({probe['error']})") from e
@@ -241,7 +270,7 @@ def collect_site(https_url: str, http_url: str, *, block_private: bool = True,
 
 def _follow(url: str, chain: list[str], log: list[RequestLog], block_private: bool,
             timeout: float, vantage: str, allowed_ports,
-            limiter: HostRateLimiter, *, stop_on_https: bool = False):
+            limiter: HostRateLimiter, *, stop_on_https: bool = False, transient=None):
     """url dan redirect'larni kuzatadi. chain va log chaqiruvchiniki: xato bo'lsa,
     shu paytgacha bajarilgan hop'lar va urinishlar ularda qoladi. stop_on_https:
     https:// manzilga redirect so'ralmaydi — _RedirectToHttps qaytadi."""
@@ -269,7 +298,8 @@ def _follow(url: str, chain: list[str], log: list[RequestLog], block_private: bo
             err = None
             try:
                 resp, record = retry.call(lambda: client.get(hop), log=log, before=guard,
-                                          after=done, entry=lambda: RequestLog("GET", hop, None))
+                                          after=done, entry=lambda: RequestLog("GET", hop, None),
+                                          transient=transient)
                 hop_verified = True
             except httpx.ConnectError as e:
                 err = cert_error(e)

@@ -17,7 +17,7 @@ def cases():
 
 def test_expected_matches_cases_and_current_engine():
     exp = json.loads((CORPUS / "expected.json").read_text())
-    assert exp["ref"] == RULES_BASELINE == "rules-v2.1" and exp["engine_version"] == "0.4.0"
+    assert exp["ref"] == RULES_BASELINE == "rules-v2.2" and exp["engine_version"] == "0.4.1"
     assert set(exp["results"]) == set(cases())
     for name, ev in cases().items():
         rep = Engine().analyze(Evidence.from_dict(ev))
@@ -55,3 +55,12 @@ def test_http_refused_case_reason():
              if f.check_id == "https_redirect")
     assert f.status.value == "not_applicable"
     assert f.issues == ["HTTP xizmati javob bermadi (rad etildi) — yo'naltirish talab qilinmaydi"]
+
+
+def test_http_host_unreachable_case_reason():
+    """rules-v2.2: HTTP tekshiruvida host unreachable — https_redirect taalluqli emas."""
+    ev = cases()["http-host-unreachable"]
+    f = next(f for f in Engine().analyze(Evidence.from_dict(ev)).findings
+             if f.check_id == "https_redirect")
+    assert f.status.value == "not_applicable"
+    assert f.issues == ["HTTP xizmati yetib bo'lmaydi (host unreachable)"]
