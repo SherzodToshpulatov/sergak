@@ -10,6 +10,7 @@ import refused from './fixtures/reports/corpus-http-refused.json';
 import noRedirect from './fixtures/reports/corpus-https-no-redirect.json';
 import probeRedirect from './fixtures/reports/corpus-http-probe-redirect.json';
 import noHttps from './fixtures/reports/corpus-no-https.json';
+import downgrade from './fixtures/reports/corpus-https-downgrade.json';
 import expired from './fixtures/reports/expired.sinov.example.json';
 
 describe('holat yorliqlari: ishlaydi / qisman / ishlamaydi', () => {
@@ -76,6 +77,12 @@ describe('skan tuzilmasi: asosiy o‘lchov, HTTP tekshiruvi, kiritilgan manzil',
     const s = scanStart(noHttps);
     expect(s.main).toBe('http://site.example/');
     expect(s.httpsError).toBe('HTTPS ishlamaydi (rad etildi) — asosiy o‘lchov HTTP javobidan');
+  });
+
+  it('HTTPS\'dan HTTP\'ga yo‘naltirish aniq aytiladi', () => {
+    const s = scanStart(downgrade);
+    expect(s.main).toBe('https://site.example/');
+    expect(s.httpsError).toBe('HTTPS\'dan HTTP\'ga yo‘naltiradi — sahifa http://site.example/ bo‘yicha baholandi');
   });
 
   it('eski hisobot (sxema 0–3): faqat asosiy manzil', () => {

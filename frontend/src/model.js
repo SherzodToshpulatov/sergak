@@ -146,10 +146,12 @@ export function scanStart(report) {
     }[probe.result] || `HTTP tekshiruvi xatosi: ${probe.error}`;
   }
   const he = ev.https_error;
+  const downgrade = probe && !he && /^http:/i.test(ev.final_url || '');
   return {
     main: ev.url,
     probe: probeText,
-    httpsError: he ? `HTTPS ishlamaydi (${reason(he.result)}) — asosiy o‘lchov HTTP javobidan` : null,
+    httpsError: he ? `HTTPS ishlamaydi (${reason(he.result)}) — asosiy o‘lchov HTTP javobidan`
+      : downgrade ? `HTTPS'dan HTTP'ga yo‘naltiradi — sahifa ${ev.final_url} bo‘yicha baholandi` : null,
     requested: ev.requested_url ?? null,
     collectedAt: ev.collected_at ? formatDate(ev.collected_at, { time: true }) : null,
   };
