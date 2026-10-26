@@ -638,9 +638,12 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       OXIRGI xatoni qaytaradi. QA-3 da `dns.quad9.net`: IPv4'da 80-port timeout, IPv6
       manzil esa IPv6'siz vantage'da "Network is unreachable" — natija "javob
       bermadi" o'rniga "HTTP tekshiruvi xatosi" (`not_measured`) bo'lgan. Endi HTTP
-      kollektori o'sha manzillarga o'sha tartibda ulanadi (`create_connection(...,
-      all_errors=True)`, Python 3.11+), har bir manzil xatosini yig'adi (matnda
-      hammasi) va eng mazmunlisini ko'taradi: rad etildi > timeout > oxirgisi.
+      kollektori o'sha manzillarga o'sha tartibda ulanadi (`http._connect_all` —
+      `socket.create_connection` sikli bilan bir xil, barcha Python versiyalarida;
+      `retry.AddressErrors`), har bir manzil xatosini yig'adi (matnda hammasi) va eng
+      mazmunlisini ko'taradi: rad etildi > timeout > oxirgisi. (Dastlabki variant
+      `create_connection(all_errors=True)` ishlatgan — u faqat Python 3.11+ da
+      bor edi, 3.10 da natija boshqacha bo'lardi; CI 3.10 job'i yiqilgan.)
       Mahalliy "Network is unreachable" saytning javobi emas. Barcha manzillar
       faqat mahalliy tarmoq xatosi bilan tugasa — avvalgidek o'lchash xatosi.
     - ✔ HTTP tekshiruvining boshqa xatosi (reset qayta urinishdan keyin ham, keyingi

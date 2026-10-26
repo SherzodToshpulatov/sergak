@@ -30,7 +30,6 @@ from __future__ import annotations
 import errno
 import socket
 import ssl
-import sys
 from contextlib import ExitStack
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -69,12 +68,37 @@ def _pick_connect_error(errors: list[BaseException]) -> BaseException:
     return errors[-1]
 
 
+def _connect_all(host: str, port: int, timeout, source_address=None) -> socket.socket:
+    """socket.create_connection bilan bir xil: getaddrinfo tartibida har bir manzilga
+    ulanadi va birinchi muvaffaqiyatlisini qaytaradi (yuboriladigan paketlar bir
+    xil). Farqi — hammasi muvaffaqiyatsiz bo'lsa faqat oxirgi xatoni emas, har bir
+    manzil xatosini retry.AddressErrors da ko'taradi (barcha Python versiyalarida)."""
+    errors: list[OSError] = []
+    for family, kind, proto, _, address in socket.getaddrinfo(host, port, 0,
+                                                              socket.SOCK_STREAM):
+        sock = None
+        try:
+            sock = socket.socket(family, kind, proto)
+            sock.settimeout(timeout)
+            if source_address:
+                sock.bind(source_address)
+            sock.connect(address)
+            return sock
+        except OSError as e:
+            errors.append(e)
+            if sock is not None:
+                sock.close()
+    if not errors:
+        raise OSError(f"getaddrinfo {host} uchun manzil qaytarmadi")
+    text = "; ".join(f"{type(e).__name__}: {e}" for e in errors)
+    raise retry.AddressErrors(f"{host}:{port} — {text}", errors)
+
+
 def _address_errors_backend():
-    """httpcore backend'i: socket.create_connection kabi manzillarni tartib bilan
-    sinaydi (yuboriladigan paketlar bir xil), lekin faqat oxirgi xatoni emas, har
-    bir manzil xatosini yig'adi. Aks holda dual-stack saytda IPv6'siz tarmoqdan
-    IPv4'ning "rad etildi"/timeout javobi IPv6'ning "Network is unreachable"
-    xatosi ostida yo'qolardi va HTTP tekshiruvi "o'lchanmadi" bo'lardi."""
+    """httpcore backend'i: _connect_all bilan ulanadi (create_connection kabi, paketlar
+    bir xil), lekin har bir manzil xatosini yig'adi. Aks holda dual-stack saytda
+    IPv6'siz tarmoqdan IPv4'ning "rad etildi"/timeout javobi IPv6'ning "Network is
+    unreachable" xatosi ostida yo'qolardi va HTTP tekshiruvi "o'lchanmadi" bo'lardi."""
     import httpcore
     from httpcore._backends.sync import SyncStream
 
@@ -83,14 +107,12 @@ def _address_errors_backend():
                         socket_options=None):
             source = None if local_address is None else (local_address, 0)
             try:
-                sock = socket.create_connection((host, port), timeout, source_address=source,
-                                                all_errors=True)
-            except ExceptionGroup as group:
+                sock = _connect_all(host, port, timeout, source)
+            except retry.AddressErrors as group:
                 picked = _pick_connect_error(list(group.exceptions))
-                text = "; ".join(f"{type(e).__name__}: {e}" for e in group.exceptions)
                 kind = (httpcore.ConnectTimeout if isinstance(picked, TimeoutError)
                         else httpcore.ConnectError)
-                raise kind(f"{host}:{port} — {text}") from picked
+                raise kind(str(group)) from picked
             except TimeoutError as e:
                 raise httpcore.ConnectTimeout(str(e)) from e
             except OSError as e:                   # masalan, DNS (gaierror)
@@ -108,9 +130,10 @@ def _client(verify: bool, timeout: float):
     import httpx
     client = httpx.Client(follow_redirects=False, timeout=timeout, verify=verify,
                           headers={"User-Agent": USER_AGENT})
-    # Manzil xatolarini yig'ish (Python 3.11+: create_connection(all_errors=True)).
+    # Manzil xatolarini yig'ish (_connect_all). httpcore'ning ichki atributi:
+    # versiya o'zgarsa tests/test_target.py::test_client_uses_address_errors_backend yiqiladi.
     pool = getattr(client._transport, "_pool", None)
-    if sys.version_info >= (3, 11) and hasattr(pool, "_network_backend"):
+    if hasattr(pool, "_network_backend"):
         pool._network_backend = _address_errors_backend()
     return client
 

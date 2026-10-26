@@ -65,19 +65,19 @@ jobs:
         run: python -m pytest -q api/tests
 
   invariant:
-    name: qoidalar invarianti (rules-v2.0 bilan status/q)
+    name: qoidalar invarianti (RULES_BASELINE bilan status/q)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0              # rules-v2.0 tegi kerak
+          fetch-depth: 0              # RULES_BASELINE tegi kerak
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: O'rnatish
         run: python -m pip install -e ".[dev]"
       # pytest boshqa job'larda; bu yerda faqat review/ solishtiruvi.
-      - name: review/ va sintetik korpus — rules-v2.0 va joriy yadro (qamrov to'liq)
+      - name: review/ va sintetik korpus — baza tegi va joriy yadro (qamrov to'liq)
         run: python scripts/check_rules_invariant.py --no-pytest --require-full-coverage
       - name: Invariant skriptining o'z testlari
         run: python -m pytest -q tests/test_rules_invariant.py
@@ -87,12 +87,12 @@ jobs:
         run: python scripts/review_privacy.py
 
   corpus-expected:
-    name: korpus expected.json — rules-v2.0 (git worktree)
+    name: korpus expected.json — RULES_BASELINE (git worktree)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0              # rules-v2.0 tegi kerak
+          fetch-depth: 0              # RULES_BASELINE tegi kerak
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -100,7 +100,7 @@ jobs:
         run: python -m pip install -e ".[dev]"
       # check_rules_invariant.py dan mustaqil: teg `git worktree add` bilan chiqariladi,
       # korpus o'sha kod bilan baholanadi va tests/corpus/expected.json bilan solishtiriladi.
-      - name: expected.json == rules-v2.0 dvigateli natijasi
+      - name: expected.json == baza tegi dvigateli natijasi
         run: python scripts/verify_corpus_expected.py
 
   image:

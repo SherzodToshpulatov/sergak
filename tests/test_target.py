@@ -435,11 +435,16 @@ def test_main_chain_through_http_then_https_reused(routes):
 
 # --- Ulanish xatolari: har bir manzil (dual-stack, IPv6'siz tarmoq) --------------------
 
-def _group(*errors):
-    return ExceptionGroup("create_connection", list(errors))
-
-
 NETUNREACH = OSError(101, "Network is unreachable")
+
+
+def _connect_fails(monkeypatch, *errors):
+    """_connect_all barcha manzillarda muvaffaqiyatsiz (tartib bilan errors)."""
+    from sergak.collectors import retry
+
+    def fake(host, port, timeout, source_address=None):
+        raise retry.AddressErrors(f"{host}:{port} — " + "; ".join(map(str, errors)), errors)
+    monkeypatch.setattr(http, "_connect_all", fake)
 
 
 @pytest.mark.parametrize("errors,kind,reason", [
@@ -450,18 +455,70 @@ NETUNREACH = OSError(101, "Network is unreachable")
     ((NETUNREACH, OSError(113, "No route to host")), "ConnectError", None),
 ])
 def test_backend_reports_most_meaningful_address_error(monkeypatch, errors, kind, reason):
-    import socket
     import httpcore
-
-    def fake(*a, **kw):
-        assert kw.get("all_errors") is True
-        raise _group(*errors)
-    monkeypatch.setattr(socket, "create_connection", fake)
+    _connect_fails(monkeypatch, *errors)
     with pytest.raises(getattr(httpcore, kind)) as e:
         http._address_errors_backend().connect_tcp("dual.example", 80, timeout=1)
     assert http.unreachable_reason(e.value) == reason
     for err in errors:                                         # barcha manzil xatolari matnda
         assert str(err) in str(e.value)
+
+
+class FakeSocket:
+    """socket.socket o'rnida: connect natijasi manzil bo'yicha (OUTCOMES)."""
+    OUTCOMES: dict = {}
+    log: list = []
+
+    def __init__(self, family, kind, proto):
+        self.family, self.closed = family, False
+
+    def settimeout(self, t):
+        self.timeout = t
+
+    def bind(self, addr):
+        FakeSocket.log.append(("bind", addr))
+
+    def connect(self, address):
+        FakeSocket.log.append(("connect", address[0], self.timeout))
+        err = FakeSocket.OUTCOMES[address[0]]
+        if err is not None:
+            raise err
+
+    def close(self):
+        FakeSocket.log.append(("close", self.family))
+
+
+@pytest.fixture
+def fake_net(monkeypatch):
+    import socket
+    infos = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.0.2.1", 80)),
+             (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("192.0.2.2", 80)),
+             (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("2001:db8::1", 80, 0, 0))]
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *a, **k: infos)
+    monkeypatch.setattr(socket, "socket", FakeSocket)
+    FakeSocket.log = []
+    return FakeSocket
+
+
+def test_connect_all_same_order_as_create_connection_and_collects(fake_net):
+    from sergak.collectors import retry
+    fake_net.OUTCOMES = {"192.0.2.1": TimeoutError("timed out"), "192.0.2.2": TimeoutError("t"),
+                         "2001:db8::1": NETUNREACH}
+    with pytest.raises(retry.AddressErrors) as e:
+        http._connect_all("a.uz", 80, 5)
+    assert [x[1] for x in fake_net.log if x[0] == "connect"] == ["192.0.2.1", "192.0.2.2",
+                                                                "2001:db8::1"]
+    assert all(x[2] == 5 for x in fake_net.log if x[0] == "connect")
+    assert len(e.value.exceptions) == 3 and http.probe_reason(e.value) == "timeout"
+
+
+def test_connect_all_returns_first_success_without_trying_rest(fake_net):
+    fake_net.OUTCOMES = {"192.0.2.1": ConnectionRefusedError(111, "x"), "192.0.2.2": None,
+                         "2001:db8::1": None}
+    sock = http._connect_all("a.uz", 80, 5, ("0.0.0.0", 0))
+    assert isinstance(sock, FakeSocket)
+    assert [x[1] for x in fake_net.log if x[0] == "connect"] == ["192.0.2.1", "192.0.2.2"]
+    assert ("bind", ("0.0.0.0", 0)) in fake_net.log
 
 
 def test_backend_real_loopback_refused():
@@ -476,11 +533,9 @@ def test_backend_real_loopback_refused():
 
 
 def test_client_uses_address_errors_backend():
-    import sys
     with http._client(False, 2) as client:
         backend = client._transport._pool._network_backend
-    if sys.version_info >= (3, 11):
-        assert type(backend).__name__ == "AddressErrorsBackend"
+    assert type(backend).__name__ == "AddressErrorsBackend"
 
 
 # --- rules-v2.2: HTTP tekshiruvida host unreachable -----------------------------------
@@ -517,12 +572,8 @@ def test_https_host_unreachable_unchanged(routes):
     ((NETUNREACH, NETUNREACH), None),                                        # faqat oila yo'q
 ])
 def test_probe_reason_ignores_missing_address_family(monkeypatch, errors, reason):
-    import socket
     import httpcore
-
-    def fake(*a, **kw):
-        raise _group(*errors)
-    monkeypatch.setattr(socket, "create_connection", fake)
+    _connect_fails(monkeypatch, *errors)
     with pytest.raises((httpcore.ConnectError, httpcore.ConnectTimeout)) as e:
         http._address_errors_backend().connect_tcp("dual.example", 80, timeout=1)
     assert http.probe_reason(e.value) == reason
