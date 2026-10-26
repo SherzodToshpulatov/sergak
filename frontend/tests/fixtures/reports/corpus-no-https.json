@@ -1,0 +1,360 @@
+{
+  "schema_version": 4,
+  "engine_version": "0.4.0",
+  "valid": true,
+  "complete": true,
+  "http_tls_verified": true,
+  "rules_version": "rules-v2.1",
+  "analyzer_version": "0.4.0",
+  "analyzed_at": "2026-10-17T00:00:00+00:00",
+  "reanalyzed": false,
+  "evidence": {
+    "url": "http://site.example/",
+    "final_url": "http://site.example/",
+    "status_code": 200,
+    "headers": [],
+    "redirect_chain": [
+      "http://site.example/"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "url": "https://site.example/",
+        "status_code": null,
+        "verified": true,
+        "error": "ConnectError: [Errno 111] Connection refused"
+      },
+      {
+        "method": "GET",
+        "url": "http://site.example/",
+        "status_code": 200,
+        "verified": true,
+        "error": null
+      }
+    ],
+    "vantage": "korpus",
+    "collected_at": "2026-10-17T00:00:00+00:00",
+    "http_tls_verified": true,
+    "tls_errors": [],
+    "tls": {
+      "skipped": "HTTPS'ga ulanib bo'lmadi: ConnectError: [Errno 111] Connection refused"
+    },
+    "dns": {
+      "host": "site.example",
+      "domain": "site.example",
+      "reliable": true,
+      "address": {
+        "A": {
+          "status": "ok",
+          "records": [
+            "192.0.2.10"
+          ]
+        },
+        "AAAA": {
+          "status": "none",
+          "records": []
+        }
+      },
+      "mx": {
+        "status": "ok",
+        "records": [
+          "10 mail.site.example."
+        ]
+      },
+      "spf": {
+        "status": "none",
+        "records": [],
+        "domain": "site.example"
+      },
+      "spf_includes": {},
+      "spf_void": {},
+      "dmarc": {
+        "status": "none",
+        "records": [],
+        "domain": "site.example",
+        "inherited": false,
+        "inherited_from": null
+      },
+      "caa": {
+        "status": "none",
+        "records": [],
+        "domain": null,
+        "inherited_from": null
+      }
+    },
+    "toolchain": null,
+    "port_policy": null,
+    "requested_url": "site.example",
+    "http_probe": {
+      "url": "http://site.example/",
+      "result": "content",
+      "chain": [
+        "http://site.example/"
+      ],
+      "status_code": 200,
+      "error": null
+    },
+    "https_error": {
+      "url": "https://site.example/",
+      "result": "refused",
+      "error": "ConnectError: [Errno 111] Connection refused"
+    }
+  },
+  "findings": [
+    {
+      "check_id": "csp",
+      "name": "Content-Security-Policy",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "default-src 'self'; script-src 'self' 'nonce-<tasodifiy>'; object-src 'none'",
+      "cwe": "CWE-79",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "hsts",
+      "name": "Strict-Transport-Security",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "max-age=31536000; includeSubDomains",
+      "cwe": "CWE-319",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xfo",
+      "name": "X-Frame-Options",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "DENY yoki SAMEORIGIN",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "clickjacking",
+      "name": "Clickjacking himoyasi",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "CSP: frame-ancestors 'self' (yoki X-Frame-Options: DENY)",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xcto",
+      "name": "X-Content-Type-Options",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "nosniff",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xxp",
+      "name": "X-XSS-Protection",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "0",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "referrer",
+      "name": "Referrer-Policy",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "strict-origin-when-cross-origin",
+      "cwe": "CWE-200",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "permissions",
+      "name": "Permissions-Policy",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "camera=(), microphone=(), geolocation=()",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "coop",
+      "name": "Cross-Origin-Opener-Policy",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "same-origin",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "cookies",
+      "name": "Cookie bayroqlari",
+      "status": "not_applicable",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "Secure; HttpOnly (sessiya cookie'lari uchun); SameSite=Lax",
+      "cwe": "CWE-614",
+      "owasp": "ASVS 4.0 V3.4"
+    },
+    {
+      "check_id": "disclosure",
+      "name": "Texnologiya oshkor qilinishi",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "Server header'idan versiyani olib tashlang, X-Powered-By ni o'chiring",
+      "cwe": "CWE-200",
+      "owasp": "ASVS 4.0 V14.3"
+    },
+    {
+      "check_id": "https_redirect",
+      "name": "HTTPS'ga yo'naltirish",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [
+        "http://site.example/"
+      ],
+      "issues": [
+        "sayt HTTP orqali ochiladi va HTTPS'ga yo'naltirmaydi"
+      ],
+      "recommendation": "Barcha HTTP so'rovlarini 301 bilan HTTPS'ga yo'naltiring",
+      "cwe": "CWE-319",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "tls_cert",
+      "name": "TLS sertifikati",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [
+        "https://site.example/: ConnectError: [Errno 111] Connection refused"
+      ],
+      "issues": [
+        "sayt HTTPS'ni qo'llab-quvvatlamaydi (ulanish rad etildi)"
+      ],
+      "recommendation": "Ishonchli CA sertifikati, to'liq zanjir, domen nomi mos, muddati amalda",
+      "cwe": "CWE-295",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "tls_protocol",
+      "name": "TLS protokoli va shifr",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [
+        "https://site.example/: ConnectError: [Errno 111] Connection refused"
+      ],
+      "issues": [
+        "sayt HTTPS'ni qo'llab-quvvatlamaydi (ulanish rad etildi)"
+      ],
+      "recommendation": "TLS 1.3 (yoki TLS 1.2 + ECDHE va AEAD shifr: AES-GCM, ChaCha20)",
+      "cwe": "CWE-327",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "caa",
+      "name": "CAA yozuvi",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [
+        "CAA yo'q: istalgan CA domen uchun sertifikat berishi mumkin"
+      ],
+      "recommendation": "example.com. CAA 0 issue \"letsencrypt.org\"",
+      "cwe": "CWE-295",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "spf",
+      "name": "SPF",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [
+        "SPF yo'q: istalgan server domen nomidan xat yubora oladi"
+      ],
+      "recommendation": "v=spf1 <ruxsat etilgan serverlar> -all (xat yubormasa: v=spf1 -all)",
+      "cwe": "CWE-290",
+      "owasp": "RFC 7208"
+    },
+    {
+      "check_id": "dmarc",
+      "name": "DMARC",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [],
+      "issues": [
+        "DMARC yo'q: soxta From: manzilli xat bo'yicha siyosat yo'q"
+      ],
+      "recommendation": "v=DMARC1; p=reject; rua=mailto:dmarc@example.com",
+      "cwe": "CWE-290",
+      "owasp": "RFC 7489"
+    }
+  ],
+  "scores": {
+    "sergak-v2": {
+      "profile": "sergak-v2",
+      "P": 0.0,
+      "E": 0.0,
+      "T": null,
+      "is_theater": false,
+      "layers": {
+        "browser": {
+          "P": 0.0,
+          "E": 0.0,
+          "T": null,
+          "breakdown": {}
+        },
+        "transport": {
+          "P": 0.0,
+          "E": 0.0,
+          "T": null,
+          "breakdown": {}
+        },
+        "email": {
+          "P": 0.0,
+          "E": 0.0,
+          "T": null,
+          "breakdown": {}
+        }
+      },
+      "breakdown": {},
+      "not_applicable": [
+        "cookies"
+      ],
+      "not_measured": [],
+      "hygiene_issues": []
+    },
+    "sergak-v1": {
+      "profile": "sergak-v1",
+      "sn": 0,
+      "present_points": 0,
+      "n": 0,
+      "missing": [
+        "csp",
+        "hsts",
+        "xfo",
+        "xcto",
+        "xxp"
+      ],
+      "misconfigured": [],
+      "not_measured": []
+    }
+  }
+}

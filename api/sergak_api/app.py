@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import select, text
+from sqlalchemy import and_, or_, select, text
 
 from sergak import __version__ as engine_version
 from sergak.engine import SCHEMA_VERSION
@@ -23,8 +23,8 @@ from sergak import RULES_VERSION
 from sergak_api import __version__
 from sergak_api.config import Settings, get_settings
 from sergak_api.db import make_session_factory
-from sergak_api.limits import (as_utc, client_ip, cooldown_scan, hash_ip,
-                               rate_limit_retry_after)
+from sergak_api.limits import (as_utc, client_ip, cooldown_scan, domain_quota_retry_after,
+                               hash_ip, rate_limit_retry_after)
 from sergak_api.models import Scan, Site, utcnow
 from sergak_api.passive import assert_passive
 from sergak_api.queue import ArqQueue
@@ -80,9 +80,9 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
             raise HTTPException(422, str(e)) from None
         now = utcnow()
         with session_factory() as s:
-            existing = cooldown_scan(s, target.cooldown_key, settings.domain_cooldown_minutes, now)
+            existing = cooldown_scan(s, target.domain, settings.domain_cooldown_minutes, now)
             if existing is not None:
-                # Sergak orqali bir domenga ko'p so'rov yuborib bo'lmasin: mavjud natija.
+                # Shu sayt yaqinda skan qilingan: mavjud natija (faqat aynan shu host'niki).
                 return JSONResponse({"scan_id": existing.id, "status": existing.status,
                                      "reused": True}, status_code=200)
             ip_hash = hash_ip(client_ip(request.headers, request.client and request.client.host,
@@ -91,11 +91,17 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
             if retry is not None:
                 raise HTTPException(429, "soatlik skanlar limiti tugadi",
                                     headers={"Retry-After": str(retry)})
+            # Sergak orqali bir domenga (subdomenlar orqali ham) ko'p so'rov yuborib bo'lmasin.
+            retry = domain_quota_retry_after(s, target.cooldown_key,
+                                             settings.domain_quota_per_hour, now)
+            if retry is not None:
+                raise HTTPException(429, "bu domen bo'yicha limit tugadi",
+                                    headers={"Retry-After": str(retry)})
             site = get_or_create_site(s, target.domain, "public",
                                       note="web skan orqali yaratildi")
-            scan = Scan(site=site, url=target.url, cooldown_key=target.cooldown_key,
-                        status="queued", source="web", requester_ip_hash=ip_hash,
-                        created_at=now)
+            scan = Scan(site=site, url=target.url, requested_url=target.requested,
+                        cooldown_key=target.cooldown_key, status="queued", source="web",
+                        requester_ip_hash=ip_hash, created_at=now)
             s.add(scan)
             s.commit()
             scan_id = scan.id
@@ -113,11 +119,15 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
     def get_scan(scan_id: str):
         sid = _scan_id_or_404(scan_id)
         with session_factory() as s:
-            scan = s.scalars(select(Scan).join(Site)
-                             .where(Scan.id == sid, Site.pool == "public")).first()
+            # Public skan yoki netguard bloklagan web skan (sayt yozuvisiz).
+            scan = s.scalars(select(Scan).outerjoin(Site).where(
+                Scan.id == sid,
+                or_(Site.pool == "public", and_(Scan.site_id.is_(None), Scan.source == "web")),
+            )).first()
             if scan is None:                       # research skanlari ham 404
                 raise HTTPException(404, "skan topilmadi")
             return {"scan_id": scan.id, "status": scan.status, "url": scan.url,
+                    "requested_url": scan.requested_url,
                     "created_at": _iso(scan.created_at), "started_at": _iso(scan.started_at),
                     "finished_at": _iso(scan.finished_at), "error": scan.error,
                     "rules_version": scan.rules_version, "report": scan.report}

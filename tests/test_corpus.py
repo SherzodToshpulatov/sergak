@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 
+from sergak import RULES_BASELINE
 from sergak.engine import Engine
 from sergak.evidence import Evidence
 
@@ -16,7 +17,7 @@ def cases():
 
 def test_expected_matches_cases_and_current_engine():
     exp = json.loads((CORPUS / "expected.json").read_text())
-    assert exp["ref"] == "rules-v2.0" and exp["engine_version"] == "0.1.0"
+    assert exp["ref"] == RULES_BASELINE == "rules-v2.1" and exp["engine_version"] == "0.4.0"
     assert set(exp["results"]) == set(cases())
     for name, ev in cases().items():
         rep = Engine().analyze(Evidence.from_dict(ev))
@@ -25,10 +26,14 @@ def test_expected_matches_cases_and_current_engine():
 
 
 def test_cases_use_only_rules_v2_fields_and_reserved_hosts():
+    import check_rules_invariant as inv
     import review_privacy as priv
     reserved = ["*.example", "example.com"]
+    v2_fields = set(Evidence.__dataclass_fields__) - inv.NEWER_EVIDENCE_FIELDS
     for name, ev in cases().items():
         assert "port_policy" not in ev, name                 # rules-v2.0 to'g'ridan o'qiydi
+        # sxema 4 maydonlari — faqat ma'lum ro'yxatdan (NEWER_EVIDENCE_FIELDS)
+        assert set(ev) <= v2_fields | {"requested_url", "http_probe", "https_error"}, name
         text = json.dumps(ev)
         assert all(priv.allowed(h, reserved) for h in priv.hostnames(text)), name
 
@@ -41,3 +46,12 @@ def test_unreachable_entries_have_reasons():
             continue
         assert entries and set(entries) <= states, check_id
         assert all(isinstance(r, str) and r.strip() for r in entries.values()), check_id
+
+
+def test_http_refused_case_reason():
+    """rules-v2.1: HTTP rad etilgan holat — https_redirect taalluqli emas, sababi bilan."""
+    ev = cases()["http-refused"]
+    f = next(f for f in Engine().analyze(Evidence.from_dict(ev)).findings
+             if f.check_id == "https_redirect")
+    assert f.status.value == "not_applicable"
+    assert f.issues == ["HTTP xizmati javob bermadi (rad etildi) — yo'naltirish talab qilinmaydi"]

@@ -1,11 +1,11 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "engine_version": "0.2.0",
   "valid": true,
   "complete": true,
   "http_tls_verified": false,
-  "rules_version": "rules-v2.0",
-  "analyzer_version": "0.3.0",
+  "rules_version": "rules-v2.1",
+  "analyzer_version": "0.4.0",
   "analyzed_at": "2026-10-17T10:00:00+00:00",
   "reanalyzed": true,
   "evidence": {
@@ -261,7 +261,10 @@
       "cryptography": "50.0.2",
       "httpx": "0.28.1"
     },
-    "port_policy": null
+    "port_policy": null,
+    "requested_url": null,
+    "http_probe": null,
+    "https_error": null
   },
   "findings": [
     {

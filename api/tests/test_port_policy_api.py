@@ -17,7 +17,7 @@ def test_worker_passes_default_policy(client, run_jobs, fake_engine):
 
 
 def test_policy_violation_marks_failed(client, run_jobs, session_factory, fake_engine):
-    fake_engine.behaviors["https://a.uz/"] = netguard.PortPolicyViolation(
+    fake_engine.behaviors["https://a.uz"] = netguard.PortPolicyViolation(
         "port_policy: https://a.uz:8443/ — port 8443 ruxsat etilmagan (ruxsat: 80, 443)")
     sid = client.post("/scan", json={"url": "https://a.uz"}).json()["scan_id"]
     assert run_jobs() == ["failed"]
@@ -47,7 +47,7 @@ def test_real_engine_redirect_to_other_port(client, run_jobs, session_factory, m
 
     sid = client.post("/scan", json={"url": "https://a.uz"}).json()["scan_id"]
     assert run_jobs() == ["failed"]
-    assert seen == ["https://a.uz/"]
+    assert seen == ["https://a.uz/"]                          # 8443 ga ham, HTTP tekshiruviga ham yo'q
     with session_factory() as s:
         scan = s.get(Scan, sid)
         assert scan.error.startswith("port_policy") and "8443" in scan.error

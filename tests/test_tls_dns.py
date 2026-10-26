@@ -647,7 +647,7 @@ def test_scan_survives_collector_failures(monkeypatch):
     def boom(*a, **kw):
         raise RuntimeError("kutilmagan xato")
 
-    monkeypatch.setattr(http, "collect", lambda url, **kw: ev(headers=GOOD))
+    monkeypatch.setattr(http, "collect_site", lambda url, http_url, **kw: ev(headers=GOOD))
     monkeypatch.setattr(tlscol, "collect", boom)
     monkeypatch.setattr(dnsrec, "collect", boom)
     rep = Engine().scan("https://t.uz")

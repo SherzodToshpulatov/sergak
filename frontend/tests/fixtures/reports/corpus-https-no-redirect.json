@@ -1,0 +1,434 @@
+{
+  "schema_version": 4,
+  "engine_version": "0.4.0",
+  "valid": true,
+  "complete": true,
+  "http_tls_verified": true,
+  "rules_version": "rules-v2.1",
+  "analyzer_version": "0.4.0",
+  "analyzed_at": "2026-10-17T00:00:00+00:00",
+  "reanalyzed": false,
+  "evidence": {
+    "url": "https://site.example/",
+    "final_url": "https://site.example/",
+    "status_code": 200,
+    "headers": [
+      [
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' 'nonce-r4nd'"
+      ],
+      [
+        "Strict-Transport-Security",
+        "max-age=31536000; includeSubDomains"
+      ],
+      [
+        "X-Frame-Options",
+        "DENY"
+      ],
+      [
+        "X-Content-Type-Options",
+        "nosniff"
+      ],
+      [
+        "X-XSS-Protection",
+        "0"
+      ],
+      [
+        "Referrer-Policy",
+        "strict-origin-when-cross-origin"
+      ],
+      [
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=()"
+      ],
+      [
+        "Cross-Origin-Opener-Policy",
+        "same-origin"
+      ],
+      [
+        "Set-Cookie",
+        "sid=x; Secure; HttpOnly; SameSite=Lax"
+      ],
+      [
+        "Server",
+        "nginx"
+      ]
+    ],
+    "redirect_chain": [
+      "https://site.example/"
+    ],
+    "requests": [
+      {
+        "method": "GET",
+        "url": "https://site.example/",
+        "status_code": 200,
+        "verified": true,
+        "error": null
+      },
+      {
+        "method": "GET",
+        "url": "http://site.example/",
+        "status_code": 200,
+        "verified": true,
+        "error": null
+      }
+    ],
+    "vantage": "korpus",
+    "collected_at": "2026-10-17T00:00:00+00:00",
+    "http_tls_verified": true,
+    "tls_errors": [],
+    "tls": {
+      "host": "x",
+      "port": 443,
+      "verified": true,
+      "verify_code": null,
+      "verify_error": null,
+      "protocol": "TLSv1.3",
+      "cipher": "TLS_AES_128_GCM_SHA256",
+      "cipher_bits": 128,
+      "issuer": "CN=Test CA,O=Example",
+      "subject": "CN=site.example",
+      "san": [
+        "site.example"
+      ],
+      "not_before": "2026-09-01T00:00:00+00:00",
+      "not_after": "2026-12-01T00:00:00+00:00",
+      "self_signed": false,
+      "interception_suspected": false
+    },
+    "dns": {
+      "host": "site.example",
+      "domain": "site.example",
+      "reliable": true,
+      "address": {
+        "A": {
+          "status": "ok",
+          "records": [
+            "192.0.2.10"
+          ]
+        },
+        "AAAA": {
+          "status": "none",
+          "records": []
+        }
+      },
+      "mx": {
+        "status": "ok",
+        "records": [
+          "10 mail.site.example."
+        ]
+      },
+      "spf": {
+        "status": "ok",
+        "records": [
+          "v=spf1 -all"
+        ],
+        "domain": "site.example"
+      },
+      "spf_includes": {},
+      "spf_void": {},
+      "dmarc": {
+        "status": "ok",
+        "records": [
+          "v=DMARC1; p=reject"
+        ],
+        "domain": "site.example",
+        "inherited": false,
+        "inherited_from": null
+      },
+      "caa": {
+        "status": "ok",
+        "records": [
+          {
+            "flags": 0,
+            "tag": "issue",
+            "value": "ca.example"
+          }
+        ],
+        "domain": "site.example",
+        "inherited_from": null
+      }
+    },
+    "toolchain": null,
+    "port_policy": null,
+    "requested_url": "site.example",
+    "http_probe": {
+      "url": "http://site.example/",
+      "result": "content",
+      "chain": [
+        "http://site.example/"
+      ],
+      "status_code": 200,
+      "error": null
+    },
+    "https_error": null
+  },
+  "findings": [
+    {
+      "check_id": "csp",
+      "name": "Content-Security-Policy",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "default-src 'self'; script-src 'self' 'nonce-r4nd'"
+      ],
+      "issues": [],
+      "recommendation": "default-src 'self'; script-src 'self' 'nonce-<tasodifiy>'; object-src 'none'",
+      "cwe": "CWE-79",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "hsts",
+      "name": "Strict-Transport-Security",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "max-age=31536000; includeSubDomains"
+      ],
+      "issues": [],
+      "recommendation": "max-age=31536000; includeSubDomains",
+      "cwe": "CWE-319",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xfo",
+      "name": "X-Frame-Options",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "DENY"
+      ],
+      "issues": [],
+      "recommendation": "DENY yoki SAMEORIGIN",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "clickjacking",
+      "name": "Clickjacking himoyasi",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "DENY"
+      ],
+      "issues": [],
+      "recommendation": "CSP: frame-ancestors 'self' (yoki X-Frame-Options: DENY)",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xcto",
+      "name": "X-Content-Type-Options",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "nosniff"
+      ],
+      "issues": [],
+      "recommendation": "nosniff",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "xxp",
+      "name": "X-XSS-Protection",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "0"
+      ],
+      "issues": [],
+      "recommendation": "0",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "referrer",
+      "name": "Referrer-Policy",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "strict-origin-when-cross-origin"
+      ],
+      "issues": [],
+      "recommendation": "strict-origin-when-cross-origin",
+      "cwe": "CWE-200",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "permissions",
+      "name": "Permissions-Policy",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "camera=(), microphone=(), geolocation=()"
+      ],
+      "issues": [],
+      "recommendation": "camera=(), microphone=(), geolocation=()",
+      "cwe": "CWE-693",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "coop",
+      "name": "Cross-Origin-Opener-Policy",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "same-origin"
+      ],
+      "issues": [],
+      "recommendation": "same-origin",
+      "cwe": "CWE-1021",
+      "owasp": "ASVS 4.0 V14.4"
+    },
+    {
+      "check_id": "cookies",
+      "name": "Cookie bayroqlari",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "sid=x; Secure; HttpOnly; SameSite=Lax"
+      ],
+      "issues": [],
+      "recommendation": "Secure; HttpOnly (sessiya cookie'lari uchun); SameSite=Lax",
+      "cwe": "CWE-614",
+      "owasp": "ASVS 4.0 V3.4"
+    },
+    {
+      "check_id": "disclosure",
+      "name": "Texnologiya oshkor qilinishi",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [],
+      "issues": [],
+      "recommendation": "Server header'idan versiyani olib tashlang, X-Powered-By ni o'chiring",
+      "cwe": "CWE-200",
+      "owasp": "ASVS 4.0 V14.3"
+    },
+    {
+      "check_id": "https_redirect",
+      "name": "HTTPS'ga yo'naltirish",
+      "status": "missing",
+      "quality": 0.0,
+      "observed": [
+        "http://site.example/"
+      ],
+      "issues": [
+        "sayt HTTP orqali ochiladi va HTTPS'ga yo'naltirmaydi"
+      ],
+      "recommendation": "Barcha HTTP so'rovlarini 301 bilan HTTPS'ga yo'naltiring",
+      "cwe": "CWE-319",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "tls_cert",
+      "name": "TLS sertifikati",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "issuer: CN=Test CA,O=Example",
+        "subject: CN=site.example",
+        "amal qiladi: 2026-09-01T00:00:00+00:00 — 2026-12-01T00:00:00+00:00"
+      ],
+      "issues": [],
+      "recommendation": "Ishonchli CA sertifikati, to'liq zanjir, domen nomi mos, muddati amalda",
+      "cwe": "CWE-295",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "tls_protocol",
+      "name": "TLS protokoli va shifr",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "TLSv1.3 TLS_AES_128_GCM_SHA256"
+      ],
+      "issues": [],
+      "recommendation": "TLS 1.3 (yoki TLS 1.2 + ECDHE va AEAD shifr: AES-GCM, ChaCha20)",
+      "cwe": "CWE-327",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "caa",
+      "name": "CAA yozuvi",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "site.example: 0 issue \"ca.example\""
+      ],
+      "issues": [],
+      "recommendation": "example.com. CAA 0 issue \"letsencrypt.org\"",
+      "cwe": "CWE-295",
+      "owasp": "ASVS 4.0 V9.1"
+    },
+    {
+      "check_id": "spf",
+      "name": "SPF",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "v=spf1 -all",
+        "DNS lookup'lar: 0/10"
+      ],
+      "issues": [],
+      "recommendation": "v=spf1 <ruxsat etilgan serverlar> -all (xat yubormasa: v=spf1 -all)",
+      "cwe": "CWE-290",
+      "owasp": "RFC 7208"
+    },
+    {
+      "check_id": "dmarc",
+      "name": "DMARC",
+      "status": "ok",
+      "quality": 1.0,
+      "observed": [
+        "_dmarc.site.example: v=DMARC1; p=reject"
+      ],
+      "issues": [],
+      "recommendation": "v=DMARC1; p=reject; rua=mailto:dmarc@example.com",
+      "cwe": "CWE-290",
+      "owasp": "RFC 7489"
+    }
+  ],
+  "scores": {
+    "sergak-v2": {
+      "profile": "sergak-v2",
+      "P": 92.0,
+      "E": 92.0,
+      "T": 0.0,
+      "is_theater": false,
+      "layers": {
+        "browser": {
+          "P": 100.0,
+          "E": 100.0,
+          "T": 0.0,
+          "breakdown": {}
+        },
+        "transport": {
+          "P": 80.0,
+          "E": 80.0,
+          "T": 0.0,
+          "breakdown": {}
+        },
+        "email": {
+          "P": 100.0,
+          "E": 100.0,
+          "T": 0.0,
+          "breakdown": {}
+        }
+      },
+      "breakdown": {},
+      "not_applicable": [],
+      "not_measured": [],
+      "hygiene_issues": []
+    },
+    "sergak-v1": {
+      "profile": "sergak-v1",
+      "sn": 100,
+      "present_points": 100,
+      "n": 0,
+      "missing": [],
+      "misconfigured": [],
+      "not_measured": []
+    }
+  }
+}

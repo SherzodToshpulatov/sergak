@@ -187,7 +187,7 @@ const SITES = [
 ];
 
 const DAY = 86400000;
-const ENGINE_VERSION = '0.3.0';
+const ENGINE_VERSION = '0.4.0';
 
 function buildReport(host, codes, disc, xxp, idx = 0) {
   const flat = codes.replace(/\s+/g, '');
@@ -197,7 +197,7 @@ function buildReport(host, codes, disc, xxp, idx = 0) {
   const notMeasured = findings.some((f) => f.status === 'not_measured');
   const collectedAt = new Date(Date.now() - (20 - idx) * DAY).toISOString();
   return {
-    schema_version: 3,
+    schema_version: 4,
     engine_version: ENGINE_VERSION,
     valid: true,
     complete: !notMeasured,
@@ -208,9 +208,15 @@ function buildReport(host, codes, disc, xxp, idx = 0) {
     reanalyzed: false,
     evidence: {
       collected_at: collectedAt,
-      url: `https://${host}`,
+      url: `https://${host}/`,               // rules-v2.1: asosiy o'lchov https://<host>/
       final_url: `https://${host}/`,
-      redirect_chain: [`http://${host}/ → 301`, `https://${host}/ → 200`],
+      redirect_chain: [`https://${host}/`],
+      requested_url: host,
+      http_probe: {
+        url: `http://${host}/`, result: 'redirect_https',
+        chain: [`http://${host}/`, `https://${host}/`], status_code: null, error: null,
+      },
+      https_error: null,
     },
     findings: all,
     scores: {
@@ -307,5 +313,7 @@ export function mockStats(pool = 'research') {
 export function mockScanReport(url) {
   const host = url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   // Demo: "soxta xavfsizlik" holatini ko'rsatadigan namunaviy hisobot
-  return buildReport(host, 'BOBOBWM OWBOM BW', 'B', 'B', 20);
+  const report = buildReport(host, 'BOBOBWM OWBOM BW', 'B', 'B', 20);
+  report.evidence.requested_url = url;
+  return report;
 }

@@ -1,11 +1,16 @@
 """Sergak — veb ilovalar xavfsizligini passiv audit qilish yadrosi."""
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
-# Aniqlash qoidalari (status/q) versiyasi — shu nomdagi git tegi. Qoidalar
-# invarianti (scripts/check_rules_invariant.py) joriy yadro status/q natijasini
-# shu teg bilan solishtiradi; tests/test_rules_invariant.py teg mavjudligini
-# tekshiradi. API (/scan, /stats) va frontend (profile.json) shu qiymatni oladi.
-RULES_VERSION = "rules-v2.0"
+# Aniqlash qoidalari (status/q) versiyasi — shu nomdagi git tegi (reliz
+# commit'ida qo'yiladi). API (/scan, /stats) va frontend (profile.json) shu
+# qiymatni oladi.
+#   rules-v2.1 — asosiy o'lchov https://<host>/, alohida HTTP tekshiruvi
+#                (https_redirect), HTTPS'siz sayt — TLS missing (DECISIONS.md, 54)
+RULES_VERSION = "rules-v2.1"
+# Qoidalar invarianti (scripts/check_rules_invariant.py) joriy yadro status/q
+# natijasini shu teg bilan solishtiradi (review/, korpus). Yangi qoidalar
+# versiyasi chiqqanda — uning tegi; v2.0 -> v2.1 farqlari DECISIONS.md da.
+RULES_BASELINE = "rules-v2.1"
 
 
 def scan(url: str, **kwargs):

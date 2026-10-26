@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from sergak import RULES_VERSION
+from sergak.engine import SCHEMA_VERSION
 from sergak_api.limits import hash_ip
 from sergak_api.models import Attempt, Scan, Site
 from sergak_api.sites import get_or_create_site
@@ -28,13 +29,15 @@ def test_scan_lifecycle(client, run_jobs, session_factory, fake_engine):
     assert run_jobs() == ["done"]
     assert fake_engine.calls == [("https://www.example.uz/path?q=1", True, "Toshkent")]
     d = client.get(f"/scan/{body['scan_id']}").json()
-    assert d["status"] == "done" and d["report"]["schema_version"] == 3
+    assert d["status"] == "done" and d["report"]["schema_version"] == SCHEMA_VERSION == 4
+    assert (d["url"], d["requested_url"]) == ("https://www.example.uz/",
+                                              "https://www.example.uz/path?q=1")
     assert d["rules_version"] == d["report"]["rules_version"] == RULES_VERSION
     assert d["report"]["complete"] is True and d["finished_at"]
     with session_factory() as s:
         scan = s.get(Scan, body["scan_id"])
         assert (scan.valid, scan.complete, scan.http_tls_verified, scan.schema_version,
-                scan.rules_version) == (True, True, True, 3, RULES_VERSION)
+                scan.rules_version) == (True, True, True, 4, RULES_VERSION)
         assert scan.site.domain == "example.uz" and scan.cooldown_key == "example.uz"
         [a] = s.scalars(select(Attempt)).all()
         assert (a.result, a.vantage, a.not_measured) == ("complete", "Toshkent", [])
@@ -62,13 +65,25 @@ def test_invalid_urls(client, url, reason, queue):
 
 
 @pytest.mark.parametrize("url", ["https://example.uz:443/", "http://example.uz:80/",
-                                 "https://ПРИМЕР.uz/"])
-def test_allowed_urls(client, url):
+                                 "https://ПРИМЕР.uz/", "example.uz", " example.uz/yo'l "])
+def test_allowed_urls(client, url, session_factory):
     assert post(client, url).status_code == 202
+    with session_factory() as s:
+        scan = s.scalars(select(Scan)).one()
+        assert scan.url.startswith("https://") and scan.url.endswith(".uz/")  # asosiy: https://<host>/
+        assert scan.requested_url == url.strip()
+
+
+def test_hostname_longer_than_253_rejected(client, queue):
+    host = ".".join(["a" * 60] * 32) + ".badssl.com"
+    r = post(client, f"https://{host}")
+    assert r.status_code == 422 and "juda uzun" in r.json()["detail"]
+    ok = ".".join(["a" * 60] * 3) + ".example.uz"                 # 194 belgi
+    assert post(client, f"https://{ok}").status_code == 202
 
 
 def test_failed_scan_recorded(client, run_jobs, session_factory, fake_engine):
-    fake_engine.behaviors["https://down.uz/"] = httpx.ConnectError("[Errno 104] reset")
+    fake_engine.behaviors["https://down.uz"] = httpx.ConnectError("[Errno 104] reset")
     sid = post(client, "https://down.uz").json()["scan_id"]
     assert run_jobs() == ["failed"]
     d = client.get(f"/scan/{sid}").json()
@@ -79,7 +94,7 @@ def test_failed_scan_recorded(client, run_jobs, session_factory, fake_engine):
 
 
 def test_incomplete_scan_recorded(client, run_jobs, session_factory, fake_engine):
-    fake_engine.behaviors["https://half.uz/"] = "incomplete"
+    fake_engine.behaviors["https://half.uz"] = "incomplete"
     sid = post(client, "https://half.uz").json()["scan_id"]
     run_jobs()
     assert client.get(f"/scan/{sid}").json()["report"]["complete"] is False
@@ -117,7 +132,7 @@ def test_ip_stored_only_as_hmac(client, session_factory):
 
 def test_health(client):
     d = client.get("/health").json()
-    assert d["status"] == "ok" and d["passive"] is True and d["schema_version"] == 3
+    assert d["status"] == "ok" and d["passive"] is True and d["schema_version"] == SCHEMA_VERSION
     assert d["rules_version"] == RULES_VERSION
 
 

@@ -194,7 +194,7 @@ def test_missing_flags_do_not_warn(caplog):
 # --- schema_version va qat'iylik ---------------------------------------------
 
 def test_schema_version_written():
-    assert as_json(report())["schema_version"] == SCHEMA_VERSION == 3
+    assert as_json(report())["schema_version"] == SCHEMA_VERSION == 4
 
 
 def test_newer_schema_gives_clear_error():
@@ -245,7 +245,7 @@ def test_unknown_keys_are_rejected(path):
 
 def test_scan_records_toolchain(monkeypatch):
     from sergak.collectors import dnsrec, http, tls
-    monkeypatch.setattr(http, "collect", lambda url, **kw: Evidence(url, url, 200, []))
+    monkeypatch.setattr(http, "collect_site", lambda url, http_url, **kw: Evidence(url, url, 200, []))
     monkeypatch.setattr(tls, "collect", lambda *a, **kw: (TLS, []))
     monkeypatch.setattr(dnsrec, "collect", lambda *a, **kw: (DNS, []))
     tc = Engine().scan("https://t.uz").evidence.toolchain
@@ -286,7 +286,7 @@ def test_schema_1_report_loads(caplog):
     assert back.evidence.port_policy is None
     assert back.findings == rep.findings and back.scores == rep.scores
     # qayta yozilsa — joriy sxemada
-    assert as_json(back)["schema_version"] == 3 and as_json(back)["evidence"]["port_policy"] is None
+    assert as_json(back)["schema_version"] == SCHEMA_VERSION and as_json(back)["evidence"]["port_policy"] is None
     assert as_json(back)["rules_version"] is None                    # taxmin qilinmaydi
 
 

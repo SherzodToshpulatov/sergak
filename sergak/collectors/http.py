@@ -15,6 +15,11 @@ yoki ulanish xatosida ko'rsatiladigan sahifa yo'q va skan to'xtaydi.
 Vaqtinchalik tarmoq xatosida (reset, timeout) har bir so'rov bir marta
 takrorlanadi (collectors.retry); har bir urinish dalilga yoziladi.
 
+Skan tuzilmasi (rules-v2.1, collect_site): asosiy o'lchov https://<host>/
+(header, cookie, TLS, HSTS shu javobdan); alohida HTTP tekshiruvi http://<host>/
+faqat https_redirect uchun (evidence.http_probe). HTTPS'ga ulanib bo'lmasa,
+asosiy o'lchov HTTP javobidan (evidence.https_error).
+
 Port siyosati (allowed_ports): None — cheklovsiz (CLI standarti, avvalgi
 xatti-harakat). To'plam berilsa (masalan, veb worker {80, 443}), ruxsat
 etilmagan portga hop (redirect ham) so'rov yuborilmasdan PortPolicyViolation
@@ -24,6 +29,7 @@ from __future__ import annotations
 
 import ssl
 from contextlib import ExitStack
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from urllib.parse import urljoin, urlsplit
 
@@ -64,15 +70,116 @@ def cert_error(exc: BaseException) -> ssl.SSLCertVerificationError | None:
     return None
 
 
+def unreachable_reason(exc: BaseException) -> str | None:
+    """Xizmat javob bermadi: "refused" (ulanish rad etildi) yoki "timeout" (qayta
+    urinishdan keyin ham). Boshqa xato (reset, DNS, protokol) — None."""
+    import httpx
+    chain = list(retry._chain(exc))
+    if any(isinstance(e, ConnectionRefusedError) for e in chain):
+        return "refused"
+    if any(isinstance(e, (TimeoutError, httpx.TimeoutException)) for e in chain):
+        return "timeout"
+    return None
+
+
+def https_unavailable_reason(exc: BaseException) -> str | None:
+    """HTTPS'ga ulanib bo'lmadi: rad etildi, timeout yoki TLS handshake xatosi
+    (sertifikat xatosi emas — u tekshiruvsiz o'qiladi). Boshqa xato — None."""
+    reason = unreachable_reason(exc)
+    if reason is not None:
+        return reason
+    chain = list(retry._chain(exc))
+    if any(isinstance(e, ssl.SSLCertVerificationError) for e in chain):
+        return None
+    if any(isinstance(e, ssl.SSLError) for e in chain):
+        return "tls_error"
+    return None
+
+
+@dataclass
+class _RedirectToHttps:
+    """HTTP tekshiruvi https:// manzilga yo'naltirishni ko'rdi va to'xtadi."""
+    location: str
+
+
 def collect(url: str, *, block_private: bool = True, timeout: float = 10.0,
             vantage: str = "", allowed_ports=None,
             limiter: HostRateLimiter | None = None) -> Evidence:
-    """limiter — bir host'ga sur'at cheklovi (None: standart oraliq bilan yangisi)."""
+    """url dan bitta zanjir (standart bo'lmagan port, masalan lokal sinov stendi).
+    limiter — bir host'ga sur'at cheklovi (None: standart oraliq bilan yangisi)."""
+    limiter = limiter or HostRateLimiter()
+    return _follow(url, [], [], block_private, timeout, vantage, allowed_ports, limiter)
+
+
+def collect_site(https_url: str, http_url: str, *, block_private: bool = True,
+                 timeout: float = 10.0, vantage: str = "", allowed_ports=None,
+                 limiter: HostRateLimiter | None = None) -> Evidence:
+    """rules-v2.1 tuzilmasi: asosiy o'lchov https://<host>/ zanjiri, alohida HTTP
+    tekshiruvi http://<host>/ (faqat https_redirect uchun). Ikkalasining so'rovlari
+    bitta evidence.requests da, sur'at cheklovi ikkalasiga ham qo'llanadi.
+
+    HTTP tekshiruvi https:// manzilga yo'naltirishni ko'rgach to'xtaydi (u manzil
+    asosiy zanjirda o'lchangan) — odatda bitta qo'shimcha so'rov. Natija
+    evidence.http_probe: {url, result, chain, status_code, error}, result:
+    redirect_https | content | refused | timeout | error.
+
+    HTTPS'ga ulanib bo'lmasa (rad etildi, timeout, TLS handshake xatosi; sertifikat
+    xatosi emas): asosiy o'lchov HTTP javobidan, evidence.https_error = {url,
+    result, error}. HTTP ham kontent bermasa — skan xato bilan to'xtaydi."""
     limiter = limiter or HostRateLimiter()
     import httpx
 
-    chain: list[str] = []
     log: list[RequestLog] = []
+    https_error = None
+    try:
+        evidence = _follow(https_url, [], log, block_private, timeout, vantage,
+                           allowed_ports, limiter)
+    except httpx.TransportError as e:
+        reason = https_unavailable_reason(e)
+        if reason is None:
+            raise
+        https_error = {"url": https_url, "result": reason, "error": retry.describe(e)}
+        evidence = None
+
+    chain: list[str] = []
+    probe = {"url": http_url, "result": None, "chain": chain, "status_code": None, "error": None}
+    try:
+        got = _follow(http_url, chain, log, block_private, timeout, vantage, allowed_ports,
+                      limiter, stop_on_https=True)
+    except netguard.BlockedTarget:
+        raise                                      # SSRF va port siyosati — skan to'xtaydi
+    except Exception as e:  # noqa: BLE001  HTTP tekshiruvi asosiy o'lchovni to'xtatmaydi
+        got = None
+        probe["error"] = retry.describe(e)
+        probe["result"] = (unreachable_reason(e) if not chain else None) or "error"
+        if evidence is None:
+            raise RuntimeError(f"sayt javob bermadi: HTTPS ({https_error['result']}: "
+                               f"{https_error['error']}), HTTP ({probe['error']})") from e
+    if isinstance(got, _RedirectToHttps):
+        probe["result"] = "redirect_https"
+        chain.append(got.location)
+        if evidence is None:
+            raise RuntimeError(f"HTTPS ishlamaydi ({https_error['result']}: "
+                               f"{https_error['error']}), HTTP esa {got.location} ga "
+                               "yo'naltiradi: baholanadigan sahifa yo'q")
+    elif got is not None:
+        probe["result"], probe["status_code"] = "content", got.status_code
+        if evidence is None:
+            evidence = got                         # HTTPS yo'q: asosiy o'lchov HTTP javobidan
+    evidence.requests = log
+    evidence.http_probe = probe
+    evidence.https_error = https_error
+    return evidence
+
+
+def _follow(url: str, chain: list[str], log: list[RequestLog], block_private: bool,
+            timeout: float, vantage: str, allowed_ports,
+            limiter: HostRateLimiter, *, stop_on_https: bool = False):
+    """url dan redirect'larni kuzatadi. chain va log chaqiruvchiniki: xato bo'lsa,
+    shu paytgacha bajarilgan hop'lar va urinishlar ularda qoladi. stop_on_https:
+    https:// manzilga redirect so'ralmaydi — _RedirectToHttps qaytadi."""
+    import httpx
+
     tls_errors: list[dict] = []
     current = url
 
@@ -117,6 +224,8 @@ def collect(url: str, *, block_private: bool = True, timeout: float = 10.0,
             location = resp.headers.get("location")
             if resp.is_redirect and location:
                 current = urljoin(current, location)
+                if stop_on_https and urlsplit(current).scheme == "https":
+                    return _RedirectToHttps(current)
                 continue
             break
         else:

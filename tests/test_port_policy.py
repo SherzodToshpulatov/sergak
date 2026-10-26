@@ -17,6 +17,9 @@ from test_cert_error import make_cert
 
 POLICY = {80, 443}
 ROUTES = {
+    # Engine.scan http://<host>/ dan boshlaydi (rules-v2.1)
+    "http://a.uz/": (301, {"Location": "https://a.uz/"}),
+    "http://b.uz/": (301, {"Location": "https://b.uz/"}),
     "https://a.uz/": (301, {"Location": "https://a.uz:8443/admin"}),
     "https://a.uz:8443/admin": (200, {"Strict-Transport-Security": "max-age=31536000"}),
     "https://b.uz/": (301, {"Location": "http://b.uz:80/x"}),
@@ -90,7 +93,7 @@ def test_engine_default_has_no_policy(transport, offline_collectors):
     rep = Engine().scan("https://a.uz/")
     assert rep.evidence.port_policy is None
     d = rep.to_dict()
-    assert d["evidence"]["port_policy"] is None and d["schema_version"] == SCHEMA_VERSION == 3
+    assert d["evidence"]["port_policy"] is None and d["schema_version"] == SCHEMA_VERSION == 4
     assert offline_collectors["tls"]["allowed_ports"] is None
 
 

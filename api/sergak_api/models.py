@@ -1,7 +1,10 @@
 """Ma'lumotlar bazasi modellari (SQLAlchemy 2).
 
 sites.domain — URL host'i (kichik harflarda, "www." siz): sayt identifikatori.
-scans.cooldown_key — asosiy domen (PSL): cooldown shu kalit bo'yicha.
+scans.cooldown_key — asosiy domen (PSL): domen kvotasi shu kalit bo'yicha
+(natijani qayta ishlatish esa sayt, ya'ni host bo'yicha).
+scans.site_id — null: netguard bloklagan web skan (ichki manzil, DNS topilmadi) —
+sayt yozuvi yaratilmaydi/o'chiriladi, skan va urinish qoladi.
 Bazada haqiqiy domen saqlanadi; anonimlashtirish faqat API javobida.
 """
 from __future__ import annotations
@@ -84,8 +87,11 @@ class Scan(Base):
     __tablename__ = "scans"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
-    site_id: Mapped[int] = mapped_column(ForeignKey("sites.id"), index=True)
-    url: Mapped[str] = mapped_column(Text)
+    site_id: Mapped[int | None] = mapped_column(ForeignKey("sites.id"), index=True,
+                                                nullable=True)
+    url: Mapped[str] = mapped_column(Text)          # asosiy o'lchov URL'i (https://<host>/)
+    # Kiritilgan asl manzil (rules-v2.1); null — 0004 migratsiyasidan oldingi yozuv.
+    requested_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     cooldown_key: Mapped[str] = mapped_column(String(253), index=True)
     status: Mapped[str] = mapped_column(String(16), default="queued")
     source: Mapped[str] = mapped_column(String(16), default="web")      # web | import
@@ -109,7 +115,7 @@ class Scan(Base):
     batch_id: Mapped[int | None] = mapped_column(ForeignKey("research_batches.id"),
                                                  nullable=True, index=True)
 
-    site: Mapped[Site] = relationship(back_populates="scans")
+    site: Mapped[Site | None] = relationship(back_populates="scans")
     attempts: Mapped[list[Attempt]] = relationship(back_populates="scan")
     batch: Mapped[ResearchBatch | None] = relationship()
 

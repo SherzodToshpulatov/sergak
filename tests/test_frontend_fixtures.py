@@ -32,7 +32,7 @@ def test_anonymized_scores_unchanged(path):
     # kelib chiqish: dalilni yig'gan dvigatel va vaqt asl hisobotdan
     assert anon["engine_version"] == original["engine_version"]
     assert anon["evidence"]["collected_at"] == original["evidence"]["collected_at"]
-    assert (anon["schema_version"], anon["reanalyzed"], anon["analyzed_at"]) == (3, True, fx.AT)
+    assert (anon["schema_version"], anon["reanalyzed"], anon["analyzed_at"]) == (4, True, fx.AT)
     assert anon["rules_version"] == RULES_VERSION
 
 

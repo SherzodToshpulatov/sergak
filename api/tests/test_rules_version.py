@@ -194,7 +194,7 @@ def test_reanalyze_in_place_keeps_ids_and_attempts(session_factory, tmp_path, cl
         d = sc.report
         assert len(sc.attempts) == 2
     assert sc.rules_version == RULES_VERSION == d["rules_version"]
-    assert d["reanalyzed"] is True and d["schema_version"] == 3 == sc.schema_version
+    assert d["reanalyzed"] is True and d["schema_version"] == 4 == sc.schema_version
     assert d["engine_version"] == "0.2.0" == sc.engine_version     # dalilni yig'gan
     assert d["evidence"] == original["evidence"]                   # collected_at ham
     assert d["analyzer_version"] != "0.2.0" and d["analyzed_at"]

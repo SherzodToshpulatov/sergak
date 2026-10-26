@@ -24,7 +24,15 @@ class HTTPSRedirectCheck(Check):
 
     Faqat skan http:// dan boshlanganda baholanadi. https:// dan boshlangan
     skanda HTTP versiyasining xatti-harakati noma'lum -> taalluqli emas.
+
+    rules-v2.1: alohida HTTP tekshiruvi (evidence.http_probe, http://<host>/):
+    HTTPS'ga yo'naltirsa — ok; HTTP'da kontent bersa — yo'q; javob bermasa
+    (ulanish rad etildi yoki qayta urinishdan keyin timeout) HTTP orqali hech
+    narsa ochilmaydi, yo'naltirish talab qilinmaydi -> taalluqli emas (Mozilla
+    Observatory: redirection-not-needed-no-http); boshqa xato — o'lchanmadi.
+    Tekshiruv bo'lmasa (eski dalil, nostandart port) — avvalgi qoida (zanjir).
     """
+    PROBE_REASONS = {"refused": "rad etildi", "timeout": "timeout"}
     check_id = "https_redirect"
     name = "HTTPS'ga yo'naltirish"
     recommendation = "Barcha HTTP so'rovlarini 301 bilan HTTPS'ga yo'naltiring"
@@ -32,6 +40,22 @@ class HTTPSRedirectCheck(Check):
     owasp = "ASVS 4.0 V9.1"
 
     def run(self, evidence: Evidence) -> Finding:
+        probe = evidence.http_probe
+        if probe:
+            result, chain = probe.get("result"), probe.get("chain") or [probe.get("url")]
+            if result == "redirect_https":
+                return self.finding(present=True, quality=1.0, observed=[" -> ".join(chain)])
+            if result == "content":
+                return self.finding(present=False, observed=chain, issues=[
+                    "sayt HTTP orqali ochiladi va HTTPS'ga yo'naltirmaydi"])
+            if result in self.PROBE_REASONS:
+                return self.finding(present=False, applicable=False,
+                                    observed=[f"{probe.get('url')}: {probe.get('error')}"],
+                                    issues=[f"HTTP xizmati javob bermadi "
+                                            f"({self.PROBE_REASONS[result]}) — "
+                                            "yo'naltirish talab qilinmaydi"])
+            return self.unmeasured(f"HTTP tekshiruvi xatosi: {probe.get('error')}",
+                                   observed=chain)
         start = urlparse(evidence.url).scheme
         final = urlparse(evidence.final_url).scheme
         chain = evidence.redirect_chain or [evidence.url, evidence.final_url]
@@ -57,7 +81,16 @@ CHAIN_NOT_TRUSTED = "zanjir ishonchli ildizga yetmaydi"
 class TLSCheck(Check):
     """TLS dalili ustidagi check'lar uchun umumiy mantiq."""
 
+    HTTPS_REASONS = {"refused": "ulanish rad etildi", "timeout": "timeout",
+                     "tls_error": "TLS handshake xatosi"}
+
     def tls_data(self, evidence: Evidence) -> dict | Finding:
+        if evidence.https_error:
+            # rules-v2.1: HTTPS'ga ulanib bo'lmadi — nazorat yo'q (missing, not_applicable emas).
+            err = evidence.https_error
+            why = self.HTTPS_REASONS.get(err.get("result"), err.get("result"))
+            return self.finding(present=False, observed=[f"{err.get('url')}: {err.get('error')}"],
+                                issues=[f"sayt HTTPS'ni qo'llab-quvvatlamaydi ({why})"])
         tls = evidence.tls
         if tls is None:
             return self.unmeasured("TLS dalili yig'ilmagan")

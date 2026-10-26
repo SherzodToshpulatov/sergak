@@ -67,6 +67,17 @@ class Evidence:
     # Qo'llangan port siyosati (ruxsat etilgan portlar, saralangan).
     # None — cheklovsiz (CLI standarti). Sxema 2 dan; sxema 0/1 fayllarda yo'q.
     port_policy: list[int] | None = None
+    # Kiritilgan asl manzil (sergak.target). Sxema 4 dan; eski fayllarda None.
+    requested_url: str | None = None
+    # rules-v2.1: alohida HTTP tekshiruvi (http://<host>/, faqat https_redirect
+    # uchun): {"url", "result", "chain", "status_code", "error"}; result —
+    # redirect_https | content | refused | timeout | error. None — tekshiruv
+    # o'tkazilmagan (eski dalil yoki standart bo'lmagan port). Sxema 4 dan.
+    http_probe: dict | None = None
+    # rules-v2.1: HTTPS'ga ulanib bo'lmagan (asosiy o'lchov HTTP javobidan):
+    # {"url", "result": refused | timeout | tls_error, "error"}. None — HTTPS
+    # ishlagan yoki eski dalil. Sxema 4 dan.
+    https_error: dict | None = None
 
     def header_values(self, name: str) -> list[str]:
         """Berilgan header'ning barcha qiymatlari (registrga sezgir emas)."""

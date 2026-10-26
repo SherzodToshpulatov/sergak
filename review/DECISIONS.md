@@ -1,14 +1,15 @@
-# Sergak — qarorlar jurnali (rules-v2.0)
+# Sergak — qarorlar jurnali (rules-v2.0 → rules-v2.1)
 
 Holat: 2026-10-17. `rules-v2.0` tegida 346 ta test; joriy ish nusxasida yadro 489 ta,
 sergak-api 94 ta (Postgres migratsiya testi va git tarixisiz checkout'da invariant
 testlari o'tkaziladi) — hammasi o'tadi (`.venv/bin/pytest`). Asl `tests/test_core.py`
 (66 ta test) sessiya davomida o'zgartirilmagan. Yadro versiyasi 0.2.0.
 
-**Qoidalar invarianti** (45, 50-bandlar): `pytest` o'tadi; `review/` dagi barcha
+**Qoidalar invarianti** (45, 50, 54-bandlar): `pytest` o'tadi; `review/` dagi barcha
 findings'ning va sintetik korpus (`tests/corpus/`) natijalarining status/q qiymatlari
-`rules-v2.0` bilan bir xil — tekshiruv: `python scripts/check_rules_invariant.py`. Check'lar kodi faqat matn (sabab) bo'yicha
-o'zgarishi mumkin.
+`sergak.RULES_BASELINE` (`rules-v2.1`) bilan bir xil — tekshiruv: `python scripts/check_rules_invariant.py`. Check'lar kodi faqat matn (sabab) bo'yicha
+o'zgarishi mumkin. `rules-v2.0` → `rules-v2.1` ataylab o'zgartirilgan holatlar — 54-band
+(saqlangan `review/` dalili bo'yicha farq yo'q).
 
 Hisobot JSON sxemasi: `schema_version = 2` (Sergak 0.2.0; 0 va 1 ham o'qiladi). Ballash profillari: `sergak-v2` (asosiy),
 `sergak-v1`.
@@ -602,15 +603,123 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       (rol huquqlariga tegilmaydi), faqat `SERGAK_API_ENV=dev`, lokal PostgreSQL,
       test bazasidan farqli baza va `--yes` bilan.
 
+54. **rules-v2.1: asosiy o'lchov `https://<host>/`, alohida HTTP tekshiruvi (sxema 4, Sergak 0.4.0).**
+    Qoida va uning asosi — muallifniki (2026-10-26, ikkinchi tahrir: birinchi
+    variant — "skan `http://<host>/` dan boshlanadi" — QA'da HTTPS'i bor, lekin
+    yo'naltirmaydigan saytni HTTP sahifasi bo'yicha baholab, `hsts.badssl.com` uchun
+    P = 0 bergani sababli bekor qilindi). Amalga oshirish tafsilotlari ✔.
+    - ⚠ (muallif) Kiritilgan sxema va yo'ldan qat'i nazar **asosiy o'lchov
+      `https://<host>/`** zanjiri: header, cookie, TLS, HSTS shu javobdan
+      (`sergak/target.py`, `http.collect_site`; API, CLI `passive` va `--research`).
+    - ⚠ (muallif) **Alohida HTTP tekshiruvi `http://<host>/`** faqat `https_redirect`
+      uchun (`evidence.http_probe`): HTTPS'ga yo'naltirsa — `ok`; HTTP'da kontent
+      bersa — `missing`; javob bermasa (ulanish rad etildi yoki qayta urinishdan keyin
+      timeout) — `not_applicable`, sabab "HTTP xizmati javob bermadi (rad etildi |
+      timeout) — yo'naltirish talab qilinmaydi". Asos: Mozilla HTTP Observatory
+      `redirection-not-needed-no-http` — HTTP orqali hech narsa ochilmasa,
+      foydalanuvchini himoyasiz kanalda ushlab qoladigan narsa yo'q.
+    - ⚠ (muallif) **HTTPS ishlamasa** (ulanib bo'lmaydi; sertifikat xatosi emas — u
+      avvalgidek tekshiruvsiz o'qiladi): asosiy o'lchov HTTP javobida
+      (`evidence.https_error`), `tls_cert` va `tls_protocol` — `missing` ("sayt
+      HTTPS'ni qo'llab-quvvatlamaydi (…)"), `not_applicable` emas. Asos: HTTPS — talab
+      qilinadigan nazorat; uning yo'qligi "taalluqli emas" emas, balki "yo'q".
+    - ✔ "HTTPS'ga ulanib bo'lmadi" — ulanish rad etildi, timeout (bitta qayta
+      urinishdan keyin) yoki TLS handshake xatosi (`ssl.SSLError`, sertifikat
+      tekshiruvi xatosi bundan mustasno). Reset va DNS xatosi — o'lchash xatosi,
+      skan avvalgidek to'xtaydi (worker uni bir marta qayta navbatga qo'yadi, 55-band).
+    - ✔ HTTP tekshiruvining boshqa xatosi (reset qayta urinishdan keyin ham, keyingi
+      hop'dagi xato, redirect'lar ko'pligi) — `https_redirect = not_measured`
+      ("HTTP tekshiruvi xatosi: …"); asosiy o'lchovni to'xtatmaydi (o'lchash xatosi
+      xavfsizlik xatosi emas). SSRF va port siyosati buzilishi esa tekshiruvda ham
+      skanni to'xtatadi.
+    - ✔ Ulanishlar minimal: HTTP tekshiruvi `http://` hop'larni kuzatadi va
+      `https://` manzilga yo'naltirish ko'rilishi bilan to'xtaydi (u manzil asosiy
+      zanjirda o'lchangan) — odatda bitta qo'shimcha so'rov. HTTPS ishlamasa, asosiy
+      o'lchov tekshiruvning o'z javobidan (qayta so'ralmaydi), TLS kollektori ham
+      HTTPS'ga qayta ulanmaydi. Ikkala zanjir bitta `HostRateLimiter` (host va IP
+      bo'yicha) va bitta `evidence.requests` da.
+    - ✔ HTTPS ishlamasa va HTTP ham kontent bermasa (javob bermaydi yoki HTTPS'ga
+      yo'naltiradi) — baholanadigan sahifa yo'q: skan xato bilan to'xtaydi.
+    - ✔ Standart bo'lmagan aniq port (muallif roziligi, 2026-10-26): kiritilgan sxema
+      va port bilan bitta zanjir, HTTP tekshiruvi yo'q (lokal sinov stendi). API
+      bunday portlarni baribir rad etadi (43-band).
+    - ✔ Sxemasiz kiritish (`example.uz`) API, frontend va CLI'da qabul qilinadi.
+    - ✔ Sxema 4: `evidence.requested_url`, `evidence.http_probe` (`{url, result:
+      redirect_https|content|refused|timeout|error, chain, status_code, error}`),
+      `evidence.https_error` (`{url, result: refused|timeout|tls_error, error}`).
+      Sxema 0–3 faylda ular `null` bo'lmasa — `SchemaError`. Ular yo'q eski dalil
+      avvalgi qoidalar bilan baholanadi (`https_redirect` — zanjir bo'yicha; HTTPS'siz
+      sayt — TLS `not_applicable`), shuning uchun saqlangan dalilning status/q'i
+      o'zgarmaydi.
+    - ✔ Invariant: `RULES_BASELINE` — invariant solishtiradigan teg. `rules-v2.1`
+      tegi qo'yilgach `RULES_BASELINE = "rules-v2.1"`, `tests/corpus/expected.json`
+      shu yadro bilan qotirilgan. Invariant skripti dalilning yangi maydonlarini faqat
+      solishtiriladigan yadro ularni tanimasa olib tashlaydi.
+    - **v2.0 → v2.1 ataylab o'zgartirilgan holatlar** (saqlangan dalil bo'yicha
+      `review/` (5 hisobot, 85 finding) va eski 8 ta korpus holatida farq yo'q —
+      tekshirildi; farq faqat yangi dalil maydonlari bor holatlarda):
+
+      | holat (korpus) | check | rules-v2.0 | rules-v2.1 |
+      |---|---|---|---|
+      | HTTPS bor, HTTP HTTPS'ga yo'naltiradi (`http-probe-redirect`) | `https_redirect` | `not_applicable` (`https://` dan boshlangan) | `ok` q=1 |
+      | HTTPS bor, HTTP kontent beradi (`https-no-redirect`) | `https_redirect` | `not_applicable` | `missing` |
+      | HTTP tekshiruvi xatosi (`http-probe-error`) | `https_redirect` | `not_applicable` | `not_measured` |
+      | HTTPS yo'q (`no-https`) | `tls_cert`, `tls_protocol` | `not_applicable` | `missing` |
+      | HTTP javob bermaydi (`http-refused`) | `https_redirect` | `not_applicable` | `not_applicable` (sababi bilan) |
+
+      Yangi skanlarda (dalil yig'ish o'zgargani uchun) qo'shimcha: `http://` bilan
+      kiritilgan, HTTPS'i bor, lekin yo'naltirmaydigan sayt v2.0 da HTTP sahifa
+      bo'yicha (TLS `not_applicable`, header'lar HTTP javobidan) baholanardi, v2.1 da —
+      HTTPS sahifa bo'yicha; HTTP javob bermaydigan saytni `http://` bilan kiritsa
+      v2.0 da skan yiqilardi, v2.1 da HTTPS bo'yicha o'tadi. Shu sababli v2.0 va v2.1
+      skanlari to'g'ridan-to'g'ri taqqoslanmaydi (`/stats` bitta qoidalar versiyasini
+      oladi).
+
+55. **QA (2026-10-26) bo'yicha sergak-api tuzatishlari.** (muallif qarorlari; tafsilotlar ✔)
+    - ⚠ (muallif) Natijani qayta ishlatish faqat aynan o'sha host uchun ("www." siz,
+      sayt kaliti): `limits.cooldown_scan` `sites.domain` bo'yicha. Boshqa host'ning
+      natijasi hech qachon qaytarilmaydi (QA: `badssl.com` so'roviga
+      `incomplete-chain.badssl.com` natijasi qaytgan edi).
+    - ⚠ (muallif, tarmoq) Asosiy domen (PSL) bo'yicha alohida kvota: soatiga
+      `SERGAK_API_DOMAIN_QUOTA_PER_HOUR` (standart 3) ta yangi web skan, barcha
+      subdomenlar va IP'lar birga; tugasa — 429 "bu domen bo'yicha limit tugadi" +
+      `Retry-After`. ✔ Tartib: host cooldown (qayta ishlatish kvotaga kirmaydi) → IP
+      limiti → domen kvotasi. Research importi kvotaga kirmaydi.
+    - ⚠ (muallif, tarmoq) Lock va `per_host_min_interval` host bilan birga uning
+      resolve qilingan IP manzillari bo'yicha ham: bitta IP'dagi turli host'lar bir
+      vaqtda skan qilinmaydi (QA: bitta IP'dagi 5 ta badssl host'i parallel skanda
+      `Connection reset by peer`). ✔ Worker lock'lari: `host-lock:<sayt>` va
+      `host-lock:ip:<ip>` (hammasi yoki hech biri; band bo'lsa olinganlari
+      qaytariladi). Yadroda `HostRateLimiter(resolver=...)` — resolve natijasi host
+      bo'yicha keshlanadi, xatosi skanni to'xtatmaydi (faqat host kaliti).
+    - ⚠ (muallif, tarmoq) HTTP bosqichidagi vaqtinchalik xato (`retry.is_transient`:
+      reset, timeout) bilan yiqilgan job `SERGAK_API_TRANSIENT_RETRY_DELAY_SECONDS`
+      (60) s dan keyin bir marta qayta navbatga qo'yiladi; skan shu orada `queued`,
+      `error` da sababi. Har bir urinish `attempts` da (`failed`, keyin `complete`/
+      `failed`). Ikkinchi yiqilish — yakuniy `failed`.
+    - ✔ Hostname umumiy uzunligi ≤ 253 (`sergak.target`, API'da 422).
+    - ⚠ (muallif, saqlash) netguard bloklagan skan (ichki manzil, DNS topilmadi):
+      sayt yozuvi (va uning `disclosure_changes`) boshqa skani bo'lmasa o'chiriladi;
+      skan `site_id = null` bilan va urinish qoladi (migratsiya 0004: `scans.site_id`
+      null bo'la oladi, `scans.requested_url`). `GET /scan/{id}` bunday web skanni
+      ko'rsatadi. Port siyosati xatosi (`port_policy`) — sayt qoladi (sayt mavjud).
+    - ✔ Frontend: holat yorliqlari `ishlaydi` / `qisman` (0 < q < 1) / `ishlamaydi`
+      (q = 0) — CLI'dagi `[ ZAIF ]`/`[ XATO ]` bilan bir xil; `http_tls_verified`
+      chipi "Sertifikat tekshiruvdan o'tmadi"; karta "Soxta xavfsizlik zonasidagi
+      saytlar (P ≥ 50, T ≥ 0.3)", 0% qizil emas; sochilma diagrammada bir xil P/E
+      nuqtalar `×n` bilan; skan boshlangan manzil, HTTP fallback sababi, kiritilgan
+      manzil, mavjud natija va boshqa yakuniy manzil haqida ogohlantirish. Polling
+      ~6 daqiqa (IP lock va 60 s qayta urinish uchun).
+
 ---
 
-## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 3
+## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
 
 ### Yuqori daraja
 
 | maydon | turi | ma'nosi |
 |---|---|---|
-| `schema_version` | int | hisobot sxemasi (joriy: 3; 2 — Sergak 0.2.0; 1 — rules-v2.0/Sergak 0.1.0). Yangiroq sxema eski Sergak bilan yuklanmaydi |
+| `schema_version` | int | hisobot sxemasi (joriy: 4 — rules-v2.1/Sergak 0.4.0; 3 — Sergak 0.3.0; 2 — Sergak 0.2.0; 1 — rules-v2.0/Sergak 0.1.0). Yangiroq sxema eski Sergak bilan yuklanmaydi |
 | `engine_version` | str | dalilni **yig'gan** dvigatel versiyasi (`sergak.__version__`); qayta baholashda o'zgarmaydi |
 | `rules_version` | str \| null | topilmalarni hisoblagan qoidalar versiyasi (`sergak.RULES_VERSION`, git tegi). Sxema 3 dan; eski hisobotda `null` |
 | `analyzer_version` | str \| null | topilma va ballarni hisoblagan dvigatel versiyasi. Sxema 3 dan |
@@ -631,7 +740,10 @@ kalit — `SchemaError`.
 
 | maydon | ma'nosi |
 |---|---|
-| `url`, `final_url`, `status_code` | boshlang'ich va yakuniy manzil, yakuniy javob kodi |
+| `url`, `final_url`, `status_code` | asosiy o'lchov zanjiri: boshlangan manzil (`https://<host>/`; HTTPS ishlamasa — `http://<host>/`), yakuniy manzil, yakuniy javob kodi |
+| `requested_url` | kiritilgan asl manzil (sxemasiz ham). Sxema 4 dan; eski dalilda `null` |
+| `http_probe` | alohida HTTP tekshiruvi: `{url, result: redirect_https/content/refused/timeout/error, chain, status_code, error}`; `null` — o'tkazilmagan (eski dalil, nostandart port). Sxema 4 dan |
+| `https_error` | HTTPS'ga ulanib bo'lmagan (asosiy o'lchov HTTP javobidan): `{url, result: refused/timeout/tls_error, error}`; aks holda `null`. Sxema 4 dan |
 | `headers` | `[[nom, qiymat], …]` — Set-Cookie qiymatlari yashirilgan |
 | `redirect_chain` | hop'lar ro'yxati |
 | `requests` | har bir urinish: `method` (GET/TLS/DNS), `url` (`tls://host:443`, `dns:nom?type=T`), `status_code`, `verified` (sertifikat tekshiruvi bilanmi), `error` (muvaffaqiyatsiz urinish sababi) |
@@ -658,13 +770,14 @@ kalit — `SchemaError`.
 - **sergak-v1** (`NominalScore`): `profile`, `sn`, `present_points`, `n`, `missing[]`,
   `misconfigured[]`, `not_measured[]`.
 
-### Eski formatlar (sxema 0, 1 va 2, yuklashda qabul qilinadi)
+### Eski formatlar (sxema 0–3, yuklashda qabul qilinadi)
 
 | eski | yangi |
 |---|---|
 | `schema_version` yo'q | sxema 0 |
 | sxema 1: `evidence.port_policy` yo'q | `null` (cheklovsiz) |
 | sxema 0–2: `rules_version`, `analyzer_version`, `analyzed_at`, `reanalyzed` yo'q | `null` (taxmin qilinmaydi; qayta saqlanganda ham `null`) |
+| sxema 0–3: `evidence.requested_url`, `evidence.http_probe`, `evidence.https_error` yo'q | `null` (`null` bo'lmagan qiymat — `SchemaError`); avvalgi qoidalar bilan baholanadi |
 | `tls_verified` (yuqori daraja va evidence) | `http_tls_verified` |
 | `scores["sergak-v2"].unmeasured` | `not_measured` |
 | `findings[].measured=false` + `status="not_applicable"` | `status="not_measured"` |

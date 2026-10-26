@@ -39,9 +39,22 @@ python -m venv .venv
 ## Foydalanish
 
 ```sh
-sergak passive https://example.uz
-sergak passive https://example.uz --json > natija.json
+sergak passive example.uz
+sergak passive example.uz --json > natija.json
 ```
+
+Skan tuzilmasi (rules-v2.1): kiritilgan sxema va yo'l (`http://example.uz/sahifa`)
+e'tiborga olinmaydi, sxemasiz kiritish ham qabul qilinadi, asl manzil
+`evidence.requested_url` ga yoziladi.
+
+- **Asosiy o'lchov** — `https://<host>/`: header, cookie, TLS va HSTS shu javobdan.
+- **HTTP tekshiruvi** — `http://<host>/`, faqat `https_redirect` uchun: HTTPS'ga
+  yo'naltirsa "ishlaydi", HTTP'da kontent bersa "yo'q", javob bermasa (rad etildi
+  yoki timeout) "taalluqli emas".
+- **HTTPS ishlamasa** (sertifikat xatosi emas — u tekshiruvsiz o'qiladi): asosiy
+  o'lchov HTTP javobidan, `tls_cert` va `tls_protocol` — "yo'q".
+
+Asoslar va v2.0 dan farqlar: [`review/DECISIONS.md`](review/DECISIONS.md), 54-band.
 
 Chiqish namunasi (qisqartirilgan, raqamlar tasviriy):
 
@@ -78,23 +91,24 @@ sergak stats research/pool.jsonl --format csv -o stats.csv
 sergak stats review/                       # hisobotlar papkasi
 ```
 
-## Hisobot formati (`schema_version` 3)
+## Hisobot formati (`schema_version` 4)
 
 `--json` hisobotining yuqori darajadagi kalitlari:
 
 | Kalit | Ma'nosi |
 |---|---|
-| `schema_version` | JSON sxemasi (3). Yangiroq sxemali fayl eski Sergak bilan yuklanmaydi |
+| `schema_version` | JSON sxemasi (4). Yangiroq sxemali fayl eski Sergak bilan yuklanmaydi |
 | `engine_version` | dalilni **yig'gan** Sergak versiyasi |
 | `valid`, `complete`, `http_tls_verified` | hisoblanadigan bayroqlar (yuklashda qayta hisoblanadi) |
 | `rules_version` | topilmalar qaysi aniqlash qoidalari bilan hisoblangani (`sergak.RULES_VERSION`, git tegi) |
 | `analyzer_version` | topilma va ballarni **hisoblagan** Sergak versiyasi |
 | `analyzed_at` | baholash vaqti (ISO 8601, UTC); oddiy skanda `evidence.collected_at` ga teng |
 | `reanalyzed` | `true` — saqlangan dalil keyinroq qayta baholangan; `false` — skan bilan birga (`analyzer_version == engine_version`) |
-| `evidence` | xom dalil; dalil yig'ilgan vaqt — `evidence.collected_at` |
+| `evidence` | xom dalil; dalil yig'ilgan vaqt — `evidence.collected_at`; kiritilgan manzil — `evidence.requested_url`, HTTP tekshiruvi — `evidence.http_probe`, HTTPS ishlamagan bo'lsa — `evidence.https_error` (sxema 4) |
 | `findings`, `scores` | topilmalar va profillar bo'yicha ballar |
 
-Kelib chiqish maydonlari (`rules_version`, `analyzer_version`, `analyzed_at`,
+`evidence.requested_url`, `evidence.http_probe` va `evidence.https_error` sxema 4 da
+qo'shilgan (sxema 0–3 da `null`). Kelib chiqish maydonlari (`rules_version`, `analyzer_version`, `analyzed_at`,
 `reanalyzed`) sxema 3 da qo'shilgan. Sxema 0–2 hisobotlar ham yuklanadi, lekin ularda
 bu maydonlar `null` bo'ladi: `engine_version` dan taxmin qilinmaydi, chunki taxmin
 qilingan qiymat o'lchangan qiymatdek ko'rinib qoladi. Bunday hisobot qayta saqlansa
@@ -115,7 +129,9 @@ Sergak saytga oddiy foydalanuvchi brauzeri qiladigan ishdan ortiq hech narsa
 qilmaydi:
 
 - **HTTP:** faqat `GET` so'rovlari va redirect'larni kuzatish (ko'pi bilan 5);
-  ixtiyoriy yo'l, usul yoki payload yuborilmaydi.
+  ixtiyoriy yo'l, usul yoki payload yuborilmaydi. Asosiy zanjir `https://<host>/` dan,
+  HTTP tekshiruvi `http://<host>/` — `https://` ga yo'naltirish ko'rilgach to'xtaydi
+  (odatda bitta qo'shimcha so'rov).
 - **TLS:** bitta oddiy handshake; protokol versiyalari yoki shifrlar ataylab
   sinab ko'rilmaydi.
 - **DNS:** faqat ochiq yozuvlar (A/AAAA, MX, TXT, CAA) o'qiladi.

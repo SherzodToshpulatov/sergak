@@ -185,9 +185,10 @@ def test_engine_records_applied_values(monkeypatch, fake_clock):
     _offline(monkeypatch)
     rep = Engine().scan("https://a.example/", min_interval=2.5,
                         network={"batch_pause": 5.0, "batch_paused_seconds": 3.2})
+    # https://a.example/ dan keyin HTTP tekshiruvi (http://a.example/) — o'sha host, 2.5 s
     assert rep.evidence.toolchain["network"] == {
         "batch_pause": 5.0, "batch_paused_seconds": 3.2,
-        "per_host_min_interval": 2.5, "per_host_waited_seconds": 0.0}
+        "per_host_min_interval": 2.5, "per_host_waited_seconds": 2.5}
     back = Evidence.from_dict(json.loads(json.dumps(rep.evidence.to_dict())))
     assert back.toolchain["network"]["per_host_min_interval"] == 2.5
 

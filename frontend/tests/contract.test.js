@@ -60,9 +60,9 @@ describe('GET /scan/{id} report', () => {
   const api = API.scan.report;                 // runScan natijasi — hisobotning o'zi
   const mock = mockScanReport('https://a.example');
 
-  it('sxema 3: kelib chiqish hisobot ichida', () => {
-    expect(api.schema_version).toBe(3);
-    expect(mock.schema_version).toBe(3);
+  it('sxema 4: kelib chiqish hisobot ichida', () => {
+    expect(api.schema_version).toBe(4);
+    expect(mock.schema_version).toBe(4);
     expect(api.rules_version).toBe(API.scan.rules_version);
     for (const k of ['rules_version', 'analyzer_version', 'analyzed_at', 'reanalyzed']) {
       expect(typeof mock[k], k).toBe(typeof api[k]);
@@ -88,7 +88,7 @@ describe('GET /scan/{id} report', () => {
   });
 
   it('evidence: frontend ishlatadigan maydonlar', () => {
-    for (const k of ['url', 'final_url']) {
+    for (const k of ['url', 'final_url', 'requested_url', 'http_probe']) {
       expect(mock.evidence).toHaveProperty(k);
       expect(api.evidence).toHaveProperty(k);
     }

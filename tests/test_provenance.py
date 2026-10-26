@@ -8,7 +8,7 @@ import pytest
 
 from sergak import RULES_VERSION, __version__
 from sergak.checks.base import Status
-from sergak.engine import PROVENANCE_KEYS, Engine, Report, findings_diff
+from sergak.engine import PROVENANCE_KEYS, SCHEMA_VERSION, Engine, Report, findings_diff
 from sergak.evidence import Evidence, SchemaError
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -41,9 +41,9 @@ def test_old_schemas_load_with_unknown_provenance(path, version):
     # engine_version bor, lekin undan rules_version taxmin qilinmaydi
     assert back.engine_version == d["engine_version"]
     assert all(getattr(back, k) is None for k in PROVENANCE_KEYS)
-    # qayta saqlansa — sxema 3, kelib chiqish null bo'lib qoladi
+    # qayta saqlansa — joriy sxema (4), kelib chiqish null bo'lib qoladi
     again = as_json(back)
-    assert again["schema_version"] == 3
+    assert again["schema_version"] == SCHEMA_VERSION == 4
     assert {k: again[k] for k in PROVENANCE_KEYS} == dict.fromkeys(PROVENANCE_KEYS)
     assert all(getattr(Report.from_dict(again), k) is None for k in PROVENANCE_KEYS)
 
@@ -51,7 +51,7 @@ def test_old_schemas_load_with_unknown_provenance(path, version):
 def test_v3_fresh_report_roundtrip():
     rep = fresh()
     d = as_json(rep)
-    assert d["schema_version"] == 3
+    assert d["schema_version"] == SCHEMA_VERSION
     assert (d["rules_version"], d["analyzer_version"], d["engine_version"]) == (
         RULES_VERSION, __version__, __version__)
     assert d["analyzed_at"] == d["evidence"]["collected_at"] and d["reanalyzed"] is False

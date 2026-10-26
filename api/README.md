@@ -7,18 +7,27 @@ Yadroning (`sergak`) faqat ochiq API'sidan foydalanadi; yadro kodi o'zgartirilma
 
 | | |
 |---|---|
-| `POST /scan` `{"url": "..."}` | `202 {scan_id}` (UUID4). Faqat URL — boshqa maydon 422. Faqat http/https, 80/443-portlar, domen (IP emas). Asosiy domen (PSL) oxirgi `DOMAIN_COOLDOWN_MINUTES` ichida skan qilingan bo'lsa (istalgan holatda) — `200 {scan_id, reused: true}`. IP bo'yicha soatlik limit — `429` + `Retry-After`. |
-| `GET /scan/{id}` | holat (`queued`/`running`/`done`/`failed`), `rules_version` (skanning o'zidan; eski skanlarda `null`) va `Report.to_dict()`. Faqat public hovuz; research — 404. |
+| `POST /scan` `{"url": "..."}` | `202 {scan_id}` (UUID4). Faqat URL — boshqa maydon 422. Sxemasiz (`example.uz`) ham; faqat http/https, 80/443-portlar, domen (IP emas), hostname ≤ 253 belgi. Asosiy o'lchov `https://<host>/`, alohida HTTP tekshiruvi `http://<host>/` (rules-v2.1), kiritilgan manzil `scans.requested_url` da. Aynan shu sayt (host, "www." siz) oxirgi `DOMAIN_COOLDOWN_MINUTES` ichida skan qilingan bo'lsa (istalgan holatda) — `200 {scan_id, reused: true}`; boshqa host'ning natijasi hech qachon qaytarilmaydi. IP bo'yicha soatlik limit — `429 "soatlik skanlar limiti tugadi"`; asosiy domen (PSL, subdomenlar birga) bo'yicha soatiga `DOMAIN_QUOTA_PER_HOUR` (3) ta yangi skan — `429 "bu domen bo'yicha limit tugadi"`; ikkalasida `Retry-After`. |
+| `GET /scan/{id}` | holat (`queued`/`running`/`done`/`failed`), `url` (asosiy o'lchov `https://<host>/`), `requested_url` (kiritilgan; eski skanlarda `null`), `rules_version` (skanning o'zidan; eski skanlarda `null`) va `Report.to_dict()`. Faqat public hovuz (va netguard bloklagan, sayt yozuvisiz web skan); research — 404. |
 | `GET /stats?pool=public\|research[&by_sector=1][&rules_version=rules-vX.Y]` | `sergak.analysis.stats` natijasi: har bir sayt uchun eng oxirgi complete+valid skan, faqat bitta qoidalar versiyasida (standart — joriy `sergak.RULES_VERSION`; boshqa versiyadagi yoki versiyasi noma'lum — sxema 0–2 — saytlar soni `n_other_rules` da). Sabab va observed matnlaridagi hostname/email/IP — `<domen>`/`<email>`/`<ip>`. Public — faqat jamlangan raqamlar. Research — `sites` ro'yxatida faqat `disclosure=open` saytlar; guruhda anonimlashtirilgan saytlar 1–4 ta bo'lsa, guruh qaytarilmaydi. |
 | `GET /health` | |
 
 Ishga tushishda (API va worker) `Engine(allowed_phases={passive}).assert_passive_only()`:
 aktiv check yuklangan bo'lsa jarayon ishga tushmaydi.
 
-Sur'at: bir host'ga ulanishlar orasida `SERGAK_API_PER_HOST_MIN_INTERVAL` (1.0 s);
-bir host'ga bir vaqtda faqat bitta skan (Redis lock, band bo'lsa job
+Sur'at: bir host'ga va uning IP manzillariga ulanishlar orasida
+`SERGAK_API_PER_HOST_MIN_INTERVAL` (1.0 s); bir host'ga va bir IP'ga bir vaqtda faqat
+bitta skan (Redis lock'lar `host-lock:<sayt>` va `host-lock:ip:<ip>`; band bo'lsa job
 `SERGAK_API_HOST_LOCK_DEFER_SECONDS` ga suriladi, `SERGAK_API_HOST_LOCK_MAX_TRIES`
 dan keyin `failed`, sabab `host_lock`); umumiy parallellik — `SERGAK_API_WORKER_MAX_JOBS` (4).
+
+Qayta urinish: HTTP bosqichidagi vaqtinchalik xato (reset, timeout) bilan yiqilgan skan
+`SERGAK_API_TRANSIENT_RETRY_DELAY_SECONDS` (60) s dan keyin bir marta qayta navbatga
+qo'yiladi (shu orada `queued`); har bir urinish `attempts` da.
+
+netguard bloklagan skan (ichki tarmoq manzili, DNS topilmadi): sayt yozuvi
+o'chiriladi (boshqa skani bo'lmasa), skan `site_id = null` bilan va urinish qoladi
+(migratsiya 0004).
 
 Port siyosati: worker yadroga `allowed_ports={80, 443}` beradi
 (`SERGAK_API_ALLOWED_PORTS`). Boshqa portga redirect — skan to'xtaydi (`failed`,

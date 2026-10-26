@@ -27,7 +27,10 @@ log = logging.getLogger(__name__)
 #   2 — evidence.port_policy qo'shildi (Sergak 0.2.0); 0 va 1 ham o'qiladi
 #   3 — kelib chiqish (Sergak 0.3.0): rules_version, analyzer_version,
 #       analyzed_at, reanalyzed (PROVENANCE_KEYS); 0–2 ham o'qiladi
-SCHEMA_VERSION = 3
+#   4 — rules-v2.1 (Sergak 0.4.0): asosiy o'lchov https://<host>/, alohida HTTP
+#       tekshiruvi; evidence.requested_url, evidence.http_probe,
+#       evidence.https_error (EVIDENCE_V4_KEYS); 0–3 ham o'qiladi, ularda null
+SCHEMA_VERSION = 4
 # Kelib chiqish maydonlari. engine_version — dalilni YIG'GAN dvigatel (qayta
 # baholashda asl hisobotdan o'zgarmay o'tadi); dalil yig'ilgan vaqt —
 # evidence.collected_at. Topilma va ballarni hisoblagan tomon:
@@ -42,6 +45,7 @@ SCHEMA_VERSION = 3
 # ko'rinib qoladi. Sxema 3 da to'rttasi yo hammasi null (eski hisobot qayta
 # saqlangan), yo hammasi to'ldirilgan bo'lishi shart.
 PROVENANCE_KEYS = ("rules_version", "analyzer_version", "analyzed_at", "reanalyzed")
+EVIDENCE_V4_KEYS = ("requested_url", "http_probe", "https_error")
 REPORT_KEYS = {"schema_version", "engine_version", "valid", "complete", "http_tls_verified",
                "tls_verified", "evidence", "findings", "scores", *PROVENANCE_KEYS}
 TOOLCHAIN_PACKAGES = ("publicsuffixlist", "certifi", "dnspython", "cryptography", "httpx")
@@ -138,7 +142,8 @@ class Report:
 
         Kelib chiqish (PROVENANCE_KEYS): sxema 0–2 da None — bunday kalit
         faylda bo'lsa SchemaError (u sxemada yo'q edi, demak qo'lda qo'shilgan);
-        sxema 3 da check_provenance qoidalari.
+        sxema 3 da check_provenance qoidalari. Dalilning sxema 4 maydonlari
+        (EVIDENCE_V4_KEYS) sxema 0–3 faylda null bo'lmasa — SchemaError.
 
         Yangiroq schema_version — UnsupportedSchema; noma'lum kalit — SchemaError.
         """
@@ -158,6 +163,11 @@ class Report:
                 raise SchemaError(f"report: sxema {version} da {extra} kalitlari bo'lmaydi")
         else:
             check_provenance(provenance, d.get("engine_version", ""))
+        if version < 4:
+            ev = d.get("evidence") or {}
+            extra = sorted(k for k in EVIDENCE_V4_KEYS if ev.get(k) is not None)
+            if extra:
+                raise SchemaError(f"evidence: sxema {version} da {extra} kalitlari bo'lmaydi")
         findings = []
         for i, f in enumerate(d.get("findings", [])):
             f = dict(f)
@@ -256,33 +266,52 @@ class Engine:
     def scan(self, url: str, *, block_private: bool = True, vantage: str = "",
              allowed_ports=None, min_interval: float | None = None,
              network: dict | None = None) -> Report:
-        """allowed_ports: None — cheklovsiz (CLI standarti). To'plam berilsa,
+        """url — kiritilgan manzil (sxemasiz ham), evidence.requested_url ga yoziladi.
+        Tuzilma (rules-v2.1, sergak.target, http.collect_site): asosiy o'lchov
+        https://<host>/ (HTTPS'ga ulanib bo'lmasa — HTTP javobi), alohida HTTP
+        tekshiruvi http://<host>/ faqat https_redirect uchun. Standart bo'lmagan
+        port — kiritilgan manzildan bitta zanjir (lokal sinov stendi).
+
+        allowed_ports: None — cheklovsiz (CLI standarti). To'plam berilsa,
         HTTP hop'lari (redirect ham) va AIA yuklash faqat shu portlarga;
         HTTP'da buzilish — PortPolicyViolation (skan to'xtaydi), AIA'da —
         so'rov yuborilmaydi va zanjir o'lchanmagan deb belgilanadi.
 
-        min_interval: bir host'ga ketma-ket ulanishlar orasidagi minimal vaqt
-        (None — standart 1.0 s; HTTP, TLS, AIA; DNS emas). network — chaqiruvchi
+        min_interval: bir host'ga (va uning IP manzillariga) ketma-ket ulanishlar
+        orasidagi minimal vaqt (None — standart 1.0 s; HTTP, TLS, AIA; DNS emas). network — chaqiruvchi
         qo'llagan boshqa tarmoq qiymatlari (masalan, batch pauza); qo'llangan
         qiymatlar evidence.toolchain["network"] ga yoziladi."""
         from urllib.parse import urlparse
 
+        from sergak import target as targets
         from sergak.collectors import dnsrec, http, ratelimit, tls
 
+        target = targets.parse(url)
         limiter = ratelimit.HostRateLimiter(
-            ratelimit.DEFAULT_MIN_INTERVAL if min_interval is None else min_interval)
+            ratelimit.DEFAULT_MIN_INTERVAL if min_interval is None else min_interval,
+            resolver=ratelimit.resolve_ips)
 
         ports = None if allowed_ports is None else frozenset(allowed_ports)
         # HTTP kollektori majburiy: u ishlamasa, baholanadigan sahifa yo'q.
-        evidence = http.collect(url, block_private=block_private, vantage=vantage,
-                                allowed_ports=ports, limiter=limiter)
+        net = dict(block_private=block_private, vantage=vantage, allowed_ports=ports,
+                   limiter=limiter)
+        if target.dual:
+            evidence = http.collect_site(target.https_url, target.http_url, **net)
+        else:
+            evidence = http.collect(target.start_url, **net)
+        evidence.requested_url = target.requested
         evidence.port_policy = None if ports is None else sorted(ports)
         host = urlparse(evidence.final_url).hostname or ""
         # Qo'shimcha kollektorlar skanni to'xtatmaydi: xato dalilga yoziladi,
         # tegishli check'lar o'lchanmagan deb belgilanadi.
+        def collect_tls():
+            if evidence.https_error:                # HTTPS'ga ulanib bo'lmadi — qayta urinilmaydi
+                return {"skipped": "HTTPS'ga ulanib bo'lmadi: "
+                                   f"{evidence.https_error['error']}"}, []
+            return tls.collect(evidence.final_url, block_private=block_private,
+                               allowed_ports=ports, limiter=limiter)
         for field_name, collect in (
-            ("tls", lambda: tls.collect(evidence.final_url, block_private=block_private,
-                                        allowed_ports=ports, limiter=limiter)),
+            ("tls", collect_tls),
             ("dns", lambda: dnsrec.collect(host)),
         ):
             try:

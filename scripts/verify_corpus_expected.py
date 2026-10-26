@@ -1,6 +1,6 @@
-"""tests/corpus/expected.json haqiqatan rules-v2.0 dvigateli natijasimi — mustaqil tekshiruv.
+"""tests/corpus/expected.json haqiqatan baza tegi (RULES_BASELINE) dvigateli natijasimi — mustaqil tekshiruv.
 
-    python scripts/verify_corpus_expected.py [--ref rules-v2.0]
+    python scripts/verify_corpus_expected.py [--ref rules-v2.1]
 
 check_rules_invariant.py dan mustaqil (u `git archive` ishlatadi, bu esa
 `git worktree add`): teg alohida worktree'ga chiqariladi, korpus o'sha kod
@@ -19,17 +19,27 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from sergak import RULES_VERSION  # noqa: E402  (standart --ref: qoidalar tegi)
+from sergak import RULES_BASELINE  # noqa: E402  (standart --ref: qoidalar bazasi tegi)
 CORPUS = ROOT / "tests" / "corpus"
+# Keyingi sxemalardagi dalil maydonlari: worktree yadrosi tanimasa olib tashlanadi
+# (check_rules_invariant.NEWER_EVIDENCE_FIELDS bilan bir xil).
+NEWER_EVIDENCE_FIELDS = {"port_policy", "requested_url", "http_probe", "https_error"}
 
 EVAL = r"""
 import json, sys
+from dataclasses import fields
 root = sys.argv[1]
 sys.path.insert(0, root)
 import sergak
 from sergak.engine import Engine
 from sergak.evidence import Evidence
+known = {f.name for f in fields(Evidence)}
+newer = set(json.loads(sys.argv[2]))
 cases = json.load(sys.stdin)
+for name, ev in cases.items():
+    if set(ev) - known - newer:
+        sys.exit(f"{name}: yadro tanimaydigan dalil maydonlari: {sorted(set(ev) - known - newer)}")
+cases = {name: {k: v for k, v in ev.items() if k in known} for name, ev in cases.items()}
 print(json.dumps({
     "file": sergak.__file__, "version": sergak.__version__,
     "results": {name: {f.check_id: [f.status.value, f.quality]
@@ -45,7 +55,7 @@ def git(*args: str) -> str:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--ref", default=RULES_VERSION)
+    p.add_argument("--ref", default=RULES_BASELINE)
     p.add_argument("--corpus", type=Path, default=CORPUS)
     args = p.parse_args(argv)
 
@@ -58,7 +68,8 @@ def main(argv=None) -> int:
         wt = Path(tmp) / "wt"
         git("worktree", "add", "--detach", str(wt), commit)
         try:
-            proc = subprocess.run([sys.executable, "-c", EVAL, str(wt)], input=json.dumps(cases),
+            proc = subprocess.run([sys.executable, "-c", EVAL, str(wt),
+                                   json.dumps(sorted(NEWER_EVIDENCE_FIELDS))], input=json.dumps(cases),
                                   capture_output=True, text=True, cwd=wt)
         finally:
             git("worktree", "remove", "--force", str(wt))

@@ -1,4 +1,5 @@
-"""IP limiti va domen cooldown (asosiy domen, PSL)."""
+"""IP limiti, host cooldown (natijani qayta ishlatish faqat aynan o'sha host uchun)
+va asosiy domen (PSL) bo'yicha kvota."""
 from datetime import timedelta
 
 import pytest
@@ -66,12 +67,57 @@ def test_cooldown_any_status(client, session_factory, status):
     assert r.json() == {"scan_id": first, "status": status, "reused": True}
 
 
-@pytest.mark.parametrize("second", ["https://www.example.uz", "https://mail.example.uz",
-                                    "http://deep.sub.example.uz/x"])
-def test_cooldown_key_is_org_domain(client, second):
+@pytest.mark.parametrize("second", ["https://www.example.uz", "example.uz", "WWW.Example.UZ/x",
+                                    "http://example.uz:80/boshqa"])
+def test_cooldown_reuses_same_host_only(client, second):
     first = post(client, "https://example.uz").json()["scan_id"]
     r = post(client, second)
     assert r.status_code == 200 and r.json()["scan_id"] == first
+
+
+@pytest.mark.parametrize("second", ["https://mail.example.uz", "http://deep.sub.example.uz/x"])
+def test_other_host_never_gets_foreign_result(client, second, session_factory):
+    first = post(client, "https://example.uz").json()["scan_id"]
+    r = post(client, second)
+    assert r.status_code == 202 and r.json()["scan_id"] != first
+    with session_factory() as s:
+        assert s.get(Scan, r.json()["scan_id"]).site.domain == second.split("//")[1].split("/")[0]
+
+
+def test_domain_quota_per_org_domain(settings, session_factory, queue):
+    roomy = settings.model_copy(update={"rate_limit_per_hour": 100, "domain_quota_per_hour": 3})
+    with TestClient(create_app(roomy, session_factory, queue)) as c:
+        for h in ("a", "b", "c"):
+            assert post(c, f"https://{h}.badssl.com").status_code == 202
+        r = post(c, "https://d.badssl.com")
+        assert r.status_code == 429 and r.json()["detail"] == "bu domen bo'yicha limit tugadi"
+        assert 1 <= int(r.headers["Retry-After"]) <= 3601
+        assert post(c, "https://a.badssl.com").status_code == 200          # qayta ishlatish — kvotadan tashqari
+        assert post(c, "https://boshqa.uz").status_code == 202             # boshqa domen
+    assert len(queue.jobs) == 4
+
+
+def test_domain_quota_is_configurable_and_expires(settings, session_factory, queue):
+    one = settings.model_copy(update={"rate_limit_per_hour": 100, "domain_quota_per_hour": 1})
+    with TestClient(create_app(one, session_factory, queue)) as c:
+        assert post(c, "https://a.example.uz").status_code == 202
+        assert post(c, "https://b.example.uz").status_code == 429
+        with session_factory() as s:
+            s.execute(update(Scan).values(created_at=Scan.created_at - timedelta(minutes=61)))
+            s.commit()
+        assert post(c, "https://b.example.uz").status_code == 202
+
+
+def test_domain_quota_ignores_research_imports(settings, session_factory, queue):
+    with session_factory() as s:
+        for i in range(5):
+            site = get_or_create_site(s, f"s{i}.example.uz", "research", note="test")
+            s.add(Scan(site=site, url=f"https://s{i}.example.uz/", cooldown_key="example.uz",
+                       status="done", source="import",
+                       report=make_report(f"https://s{i}.example.uz/").to_dict()))
+        s.commit()
+    with TestClient(create_app(settings, session_factory, queue)) as c:
+        assert post(c, "https://example.uz").status_code == 202
 
 
 @pytest.mark.parametrize("a,b", [("https://one.co.uz", "https://two.co.uz"),

@@ -7,18 +7,19 @@ from pathlib import Path
 
 import pytest
 
-from sergak import RULES_VERSION
+from sergak import RULES_BASELINE, RULES_VERSION
 
 ROOT = Path(__file__).resolve().parent.parent
 HAS_TAG = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "-q", "--verify",
-                          f"{RULES_VERSION}^{{commit}}"], capture_output=True).returncode == 0
+                          f"{RULES_BASELINE}^{{commit}}"], capture_output=True).returncode == 0
 pytestmark = pytest.mark.skipif(not HAS_TAG,
-                                reason=f"{RULES_VERSION} tegi yo'q (git tarixisiz checkout)")
+                                reason=f"{RULES_BASELINE} tegi yo'q (git tarixisiz checkout)")
 
 
-def test_rules_version_names_existing_tag():
-    """sergak.RULES_VERSION — mavjud git tegi (invariant shu bilan solishtiradi)."""
-    assert RULES_VERSION == "rules-v2.0"
+def test_baseline_names_existing_tag():
+    """sergak.RULES_BASELINE — mavjud git tegi (invariant shu bilan solishtiradi);
+    rules-v2.1 relizidan beri joriy qoidalar bilan bir xil."""
+    assert RULES_BASELINE == RULES_VERSION == "rules-v2.1"
     assert HAS_TAG
 
 
@@ -41,7 +42,7 @@ def review_copy(tmp_path):
 def test_invariant_holds_on_review(script, review_copy, capsys):
     assert script.main(["--no-pytest", "--dir", str(review_copy)]) == 0
     err = capsys.readouterr().err
-    assert "sergak 0.1.0" in err and "invariant: saqlangan" in err
+    assert "sergak 0.4.0" in err and "invariant: saqlangan" in err
 
 
 def test_detects_changed_status(script, review_copy, capsys):
@@ -106,7 +107,7 @@ def run(script, review_copy, corpus, *extra):
 def test_corpus_full_coverage(script, review_copy, corpus_copy, capsys):
     assert run(script, review_copy, corpus_copy, "--require-full-coverage") == 0
     err = capsys.readouterr().err
-    assert "Korpus qamrovi (8 ta holat fayli" in err and "QAMRALMAGAN: yo'q" in err
+    assert "Korpus qamrovi (13 ta holat fayli" in err and "QAMRALMAGAN: yo'q" in err
     assert "invariant: saqlangan" in err
 
 
@@ -124,7 +125,7 @@ def test_corpus_detects_changed_expected(script, review_copy, corpus_copy, capsy
     p.write_text(json.dumps(d))
     assert run(script, review_copy, corpus_copy) == 1
     err = capsys.readouterr().err
-    assert "korpus/half: rules-v2.0 vs expected.json — hsts" in err
+    assert f"korpus/half: {RULES_BASELINE} vs expected.json — hsts" in err
     assert "korpus/half: joriy yadro vs expected.json — hsts" in err
 
 
@@ -190,7 +191,7 @@ def test_expected_verified_by_worktree(verifier, capsys):
     before = _worktrees()
     assert verifier.main([]) == 0
     err = capsys.readouterr().err
-    assert "git worktree, sergak 0.1.0" in err and "bir xil" in err
+    assert "git worktree, sergak 0.4.0" in err and "bir xil" in err
     assert _worktrees() == before                                  # worktree o'chirildi
 
 

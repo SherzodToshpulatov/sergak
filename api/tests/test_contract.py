@@ -9,6 +9,8 @@ from statistics import median
 
 import pytest
 
+from sergak import RULES_VERSION
+
 from sergak.scoring import SERGAK_V2
 from sergak_api.models import Scan
 
@@ -23,8 +25,8 @@ LAYER_KEYS = {"layer", "median_P", "median_E", "median_T"}
 SECTOR_KEYS = {"sector", "n", "median_P", "median_E", "median_T", "theater_share"}
 SITE_KEYS = {"site", "anonymized", "sector", "complete", "P", "E", "T", "is_theater",
              "sn_v1", "scanned_at"}
-SCAN_KEYS = {"scan_id", "status", "url", "created_at", "started_at", "finished_at", "error",
-             "rules_version", "report"}
+SCAN_KEYS = {"scan_id", "status", "url", "requested_url", "created_at", "started_at",
+             "finished_at", "error", "rules_version", "report"}
 CSP = ("Content-Security-Policy", "script-src 'self' 'unsafe-inline'")
 
 
@@ -57,7 +59,7 @@ def v2_scores(session_factory):
 def test_stats_shape(client, mixed):
     d = stats(client)
     assert STATS_KEYS <= set(d)
-    assert d["rules_version"] == "rules-v2.0"
+    assert d["rules_version"] == RULES_VERSION == "rules-v2.1"
     assert set(d["summary"]) == SUMMARY_KEYS
     assert {r["check_id"] for r in d["per_control"]} == {
         c for checks in SERGAK_V2.layers.values() for c in checks}
@@ -146,7 +148,8 @@ def test_scan_response_matches_frontend(client, run_jobs):
     sid = client.post("/scan", json={"url": "https://www.example.uz/"}).json()["scan_id"]
     run_jobs()
     d = client.get(f"/scan/{sid}").json()
-    assert set(d) == SCAN_KEYS and d["rules_version"] == "rules-v2.0"
+    assert set(d) == SCAN_KEYS and d["rules_version"] == RULES_VERSION
+    assert (d["url"], d["requested_url"]) == ("https://www.example.uz/", "https://www.example.uz/")
     for k in ("created_at", "started_at", "finished_at"):
         assert datetime.fromisoformat(d[k]).tzinfo is not None, k
     rep = d["report"]

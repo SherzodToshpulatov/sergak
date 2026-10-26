@@ -1,11 +1,11 @@
 {
-  "schema_version": 3,
-  "engine_version": "0.3.0",
+  "schema_version": 4,
+  "engine_version": "0.4.0",
   "valid": true,
   "complete": true,
   "http_tls_verified": true,
-  "rules_version": "rules-v2.0",
-  "analyzer_version": "0.3.0",
+  "rules_version": "rules-v2.1",
+  "analyzer_version": "0.4.0",
   "analyzed_at": "2026-10-17T00:00:00+00:00",
   "reanalyzed": false,
   "evidence": {
@@ -44,7 +44,10 @@
       "skipped": "sayt IP manzil orqali ochilgan: DNS yozuvlari yo'q"
     },
     "toolchain": null,
-    "port_policy": null
+    "port_policy": null,
+    "requested_url": null,
+    "http_probe": null,
+    "https_error": null
   },
   "findings": [
     {

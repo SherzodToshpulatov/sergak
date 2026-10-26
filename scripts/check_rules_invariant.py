@@ -1,4 +1,4 @@
-"""Qoidalar invarianti: aniqlash qoidalari rules-v2.0 bilan bir xil.
+"""Qoidalar invarianti: aniqlash qoidalari sergak.RULES_BASELINE (rules-v2.1) bilan bir xil.
 
     python scripts/check_rules_invariant.py              # pytest + review/ + korpus
     python scripts/check_rules_invariant.py --no-pytest  # faqat solishtiruv (CI)
@@ -7,14 +7,14 @@
 
 Invariant:
   1. pytest (tests/ va api/tests/) o'tadi;
-  2. review/ dagi har bir hisobotning dalili rules-v2.0 yadrosi va joriy yadro
+  2. review/ dagi har bir hisobotning dalili baza tegi yadrosi va joriy yadro
      bilan qayta baholanganda barcha findings'ning status va q qiymatlari bir xil;
-  3. fayldagi saqlangan findings ham rules-v2.0 qayta bahosi bilan bir xil;
+  3. fayldagi saqlangan findings ham baza qayta bahosi bilan bir xil;
   4. eskirgan fayl (review/runs.jsonl oxirgi qatorida stale — oxirgi yugurishda
      skan qilinmagan) yo'q: u o'tgan deb hisoblanmaydi, invariant buzilgan
      sanaladi. runs.jsonl bo'lmasa — aniq ogohlantirish (eskirganlik tekshirilmadi);
   5. sintetik korpus (tests/corpus/cases/*.json — qo'lda yozilgan dalillar):
-     rules-v2.0 va joriy yadro natijasi tests/corpus/expected.json ga (rules-v2.0
+     baza va joriy yadro natijasi tests/corpus/expected.json ga (baza tegi
      bilan qotirilgan) teng. Qamrov hisoboti: har bir check'ning har bir holati
      (q=1, q=0.5, q=0, missing, not_applicable, not_measured) korpusda qamralganmi,
      kod tuzilishiga ko'ra erishib bo'lmaydimi (tests/corpus/unreachable.json) yoki
@@ -23,9 +23,11 @@ Invariant:
 Matnlar (issues, observed) solishtirilmaydi: ular o'zgarishi mumkin, status va q
 esa o'zgarmasligi kerak.
 
-rules-v2.0 yadrosi `git archive` bilan vaqtinchalik papkaga olinadi va alohida
+Baza tegi yadrosi `git archive` bilan vaqtinchalik papkaga olinadi va alohida
 jarayonda ishga tushiriladi (joriy o'rnatilgan sergak bilan aralashmasligi
-versiya bo'yicha tekshiriladi).
+import qilingan modul yo'li bo'yicha tekshiriladi). v2.0 -> v2.1 ataylab
+o'zgartirilgan holatlar: review/DECISIONS.md, 54-band (`--ref rules-v2.0` bilan
+ko'rish mumkin).
 """
 from __future__ import annotations
 
@@ -41,25 +43,32 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from sergak import RULES_VERSION  # noqa: E402  (standart --ref: qoidalar tegi)
+from sergak import RULES_BASELINE  # noqa: E402  (standart --ref: qoidalar bazasi tegi)
 CORPUS = ROOT / "tests" / "corpus"
 STATES = ("q=1", "q=0.5", "q=0", "missing", "not_applicable", "not_measured")
 
-# Keyingi sxemalarda qo'shilgan, eski yadro tanimaydigan va check'larga ta'sir
-# qilmaydigan dalil maydonlari (eski yadroga berishdan oldin olib tashlanadi).
-NEWER_EVIDENCE_FIELDS = {"port_policy"}
+# Keyingi sxemalarda qo'shilgan dalil maydonlari. Solishtiriladigan (--ref) yadro
+# ularni TANIMASA, unga berishdan oldin olib tashlanadi (u ularsiz baholaydi);
+# taniydigan yadroga o'zgarmay beriladi. Ro'yxatda yo'q noma'lum maydon — xato.
+NEWER_EVIDENCE_FIELDS = {"port_policy", "requested_url", "http_probe", "https_error"}
 
 EVAL = r"""
 import json, sys
+from dataclasses import fields
 sys.path.insert(0, sys.argv[1])
 import sergak
 from sergak.engine import Engine
 from sergak.evidence import Evidence
 if not sergak.__file__.startswith(sys.argv[1]):
     sys.exit(f"noto'g'ri sergak import qilindi: {sergak.__file__}")
+known = {f.name for f in fields(Evidence)}
+newer = set(json.loads(sys.argv[2]))
 out = {"version": sergak.__version__, "results": []}
 for ev in json.load(sys.stdin):
-    rep = Engine().analyze(Evidence.from_dict(ev))
+    unknown = set(ev) - known
+    if unknown - newer:
+        sys.exit(f"yadro tanimaydigan dalil maydonlari: {sorted(unknown - newer)}")
+    rep = Engine().analyze(Evidence.from_dict({k: v for k, v in ev.items() if k in known}))
     out["results"].append({f.check_id: [f.status.value, f.quality] for f in rep.findings})
 json.dump(out, sys.stdout)
 """
@@ -73,16 +82,13 @@ def extract_ref(ref: str, dest: Path) -> None:
 
 
 def evaluate(code_root: Path, evidences: list[dict]) -> dict:
-    p = subprocess.run([sys.executable, "-c", EVAL, str(code_root)],
+    p = subprocess.run([sys.executable, "-c", EVAL, str(code_root),
+                        json.dumps(sorted(NEWER_EVIDENCE_FIELDS))],
                        input=json.dumps(evidences), capture_output=True, text=True,
                        cwd=code_root)
     if p.returncode != 0:
         raise SystemExit(f"baholash xatosi ({code_root}):\n{p.stderr}")
     return json.loads(p.stdout)
-
-
-def for_old_engine(evidence: dict) -> dict:
-    return {k: v for k, v in evidence.items() if k not in NEWER_EVIDENCE_FIELDS}
 
 
 def load_reports(review_dir: Path) -> list[tuple[str, dict]]:
@@ -116,12 +122,11 @@ class Checker:
         self.reports = 0
 
     def both(self, evidences: list[dict]) -> tuple[list[dict], list[dict]]:
-        ref = evaluate(self.ref_root, [for_old_engine(e) for e in evidences])
+        # Har bir tomon o'z papkasidan yuklangani EVAL'da (sergak.__file__) tekshiriladi;
+        # versiyalar bir xil bo'lishi mumkin (baza — joriy qoidalar tegi).
+        ref = evaluate(self.ref_root, evidences)
         cur = evaluate(ROOT, evidences)
         self.versions.add((ref["version"], cur["version"]))
-        if ref["version"] == cur["version"]:
-            self.failures.append(f"ikkala tomonda bir xil versiya ({cur['version']}): "
-                                 f"{self.ref} yadrosi alohida yuklanmadi")
         return ref["results"], cur["results"]
 
     # --- review/ papkalari -----------------------------------------------------
@@ -221,7 +226,7 @@ class Checker:
 def freeze_corpus(ref: str, ref_root: Path, corpus: Path) -> int:
     cases = {p.stem: json.loads(p.read_text(encoding="utf-8"))
              for p in sorted((corpus / "cases").glob("*.json"))}
-    out = evaluate(ref_root, [for_old_engine(e) for e in cases.values()])
+    out = evaluate(ref_root, list(cases.values()))
     data = {"_izoh": f"{ref} (sergak {out['version']}) dvigateli bilan qotirilgan. Qo'lda "
                      "o'zgartirmang: scripts/check_rules_invariant.py --freeze-corpus",
             "ref": ref, "engine_version": out["version"],
@@ -235,7 +240,7 @@ def freeze_corpus(ref: str, ref_root: Path, corpus: Path) -> int:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--ref", default=RULES_VERSION, help="solishtiriladigan git teg/commit")
+    p.add_argument("--ref", default=RULES_BASELINE, help="solishtiriladigan git teg/commit")
     p.add_argument("--dir", type=Path, default=ROOT / "review")
     p.add_argument("--include-private", action="store_true",
                    help="review-private/ ni ham tekshirish (lokal; repozitoriyda yo'q)")

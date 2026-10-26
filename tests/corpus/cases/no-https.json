@@ -1,0 +1,91 @@
+{
+  "url": "http://site.example/",
+  "final_url": "http://site.example/",
+  "status_code": 200,
+  "headers": [],
+  "redirect_chain": [
+    "http://site.example/"
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "url": "https://site.example/",
+      "status_code": null,
+      "verified": true,
+      "error": "ConnectError: [Errno 111] Connection refused"
+    },
+    {
+      "method": "GET",
+      "url": "http://site.example/",
+      "status_code": 200,
+      "verified": true,
+      "error": null
+    }
+  ],
+  "vantage": "korpus",
+  "collected_at": "2026-10-17T00:00:00+00:00",
+  "http_tls_verified": true,
+  "tls_errors": [],
+  "tls": {
+    "skipped": "HTTPS'ga ulanib bo'lmadi: ConnectError: [Errno 111] Connection refused"
+  },
+  "dns": {
+    "host": "site.example",
+    "domain": "site.example",
+    "reliable": true,
+    "address": {
+      "A": {
+        "status": "ok",
+        "records": [
+          "192.0.2.10"
+        ]
+      },
+      "AAAA": {
+        "status": "none",
+        "records": []
+      }
+    },
+    "mx": {
+      "status": "ok",
+      "records": [
+        "10 mail.site.example."
+      ]
+    },
+    "spf": {
+      "status": "none",
+      "records": [],
+      "domain": "site.example"
+    },
+    "spf_includes": {},
+    "spf_void": {},
+    "dmarc": {
+      "status": "none",
+      "records": [],
+      "domain": "site.example",
+      "inherited": false,
+      "inherited_from": null
+    },
+    "caa": {
+      "status": "none",
+      "records": [],
+      "domain": null,
+      "inherited_from": null
+    }
+  },
+  "toolchain": null,
+  "requested_url": "site.example",
+  "http_probe": {
+    "url": "http://site.example/",
+    "result": "content",
+    "chain": [
+      "http://site.example/"
+    ],
+    "status_code": 200,
+    "error": null
+  },
+  "https_error": {
+    "url": "https://site.example/",
+    "result": "refused",
+    "error": "ConnectError: [Errno 111] Connection refused"
+  }
+}

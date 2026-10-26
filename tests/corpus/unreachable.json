@@ -46,14 +46,7 @@
   },
   "https_redirect": {
     "q=0.5": "yo'naltiradi (q=1) yoki yo'q (missing)",
-    "q=0": "yo'naltiradi (q=1) yoki yo'q (missing)",
-    "not_measured": "redirect zanjiri HTTP dalilida doim bor"
-  },
-  "tls_cert": {
-    "missing": "HTTPS'siz sayt — taalluqli emas; aks holda sertifikat doim bor"
-  },
-  "tls_protocol": {
-    "missing": "HTTPS'siz sayt — taalluqli emas; aks holda protokol doim bor"
+    "q=0": "yo'naltiradi (q=1) yoki yo'q (missing)"
   },
   "caa": {
     "q=0.5": "issue/issuewild bor (q=1) yoki yo'q (q=0) — oraliq qiymat yo'q"
