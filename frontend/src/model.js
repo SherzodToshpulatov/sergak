@@ -69,13 +69,108 @@ export const LAYER_WEIGHTS = V2.layer_weights;
 export const THEATER_MIN_P = V2.theater_min_p;
 export const THEATER_MIN_T = V2.theater_min_t;
 
+// Holat yorliqlari. misconfigured q bo'yicha ikkiga bo'linadi (CLI'dagi
+// [ ZAIF ] / [ XATO ] bilan bir xil): 0 < q < 1 — qisman, q = 0 — ishlamaydi.
 export const STATUS = {
   ok:             { label: 'ishlaydi',          tone: 'ok' },
-  misconfigured:  { label: 'nominal',           tone: 'theater' },
+  partial:        { label: 'qisman',            tone: 'theater' },
+  broken:         { label: 'ishlamaydi',        tone: 'theater' },
   missing:        { label: 'yo‘q',              tone: 'fail' },
   not_applicable: { label: 'taalluqli emas',    tone: 'info' },
   not_measured:   { label: 'o‘lchanmadi',       tone: 'unknown' },
 };
+
+export function statusKey(status, q) {
+  if (status !== 'misconfigured') return status;
+  return q > 0 ? 'partial' : 'broken';
+}
+
+export const THEATER_ZONE_LABEL =
+  `Soxta xavfsizlik zonasidagi saytlar (P ≥ ${V2.theater_min_p}, T ≥ ${V2.theater_min_t})`;
+
+// Sochilma diagramma: P va E bir xil saytlar bitta nuqtada — soni bilan.
+export function groupPoints(sites) {
+  const groups = new Map();
+  for (const s of sites) {
+    const k = `${s.P}|${s.E}`;
+    if (!groups.has(k)) groups.set(k, { P: s.P, E: s.E, T: s.T, is_theater: s.is_theater, sites: [] });
+    groups.get(k).sites.push(s);
+  }
+  return [...groups.values()].map((g) => ({
+    ...g, n: g.sites.length, label: g.sites.length > 1 ? `×${g.sites.length}` : '',
+    is_theater: g.sites.some((s) => s.is_theater),
+  }));
+}
+
+// Host: "www." siz, kichik harflarda (sergak.sitekey bilan bir xil ma'noda).
+export function hostKey(urlOrHost) {
+  let h = String(urlOrHost || '').trim();
+  try {
+    h = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(h) ? h : `http://${h}`).hostname;
+  } catch {
+    return h.toLowerCase();
+  }
+  h = h.toLowerCase().replace(/\.$/, '');
+  return h.startsWith('www.') ? h.slice(4) : h;
+}
+
+// Sana/vaqt: uz-UZ ko'rinishi (26.10.2026, 17:39), foydalanuvchining mahalliy
+// vaqt zonasida. Intl'ning uz-UZ formati brauzerga qarab farq qiladi
+// (26/10/2026, 2026-10-26), shuning uchun qo'lda yig'iladi.
+export function formatDate(iso, { time = false } = {}) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const p = (n) => String(n).padStart(2, '0');
+  const date = `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`;
+  return time ? `${date}, ${p(d.getHours())}:${p(d.getMinutes())}` : date;
+}
+
+const REASON_TEXT = { refused: 'rad etildi', timeout: 'timeout', tls_error: 'TLS handshake xatosi' };
+const reason = (r) => REASON_TEXT[r] || r;
+
+// Skan tuzilmasi (rules-v2.1): asosiy o'lchov (https://<host>/; HTTPS ishlamasa —
+// HTTP javobi), alohida HTTP tekshiruvi (faqat https_redirect uchun) va kiritilgan
+// manzil. Eski hisobotda (sxema 0–3) probe/httpsError/requested — null.
+export function scanStart(report) {
+  const ev = report?.evidence || {};
+  const probe = ev.http_probe;
+  let probeText = null;
+  if (probe) {
+    const chain = (probe.chain || []).join(' → ');
+    probeText = {
+      redirect_https: `HTTP tekshiruvi: ${chain} — HTTPS'ga yo‘naltiradi`,
+      content: `HTTP tekshiruvi: ${probe.url} kontent beradi (HTTP ${probe.status_code}) — HTTPS'ga yo‘naltirmaydi`,
+      refused: `HTTP tekshiruvi: ${probe.url} javob bermadi (${reason('refused')})`,
+      timeout: `HTTP tekshiruvi: ${probe.url} javob bermadi (${reason('timeout')})`,
+    }[probe.result] || `HTTP tekshiruvi xatosi: ${probe.error}`;
+  }
+  const he = ev.https_error;
+  return {
+    main: ev.url,
+    probe: probeText,
+    httpsError: he ? `HTTPS ishlamaydi (${reason(he.result)}) — asosiy o‘lchov HTTP javobidan` : null,
+    requested: ev.requested_url ?? null,
+    collectedAt: ev.collected_at ? formatDate(ev.collected_at, { time: true }) : null,
+  };
+}
+
+// Mavjud (reused) natija yoki yakuniy manzil kiritilgan host'dan farq qilsa —
+// foydalanuvchiga aniq ogohlantirish matni; aks holda null.
+export function resultNotice(input, report, meta) {
+  const finalUrl = report?.evidence?.final_url || report?.evidence?.url;
+  const otherHost = finalUrl && hostKey(input) !== hostKey(finalUrl);
+  if (!meta?.reused && !otherHost) return null;
+  const parts = [];
+  if (meta?.reused) {
+    parts.push(`Bu shu sayt bo‘yicha mavjud natija (skan ${meta.created_at ? formatDate(meta.created_at, { time: true }) : 'yaqinda'} qilingan`
+      + `${meta.requested_url ? `, kiritilgan manzil: ${meta.requested_url}` : ''}).`);
+  }
+  if (otherHost) {
+    parts.push(`Yakuniy manzil boshqa: ${finalUrl} — siz kiritgan ${input} emas; natija shu manzildagi sahifa bo‘yicha.`);
+  }
+  return parts.join(' ');
+}
 
 export function controlLabel(id, fallback) {
   return CONTROLS[id]?.label || HYGIENE[id]?.label || fallback || id;

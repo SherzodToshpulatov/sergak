@@ -1,6 +1,8 @@
 // Umumiy komponentlar — sergak-v2
 
-import { STATUS, fmtT, THEATER_MIN_P, THEATER_MIN_T } from '../model';
+import { STATUS, fmtT, statusKey, THEATER_MIN_P, THEATER_MIN_T } from '../model';
+
+export { formatDate } from '../model';
 
 export function StatCard({ value, label, note, accent }) {
   return (
@@ -12,8 +14,8 @@ export function StatCard({ value, label, note, accent }) {
   );
 }
 
-export function StatusChip({ status }) {
-  const s = STATUS[status] || { label: status, tone: 'info' };
+export function StatusChip({ status, q }) {
+  const s = STATUS[statusKey(status, q)] || { label: status, tone: 'info' };
   return <span className={`chip chip-${s.tone}`}>{s.label}</span>;
 }
 
@@ -90,13 +92,6 @@ export function ThresholdNote() {
       Chegara: P ≥ {THEATER_MIN_P} va T ≥ {THEATER_MIN_T} (dastlabki qiymat, kalibrlanadi)
     </span>
   );
-}
-
-export function formatDate(iso) {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('uz-UZ', {
-    day: '2-digit', month: '2-digit', year: 'numeric',
-  });
 }
 
 export function Loading({ children }) {

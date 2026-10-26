@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, ReferenceLine, Cell,
+  ResponsiveContainer, ReferenceLine, Cell, LabelList,
 } from 'recharts';
 import { getStats } from '../api/client';
 import {
   ANON_NOTE, CONTROLS, LAYERS, LAYER_ORDER, LAYER_WEIGHTS, OTHER_RULES_NOTE, THEATER_MIN_P,
-  THEATER_MIN_T, fmtT,
+  THEATER_MIN_T, THEATER_ZONE_LABEL, fmtT, groupPoints,
 } from '../model';
 import {
   StatCard, TheaterGauge, ThresholdNote, Loading, ErrorBox,
@@ -82,9 +82,9 @@ function DashboardBody({ data, pool }) {
         <StatCard value={s.median_E?.toFixed(0) ?? '—'} label="Median E · samarali himoya" note="amalda ishlaydigan qismi" />
         <StatCard
           value={pct(s.theater_share)}
-          label="Soxta xavfsizlik holatlari"
+          label={THEATER_ZONE_LABEL}
           note={`median T = ${fmtT(s.median_T)}`}
-          accent="var(--theater)"
+          accent={s.theater_share > 0 ? 'var(--theater)' : undefined}
         />
       </div>
 
@@ -121,7 +121,7 @@ function DashboardBody({ data, pool }) {
 
 // ------------------------------------------------------------
 // Nazoratlar bo'yicha natijalar — og'irliksiz, dissertatsiyaning
-// asosiy topilmasi. "nominal" = header bor, lekin q < 1.
+// asosiy topilmasi. "qisman yoki ishlamaydi" = nazorat bor, lekin q < 1.
 // ------------------------------------------------------------
 
 function PerControl({ rows }) {
@@ -133,7 +133,7 @@ function PerControl({ rows }) {
         <h2 className="card-title" style={{ margin: 0 }}>Nazoratlar bo‘yicha natijalar</h2>
         <div className="legend">
           <span><i className="sw sw-ok" /> ishlaydi</span>
-          <span><i className="sw sw-nominal" /> nominal (bor, lekin ishlamaydi)</span>
+          <span><i className="sw sw-nominal" /> qisman yoki ishlamaydi (bor, lekin q &lt; 1)</span>
           <span><i className="sw sw-missing" /> yo‘q</span>
           <span><i className="sw sw-na" /> taalluqli emas / o‘lchanmadi</span>
         </div>
@@ -158,7 +158,7 @@ function PerControl({ rows }) {
       )}
       <div className="stat-note" style={{ marginTop: 10 }}>
         O‘ngdagi ustun — mavjud nazoratlarning qancha qismi amalda ishlamaydi:
-        nominal / (ishlaydi + nominal). Bu ko‘rsatkich og‘irliklarga bog‘liq emas.
+        (qisman yoki ishlamaydi) / (mavjud). Bu ko‘rsatkich og‘irliklarga bog‘liq emas.
       </div>
     </div>
   );
@@ -228,7 +228,8 @@ function PerControlTable({ rows }) {
 // ------------------------------------------------------------
 
 function PEScatter({ sites, pool, nAnonymized }) {
-  const pts = sites.filter((s) => s.complete !== false && s.P !== null);
+  const pts = groupPoints(sites.filter((s) => s.complete !== false && s.P !== null));
+  const stacked = pts.some((p) => p.n > 1);
   const k = 1 - THEATER_MIN_T;
 
   // M2: ochiq skanlar hovuzi faqat jamlangan raqamlarni beradi
@@ -274,11 +275,14 @@ function PEScatter({ sites, pool, nAnonymized }) {
           <Scatter data={pts} isAnimationActive={false}>
             {pts.map((p) => (
               <Cell
-                key={p.site}
+                key={`${p.P}|${p.E}`}
                 fill={p.is_theater ? 'var(--theater)' : 'var(--teal)'}
                 stroke="var(--surface)" strokeWidth={2} r={6}
               />
             ))}
+            {/* Cell'ning oq konturi label'ga ham o'tadi va matnni yopadi — o'chiriladi */}
+            <LabelList dataKey="label" position="right" offset={8} stroke="none"
+                       style={{ ...chartFont, fill: 'var(--ink)', fontWeight: 600, stroke: 'none' }} />
           </Scatter>
         </ScatterChart>
       </ResponsiveContainer>
@@ -286,6 +290,7 @@ function PEScatter({ sites, pool, nAnonymized }) {
         <span><i className="sw dot-sw" style={{ background: 'var(--teal)' }} /> sayt</span>
         <span><i className="sw dot-sw" style={{ background: 'var(--theater)' }} /> soxta xavfsizlik zonasida</span>
         <span className="muted">qizil chiziq ostidagi soha — P ≥ {THEATER_MIN_P}, T ≥ {THEATER_MIN_T}</span>
+        {stacked && <span className="muted">×n — P va E bir xil n ta sayt bitta nuqtada</span>}
       </div>
       {nAnonymized > 0 && (
         <div className="stat-note" style={{ marginTop: 8 }}>{ANON_NOTE(nAnonymized)}</div>
@@ -296,13 +301,18 @@ function PEScatter({ sites, pool, nAnonymized }) {
 
 function SiteTip({ active, payload }) {
   if (!active || !payload?.length) return null;
-  const s = payload[0].payload;
+  const g = payload[0].payload;
   return (
     <div className="tip">
-      <div className="mono" style={{ fontWeight: 600 }}>{s.site}</div>
-      <div className="muted">{s.sector}</div>
-      <div className="mono">P {s.P} · E {s.E} · T {fmtT(s.T)}</div>
-      {s.is_theater && <div style={{ color: 'var(--theater)' }}>soxta xavfsizlik</div>}
+      {g.n > 1 && <div className="muted">{g.n} ta sayt bir xil nuqtada</div>}
+      {g.sites.map((s) => (
+        <div key={s.site}>
+          <span className="mono" style={{ fontWeight: 600 }}>{s.site}</span>
+          {s.sector && <span className="muted"> · {s.sector}</span>}
+        </div>
+      ))}
+      <div className="mono">P {g.P} · E {g.E} · T {fmtT(g.T)}</div>
+      {g.is_theater && <div style={{ color: 'var(--theater)' }}>soxta xavfsizlik</div>}
     </div>
   );
 }

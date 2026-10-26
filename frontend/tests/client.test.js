@@ -147,6 +147,31 @@ describe('POST /scan + polling', () => {
     expect(r.valid).toBe(true);
   });
 
+  it('onMeta: reused, created_at, url, requested_url (bir marta, done bo‘lganda)', async () => {
+    fetchSeq(
+      json(200, { scan_id: 'old', status: 'done', reused: true }),
+      json(200, { scan_id: 'old', status: 'done', rules_version: 'rules-v2.1', report,
+                  created_at: '2026-10-26T10:00:00+00:00', url: 'http://a.example/',
+                  requested_url: 'https://a.example/x' }),
+    );
+    const metas = [];
+    await runScan('a.example', undefined, { pollMs: 1, onMeta: (m) => metas.push(m) });
+    expect(metas).toEqual([{ scan_id: 'old', reused: true, created_at: '2026-10-26T10:00:00+00:00',
+                             url: 'http://a.example/', requested_url: 'https://a.example/x' }]);
+  });
+
+  it('sxemasiz manzil o‘zgartirilmay yuboriladi', async () => {
+    const f = fetchSeq(
+      json(202, { scan_id: 'abc', status: 'queued', reused: false }),
+      json(200, { scan_id: 'abc', status: 'done', rules_version: 'rules-v2.1', report }),
+    );
+    const metas = [];
+    await runScan('a.example', undefined, { pollMs: 1, onMeta: (m) => metas.push(m) });
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({ url: 'a.example' });
+    expect(metas[0].reused).toBe(false);
+    expect(metas[0].requested_url).toBeNull();           // eski API javobi — null
+  });
+
   it('sxema 2 hisobot (rules_version yo‘q) -> null, taxmin qilinmaydi', async () => {
     const { rules_version: _, ...old } = report;
     fetchSeq(

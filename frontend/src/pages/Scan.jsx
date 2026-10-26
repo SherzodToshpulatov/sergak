@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { runScan } from '../api/client';
 import {
   CONTROLS, HYGIENE, LAYERS, LAYER_ORDER, controlLabel, layersFromReport, fmtT,
+  resultNotice, scanStart,
 } from '../model';
 import {
   TheaterGauge, StatusChip, QualityPips, TheaterPill, ThresholdNote, ErrorBox,
@@ -17,22 +18,26 @@ export default function Scan() {
   const [phase, setPhase] = useState('idle'); // idle | running | done
   const [status, setStatus] = useState('');
   const [report, setReport] = useState(null);
+  const [meta, setMeta] = useState(null);
+  const [input, setInput] = useState('');
   const [error, setError] = useState('');
 
   async function start() {
-    let target = url.trim();
-    if (target && !/^https?:\/\//i.test(target)) target = `https://${target}`;
-    if (!/^https?:\/\/[^\s/.]+\.[^\s]+$/i.test(target)) {
+    // Kiritilgan manzil o'zgartirilmay yuboriladi: sxemasiz ham qabul qilinadi,
+    // asosiy o'lchov https://<host>/, HTTP alohida tekshiriladi (backend, rules-v2.1).
+    const target = url.trim();
+    if (!/^(https?:\/\/)?[^\s/.]+\.[^\s]+$/i.test(target)) {
       setError('Sayt manzilini kiriting, masalan: example.uz');
       return;
     }
-    setUrl(target);
+    setInput(target);
     setError('');
     setReport(null);
+    setMeta(null);
     setStatus('queued');
     setPhase('running');
     try {
-      const r = await runScan(target, setStatus);
+      const r = await runScan(target, setStatus, { onMeta: setMeta });
       setReport(r);
       setPhase('done');
     } catch (e) {
@@ -81,12 +86,12 @@ export default function Scan() {
         )}
       </div>
 
-      {report && <Report report={report} />}
+      {report && <Report report={report} input={input} meta={meta} />}
     </>
   );
 }
 
-function Report({ report }) {
+function Report({ report, input, meta }) {
   const v2 = report.scores['sergak-v2'];
   const v1 = report.scores['sergak-v1'];
   const layers = layersFromReport(report);
@@ -97,6 +102,8 @@ function Report({ report }) {
   })).filter((g) => g.items.length);
   const hygiene = findings.filter((f) => HYGIENE[f.check_id]);
   const gap = Math.max(0, v2.P - v2.E);
+  const start = scanStart(report);
+  const notice = resultNotice(input, report, meta);
 
   return (
     <>
@@ -104,10 +111,20 @@ function Report({ report }) {
         <div className="report-head">
           <div style={{ minWidth: 0 }}>
             <div className="mono report-url">{report.evidence?.final_url || report.evidence?.url}</div>
+            <div className="small muted report-start">
+              <div>
+                asosiy o‘lchov: <span className="mono">{start.main}</span>
+                {start.collectedAt && <> · {start.collectedAt}</>}
+                {start.requested && <> · kiritilgan manzil: <span className="mono">{start.requested}</span></>}
+              </div>
+              {start.httpsError && <div>{start.httpsError}</div>}
+              {start.probe && <div className="mono">{start.probe}</div>}
+            </div>
             <div className="flags">
               <Flag ok={report.valid} label="valid" />
               <Flag ok={report.complete} label="complete" />
-              <Flag ok={report.http_tls_verified} label="http_tls_verified" />
+              <Flag ok={report.http_tls_verified}
+                    label={report.http_tls_verified ? 'sertifikat tekshirildi' : 'Sertifikat tekshiruvdan o‘tmadi'} />
               <span className="pill">{report.rules_version || 'qoidalar: noma’lum'} · engine {report.engine_version}</span>
             </div>
           </div>
@@ -120,6 +137,7 @@ function Report({ report }) {
           </div>
         </div>
 
+        {notice && <div className="warn-box" role="status">{notice}</div>}
         {!report.valid && (
           <div className="warn-box">Hisobot yaroqsiz: natijalar statistikaga kiritilmaydi.</div>
         )}
@@ -237,7 +255,7 @@ function FindingRow({ f, hygiene }) {
           ? <span className={`chip chip-${f.status === 'misconfigured' ? 'theater' : 'ok'}`}>
               {f.status === 'misconfigured' ? 'muammo' : 'toza'}
             </span>
-          : <StatusChip status={f.status} />}
+          : <StatusChip status={f.status} q={f.quality} />}
         <span className="finding-name mono">{controlLabel(f.check_id, f.name)}</span>
         <span className="finding-obs mono">{f.observed?.join(' · ') || '—'}</span>
         {hygiene ? <span /> : <QualityPips q={f.quality} status={f.status} />}

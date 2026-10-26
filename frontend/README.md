@@ -25,7 +25,7 @@ backend javobidan olinadi. `src/model.js` dagi hisob faqat demo ma'lumotlar uchu
 | Yo'l       | Sahifa           | Nima ko'rsatadi |
 |------------|------------------|-----------------|
 | `/`        | Boshqaruv paneli | **Asosiy natija — nazoratlar bo'yicha** (og'irliksiz): ishlaydi / nominal / yo'q / taalluqli emas, va "nominal ulush" = nominal ÷ mavjud. P–E sochilma diagrammasi (faqat research'dagi ochiq saytlar), qatlamlar medianasi, sektorlar jadvali. `research` / `public` hovuz tanlovi; `public` da alohida saytlar ko'rsatilmaydi |
-| `/skan`    | Yangi skan       | `POST /scan` → holatni kuzatish → hisobot: P/E o'lchagichi va T, `valid`/`complete`/`http_tls_verified` belgilari, qatlamlar, **P − E ga hissalar** (breakdown), topilmalar (holat, q, dalil, muammolar, tavsiya, CWE), gigiyena, v1 taqqoslash |
+| `/skan`    | Yangi skan       | `POST /scan` (sxemasiz ham, o'zgartirilmay) → holatni kuzatish → hisobot: asosiy o'lchov manzili (`https://<host>/`; HTTPS ishlamasa — sababi), HTTP tekshiruvi natijasi, kiritilgan manzil, o'lchangan vaqt, mavjud natija yoki boshqa yakuniy manzil haqida ogohlantirish, P/E o'lchagichi va T, `valid`/`complete`/sertifikat belgilari, qatlamlar, **P − E ga hissalar** (breakdown), topilmalar (holat: ishlaydi / qisman / ishlamaydi / yo'q / taalluqli emas / o'lchanmadi, q, dalil, muammolar, tavsiya, CWE), gigiyena, v1 taqqoslash |
 | `/reyting` | Saytlar reytingi | Faqat research hovuzi, faqat ochiq (`disclosure=open`) saytlar: E bo'yicha v2 reytingi, Sₙ bo'yicha v1 reytingi va o'rin farqi (Δ) |
 
 `/tarix` eski havola sifatida `/reyting` ga yo'naltiriladi.
@@ -80,21 +80,21 @@ oshirilgan va ikki tomondan test qilinadi:
 ### `GET /scan/{id}`
 
 ```json
-{ "scan_id": "…", "status": "queued|running|done|failed", "url": "…",
+{ "scan_id": "…", "status": "queued|running|done|failed", "url": "https://<host>/", "requested_url": "…" | null,
   "created_at": "2026-10-19T08:00:00+00:00", "started_at": "…", "finished_at": "…",
-  "error": null, "rules_version": "rules-v2.0" | null, "report": Report | null }
+  "error": null, "rules_version": "rules-v2.1" | null, "report": Report | null }
 ```
 
-Frontend har 1.5 s da so'raydi (ko'pi bilan ~3 daqiqa). Vaqtlar doim UTC belgisi
+Frontend har 1.5 s da so'raydi (ko‘pi bilan ~6 daqiqa: IP lock va 60 s qayta urinish). Vaqtlar doim UTC belgisi
 bilan. Faqat public hovuz; research skani va noto'g'ri id — `404`. `report` —
-yadrodagi `Report.to_dict()` (schema_version 3; kalitlar — asosiy `README.md`,
+yadrodagi `Report.to_dict()` (schema_version 4; kalitlar — asosiy `README.md`,
 "Hisobot formati"):
 
 ```json
 {
-  "schema_version": 3, "engine_version": "0.3.0",
+  "schema_version": 4, "engine_version": "0.4.0",
   "valid": true, "complete": true, "http_tls_verified": true,
-  "rules_version": "rules-v2.0", "analyzer_version": "0.3.0",
+  "rules_version": "rules-v2.1", "analyzer_version": "0.4.0",
   "analyzed_at": "2026-10-19T08:00:00+00:00", "reanalyzed": false,
   "evidence": { "url": "…", "final_url": "…", "collected_at": "…", "…": "…" },
   "findings": [
@@ -127,7 +127,7 @@ hisobotning o'zi; sxema 0–2 hisobotda `rules_version` yo'q — `null` (`/skan`
 
 ```json
 {
-  "pool": "research", "rules_version": "rules-v2.0",
+  "pool": "research", "rules_version": "rules-v2.1",
   "n_sites": 15, "n_valid": 15, "n_complete": 14, "n_anonymized": 9, "n_other_rules": 0,
   "summary":   { "median_P": 92.0, "median_E": 42.0, "median_T": 0.28, "theater_share": 0.29 },
   "per_control": [ { "check_id": "csp", "layer": "browser", "n": 14,
