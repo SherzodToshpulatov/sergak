@@ -25,7 +25,9 @@ API = "https://api.sinov.example/"
 # api/sergak_api/app.py SECURITY_HEADERS bilan bir xil (api/tests/test_deploy.py tekshiradi).
 API_HEADERS = [("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'"),
                ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"),
-               ("Strict-Transport-Security", "max-age=31536000; includeSubDomains")]
+               ("Strict-Transport-Security", "max-age=31536000; includeSubDomains"),
+               ("Permissions-Policy", "camera=(), microphone=(), geolocation=()"),
+               ("Cross-Origin-Opener-Policy", "same-origin")]
 
 
 def report(url, headers):
@@ -43,11 +45,16 @@ def test_vercel_headers_give_full_browser_layer():
     assert acc.browser_gaps(report(FRONTEND, vercel_headers())) == []
 
 
-def test_api_headers_expected_gaps():
-    """API'ga talab qilingan header'lar: permissions va coop yo'q — skript shuni ko'rsatadi."""
-    gaps = acc.browser_gaps(report(API, API_HEADERS))
-    assert [(g["check_id"], g["status"], g["q"]) for g in gaps] == [
-        ("permissions", "missing", 0.0), ("coop", "missing", 0.0)]
+def test_api_headers_give_full_browser_layer():
+    assert acc.browser_gaps(report(API, API_HEADERS)) == []
+
+
+@pytest.mark.parametrize("drop,check", [("Permissions-Policy", "permissions"),
+                                        ("Cross-Origin-Opener-Policy", "coop"),
+                                        ("Content-Security-Policy", "csp")])
+def test_missing_header_is_reported(drop, check):
+    gaps = acc.browser_gaps(report(API, [h for h in API_HEADERS if h[0] != drop]))
+    assert check in [g["check_id"] for g in gaps]
 
 
 def test_not_applicable_skipped_not_measured_listed():
@@ -69,17 +76,17 @@ def test_main_exit_codes_and_output(capsys):
     def fake_scan(url, vantage):
         calls.append((url, vantage))
         return reps[url]
+    # Deploy qilingan header'lar bilan: ikkalasi ham to'liq q = 1
     assert acc.main(["--frontend", FRONTEND, "--api", API, "--vantage", "Toshkent"],
-                    scan=fake_scan) == 1
+                    scan=fake_scan) == 0
     out = capsys.readouterr().out
-    assert "brauzer qatlami: hammasi q = 1" in out
-    assert "permissions" in out and "coop" in out
+    assert out.count("brauzer qatlami: hammasi q = 1") == 2
     assert calls == [(FRONTEND, "Toshkent"), (API, "Toshkent")]
 
-    reps[API] = report(API, API_HEADERS + [("Permissions-Policy", "camera=()"),
-                                           ("Cross-Origin-Opener-Policy", "same-origin")])
-    assert acc.main(["--frontend", FRONTEND, "--api", API, "--json"], scan=fake_scan) == 0
-    assert json.loads(capsys.readouterr().out)["api"]["gaps"] == []
+    reps[API] = report(API, [h for h in API_HEADERS if h[0] != "Cross-Origin-Opener-Policy"])
+    assert acc.main(["--frontend", FRONTEND, "--api", API, "--json"], scan=fake_scan) == 1
+    gaps = json.loads(capsys.readouterr().out)["api"]["gaps"]
+    assert [g["check_id"] for g in gaps] == ["coop"]
 
 
 def test_scan_failure_and_https_only(capsys):

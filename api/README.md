@@ -20,9 +20,10 @@ frontend ishga tushganda versiya mosligini shu bilan tekshiradi.
 Har bir javobda (xatolar va CORS preflight ham): `Content-Security-Policy:
 default-src 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`,
 `Referrer-Policy: no-referrer`, `Strict-Transport-Security: max-age=31536000;
-includeSubDomains` (`app.py`, `SecurityHeaders`); `Server` header'i yo'q (uvicorn
-`--no-server-header`). CSP tufayli `/docs` (Swagger UI) brauzerda ochilmaydi —
-`/openapi.json` ishlaydi.
+includeSubDomains`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`,
+`Cross-Origin-Opener-Policy: same-origin` (`app.py`, `SecurityHeaders`); `Server`
+header'i yo'q (uvicorn `--no-server-header`). `/docs` va `/redoc` faqat
+`SERGAK_API_ENV=dev` da; production'da `404`, `/openapi.json` doim bor.
 
 Sur'at: bir host'ga va uning IP manzillariga ulanishlar orasida
 `SERGAK_API_PER_HOST_MIN_INTERVAL` (1.0 s); bir host'ga va bir IP'ga bir vaqtda faqat

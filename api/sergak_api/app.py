@@ -60,6 +60,8 @@ SECURITY_HEADERS = (
     (b"x-content-type-options", b"nosniff"),
     (b"referrer-policy", b"no-referrer"),
     (b"strict-transport-security", b"max-age=31536000; includeSubDomains"),
+    (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+    (b"cross-origin-opener-policy", b"same-origin"),
 )
 _SECURITY_NAMES = {name for name, _ in SECURITY_HEADERS} | {b"server"}
 
@@ -99,7 +101,10 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
         yield
         await app.state.queue.close()
 
-    app = FastAPI(title="Sergak API", version=__version__, lifespan=lifespan)
+    # /docs va /redoc (Swagger UI, ReDoc) faqat dev'da; /openapi.json doim.
+    docs = settings.env == "dev"
+    app = FastAPI(title="Sergak API", version=__version__, lifespan=lifespan,
+                  docs_url="/docs" if docs else None, redoc_url="/redoc" if docs else None)
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                            allow_methods=["GET", "POST"], allow_headers=["Content-Type"])

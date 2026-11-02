@@ -238,6 +238,8 @@ API_HEADERS = {
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
     "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "cross-origin-opener-policy": "same-origin",
 }
 
 
@@ -302,3 +304,21 @@ def test_acceptance_test_mirrors_api_headers():
     text = (ROOT / "tests" / "test_acceptance_scan.py").read_text(encoding="utf-8")
     for name, value in SECURITY_HEADERS:
         assert value.decode() in text, name
+
+
+# --- /docs va /redoc: faqat dev'da ----------------------------------------------
+
+def test_docs_disabled_in_production(client):
+    assert client.get("/docs").status_code == 404
+    assert client.get("/redoc").status_code == 404
+    r = client.get("/openapi.json")
+    assert r.status_code == 200 and r.json()["info"]["title"] == "Sergak API"
+    _assert_security_headers(r)
+
+
+def test_docs_enabled_in_dev(settings, session_factory, queue):
+    dev = settings.model_copy(update={"env": "dev"})
+    with TestClient(create_app(dev, session_factory, queue)) as c:
+        assert c.get("/docs").status_code == 200
+        assert c.get("/redoc").status_code == 200
+        assert c.get("/openapi.json").status_code == 200
