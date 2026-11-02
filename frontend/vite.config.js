@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -23,62 +24,57 @@ export function checkApiBase(env, { required }) {
 }
 
 // ---------- Content-Security-Policy ----------
-// vercel.json Vercel tomonidan build'dan OLDIN o'qiladi va muhit o'zgaruvchilarini
-// qo'llab-quvvatlamaydi. Shuning uchun ikki qatlam (brauzer ikkalasini ham bajaradi —
-// natija ularning kesishmasi):
-//   1) vercel.json header'i — to'liq siyosat, connect-src 'self' https: (HEADER_CONNECT),
-//      frame-ancestors 'none' (meta'da ishlamaydi);
-//   2) build'da index.html ga <meta> — o'sha siyosat, connect-src esa aniq API origin'i
-//      (VITE_API_BASE_URL dan).
-// tests/deploy.test.jsx vercel.json dagi CSP buildCsp() bilan bir xilligini tekshiradi.
+// CSP faqat vercel.json header'ida, API origin'i unda aniq yozilgan
+// (connect-src 'self' <API origin>). Vercel vercel.json ni build'dan oldin o'qiydi va
+// muhit o'zgaruvchilarini qo'llamaydi, shuning uchun build vercel.json dagi origin
+// VITE_API_BASE_URL bilan bir xilligini tekshiradi: farq bo'lsa — build yiqiladi.
 // Shriftlar @fontsource orqali bundle'da (o'z domenidan), Google Fonts ishlatilmaydi.
-export const HEADER_CONNECT = "'self' https:";
+export const VERCEL_JSON = new URL('./vercel.json', import.meta.url);
 
-export function apiOrigin(env) {
-  const b = (env.VITE_API_BASE_URL || '').trim();
-  return b ? new URL(b).origin : null;
-}
-
-export function buildCsp({ connect, header }) {
-  const d = [
+export function buildCsp(apiOrigin) {
+  return [
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self'",
     "font-src 'self'",
     "img-src 'self' data:",
-    `connect-src ${connect}`,
+    `connect-src 'self' ${apiOrigin}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-  ];
-  if (header) d.push("frame-ancestors 'none'");
-  return d.join('; ');
+    "frame-ancestors 'none'",
+  ].join('; ');
 }
 
-export function metaCsp(env) {
-  const origin = apiOrigin(env);
-  return buildCsp({ connect: origin ? `'self' ${origin}` : "'self'", header: false });
+// vercel.json CSP'sidagi connect-src origin'lari ('self' dan tashqari)
+export function vercelConnectOrigins(vercel) {
+  const csp = (vercel.headers || []).flatMap((h) => h.headers)
+    .find((h) => h.key.toLowerCase() === 'content-security-policy')?.value;
+  if (!csp) throw new Error('vercel.json: Content-Security-Policy header\'i yo\'q');
+  const d = csp.split(';').map((x) => x.trim()).find((x) => x.startsWith('connect-src '));
+  if (!d) throw new Error('vercel.json: CSP da connect-src yo\'q');
+  return d.split(/\s+/).slice(1).filter((t) => t !== "'self'");
 }
 
-function cspMetaPlugin(env) {
-  return {
-    name: 'sergak-csp-meta',
-    apply: 'build',                     // dev server'da yo'q (HMR inline skript va WebSocket)
-    transformIndexHtml(html) {
-      return {
-        html,
-        tags: [{ tag: 'meta', injectTo: 'head-prepend',
-                 attrs: { 'http-equiv': 'Content-Security-Policy', content: metaCsp(env) } }],
-      };
-    },
-  };
+export function checkVercelCsp(env, vercel) {
+  const base = (env.VITE_API_BASE_URL || '').trim();
+  if (!base) return;                     // API manzili yo'q (CI build) — solishtiriladigan narsa yo'q
+  const want = new URL(base).origin;
+  const got = vercelConnectOrigins(vercel);
+  if (got.length !== 1 || got[0] !== want) {
+    throw new Error(`vercel.json CSP connect-src (${got.join(' ') || "faqat 'self'"}) `
+      + `VITE_API_BASE_URL origin'i (${want}) bilan bir xil emas — vercel.json ni yangilang`);
+  }
 }
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  if (command === 'build') checkApiBase(env, { required: Boolean(process.env.VERCEL) });
+  if (command === 'build') {
+    checkApiBase(env, { required: Boolean(process.env.VERCEL) });
+    checkVercelCsp(env, JSON.parse(readFileSync(VERCEL_JSON, 'utf8')));
+  }
   return {
-    plugins: [react(), cspMetaPlugin(env)],
+    plugins: [react()],
     server: {
       port: 5173,
       proxy: {
