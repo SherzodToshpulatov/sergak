@@ -394,3 +394,42 @@ def test_redirect_bad_host_400(proxied, host):
 def test_forwarded_proto_ignored_without_trust(client):
     r = client.get("/health", headers={"X-Forwarded-Proto": "http"}, follow_redirects=False)
     assert r.status_code == 200
+
+
+# --- GET / va HEAD /: minimal JSON, redirect yo'q ---------------------------------
+
+def test_root_minimal_json(client):
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code == 200
+    assert r.json() == {"service": "sergak-api", "web": "https://www.sergak.dev"}
+    assert r.headers["content-type"].startswith("application/json")
+    assert "location" not in r.headers
+    _assert_security_headers(r)
+
+
+def test_root_head(client):
+    r = client.head("/", follow_redirects=False)
+    assert r.status_code == 200 and r.content == b""
+    assert r.headers["content-type"].startswith("application/json")
+    _assert_security_headers(r)
+
+
+def test_root_has_no_version_or_config(client, settings):
+    text = client.get("/").text
+    for leak in ("version", "rules", "schema", settings.vantage, "passive", "sqlite"):
+        assert leak not in text
+
+
+def test_root_cors_and_not_in_openapi(client):
+    r = client.get("/", headers={"Origin": "http://localhost:5173"})
+    assert r.headers["access-control-allow-origin"] == "http://localhost:5173"
+    assert "/" not in client.get("/openapi.json").json()["paths"]
+
+
+@pytest.mark.parametrize("method", ["get", "head"])
+def test_root_http_redirected_308(proxied, method):
+    r = getattr(proxied, method)("/", headers={"X-Forwarded-Proto": "http"}, follow_redirects=False)
+    assert r.status_code == 308 and r.headers["location"] == "https://api.sergak.dev/"
+    _assert_security_headers(r)
+    r = getattr(proxied, method)("/", headers={"X-Forwarded-Proto": "https"}, follow_redirects=False)
+    assert r.status_code == 200

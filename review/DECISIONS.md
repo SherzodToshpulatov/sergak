@@ -980,6 +980,16 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       kirish — mavjud SPA rewrite; vercel CLI'siz test Vercel tartibini (fayl, keyin
       rewrite) simulyatsiya qiladi, asset yo'llari absolyut.
 
+65. **API: `GET /` va `HEAD /` (2026-11-02).** Talab — muallifniki (`api.sergak.dev`
+    skanida `valid=False`: `/` 404).
+    - ✔ `200 {"service": "sergak-api", "web": "https://www.sergak.dev"}` — doimiy matn,
+      versiya/sozlama yo'q; `www` ga yo'naltirilmaydi (skaner API'ni baholasin).
+    - ✔ Middleware bir xil: xavfsizlik header'lari, `TRUST_PROXY` da HTTP → 308, CORS.
+      API'da so'rovlar bo'yicha umumiy rate-limit yo'q (limitlar faqat `POST /scan` da),
+      shuning uchun `/` ham `/health` kabi: alohida istisno qo'shilmagan.
+    - ✔ OpenAPI'da ko'rsatilmaydi (`include_in_schema=False`). Skaner qoidalari, korpus,
+      teglar o'zgarmagan.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

@@ -67,6 +67,8 @@ SECURITY_HEADERS = (
 )
 _SECURITY_NAMES = {name for name, _ in SECURITY_HEADERS} | {b"server"}
 
+ROOT_BODY = {"service": "sergak-api", "web": "https://www.sergak.dev"}
+
 
 class SecurityHeaders:
     """ASGI middleware: xavfsizlik header'larini qo'yadi va ilova darajasidagi
@@ -235,6 +237,13 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
         with session_factory() as s:
             return build_stats(s, pool, by_sector, settings.min_anonymized_per_group,
                                rules_version=rules_version)
+
+    # Ildiz: skaner va brauzer API manzilini ochganda 404 emas, qisqa JSON. Ataylab
+    # minimal — versiya va sozlamalar /health da; www'ga yo'naltirilmaydi (aks holda
+    # API manzilini skanlash frontend'ni baholaydi).
+    @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+    def root():
+        return ROOT_BODY
 
     @app.get("/health")
     def health():
