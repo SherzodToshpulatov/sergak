@@ -138,10 +138,10 @@ aktiv plagin bo'lsa yiqiladi).
 
 | `heroku.yml` | |
 |---|---|
-| `build.config` | image'ga `SERGAK_API_RESEARCH_IMPORT=false` (research importi bu muhitda o'chirilgan — `heroku run sergak-api import-research` ham chiqish kodi 3) va `SERGAK_API_REQUIRE_TLS=true` |
+| `build.config` | image'ga `SERGAK_API_RESEARCH_IMPORT=false` (research importi bu muhitda o'chirilgan — `heroku run sergak-api import-research` ham chiqish kodi 3), `SERGAK_API_REQUIRE_TLS=true` va `SERGAK_API_WORKER_MAX_JOBS=2` (512 MB dyno; config var bilan o'zgartiriladi) |
 | `release` | `sergak-api release`: avval passivlik tekshiruvi (`check-image`, ichida `assert_passive_only`), keyin `alembic upgrade head`; xato bo'lsa reliz to'xtaydi |
-| `web` | `uvicorn ... --port $PORT --no-proxy-headers`; ishga tushishda `assert_passive_only` va `IP_HASH_KEY` tekshiruvi |
-| `worker` | `arq sergak_api.worker.WorkerSettings` (o'sha image); ishga tushishda `assert_passive_only` va `VANTAGE` tekshiruvi |
+| `web` | `sergak-api serve-all`: API (uvicorn, `$PORT`) va arq worker — **bitta dyno'da ikki alohida OS jarayoni** (`api/sergak_api/supervisor.py`). Oldin qisqa tekshiruv jarayoni (sozlamalar, `assert_passive_only`, `IP_HASH_KEY`, `VANTAGE`) — o'tmasa hech narsa ishga tushmaydi; keyin har bir jarayon o'z tekshiruvini ham bajaradi. SIGTERM ikkalasiga yetkaziladi (25 s, keyin SIGKILL); biri yiqilsa ikkinchisi ham to'xtatiladi va buyruq xato kodi bilan chiqadi — Heroku dyno'ni qayta ishga tushiradi |
+| `worker` | `arq sergak_api.worker.WorkerSettings` (o'sha image) — faqat pullik rejimda alohida dyno sifatida (`worker=1`); Eco'da `worker=0`, worker `web` ichida ishlaydi |
 
 Config var'lar:
 
@@ -173,16 +173,35 @@ heroku config:set -a <app> \
     SERGAK_API_GLOBAL_RATE_LIMIT_PER_HOUR=60
 heroku git:remote -a <app>
 git push heroku main                  # build -> release (check-image, migrate) -> web, worker
-heroku ps:scale web=1:eco worker=1:eco -a <app>
-heroku ps -a <app>                    # web.1 va worker.1: "Eco", holati "up"
+heroku ps:scale web=1:eco worker=0 -a <app>   # worker web ichida (serve-all); alohida worker — faqat pullik
+heroku ps -a <app>                    # faqat web.1: "Eco", holati "up"
 heroku releases:output -a <app>       # release bosqichi jurnali
 curl https://<app>.herokuapp.com/health
 ```
 
-`heroku ps` da ikkala dyno `eco` turida va `up` holatida bo'lishi kerak; `crashed`
-bo'lsa — `heroku logs --tail -a <app>` (masalan, `IP_HASH_KEY`, `VANTAGE` berilmagan
-yoki `CORS_ORIGINS` noto'g'ri). Eco web dyno 30 daqiqa so'rovsiz qolsa uxlaydi —
-frontend birinchi so'rovda "Server uyg'onmoqda" ko'rsatadi.
+`heroku ps` da faqat `web.1` (`eco`, `up`) bo'lishi kerak: ikkita Eco dyno oylik
+1000 soatlik limitdan oshadi, shuning uchun worker `web` ichida. `crashed` bo'lsa —
+`heroku logs --tail -a <app>` (`serve-all: XATO: ...` — masalan, `IP_HASH_KEY`,
+`VANTAGE` berilmagan yoki `CORS_ORIGINS` noto'g'ri). Eco web dyno 30 daqiqa so'rovsiz
+qolsa uxlaydi (worker ham u bilan) — navbatdagi skanlar uyg'ongach davom etadi;
+frontend birinchi so'rovda "Server uyg'onmoqda" ko'rsatadi. Pullik rejimda:
+`heroku ps:scale web=1:basic worker=1:basic` va `web` ni `uvicorn ...` ga qaytarish
+(aks holda worker ikki marta ishlaydi).
+
+Xotira (lokal o'lchov, Python 3.14, `serve-all`, `WORKER_MAX_JOBS=2`; Heroku image'i
+Python 3.12 — qiymatlar yaqin, lekin bir xil emas):
+
+| Jarayon | RSS | PSS |
+|---|---|---|
+| `serve-all` supervisor (yadro, pydantic, SQLAlchemy import qilinmaydi) | 16 MB | 10 MB |
+| API (uvicorn) — bo'sh / 1500 so'rovdan keyin | 97 / 101 MB | 85 MB |
+| worker (arq) — bo'sh | 83 MB | 67 MB |
+| worker — 2 ta parallel skan (5 marta, lokal TLS stend, 200 KB sahifa) | ~99 MB (+20 MB) | — |
+| **Jami (eng yomon, taxminiy)** | **~216 MB** | **~180 MB** |
+
+512 MB Eco dyno'da ~2× zaxira. `heroku logs` da `R14 (Memory quota exceeded)`
+chiqsa — `WORKER_MAX_JOBS=1`. O'lchov usuli: `ps -o rss`, `/proc/<pid>/smaps_rollup`
+(PSS — umumiy sahifalar bir marta hisoblanadi, Heroku cgroup hisobiga yaqinroq).
 
 API har bir javobga (404, 422, 429, CORS preflight ham) xavfsizlik header'larini
 qo'yadi: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`,

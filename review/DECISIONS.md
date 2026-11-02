@@ -873,6 +873,28 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
     - ✔ `/docs`, `/redoc` faqat `SERGAK_API_ENV=dev` da; production'da `404`.
       `/openapi.json` qoladi.
 
+61. **Heroku: worker web dyno ichida (`sergak-api serve-all`, 2026-11-02).** Talab —
+    muallifniki (ikki Eco dyno 1000 soatlik limitdan oshadi).
+    - ⚠ (tarmoq) Heroku'da bir vaqtda ko'pi bilan 2 ta skan (`WORKER_MAX_JOBS=2`,
+      `heroku.yml` `build.config` → image `ENV`; config var bilan o'zgartiriladi). Eco
+      dyno uxlasa worker ham uxlaydi: navbatdagi skanlar uyg'ongach davom etadi
+      (arq navbati Redis'da qoladi).
+    - ✔ Ikki alohida OS jarayoni (`subprocess`), bitta event loop emas: yadro sinxron.
+      Supervisor SIGTERM/SIGINT'ni ikkalasiga yuboradi, 25 s kutadi (Heroku 30 s
+      beradi), keyin SIGKILL; chiqish kodi 0. Biri kutilmaganda to'xtasa (0 bilan ham) —
+      ikkinchisi to'xtatiladi, chiqish kodi o'sha jarayonniki (0 yoki signal — 1).
+      Heroku SIGTERM'ni dyno'dagi barcha jarayonlarga ham yuboradi — bolalar ikki marta
+      olishi mumkin; uvicorn va arq buni toza ko'taradi (lokal sinovda tekshirildi).
+    - ✔ Tekshiruvlar: avval qisqa `python -m sergak_api.supervisor preflight` jarayoni
+      (sozlamalar, `assert_passive_only`, `IP_HASH_KEY`, `VANTAGE`); o'tmasa jarayonlar
+      ishga tushmaydi. API (lifespan) va worker (startup) o'z tekshiruvlarini saqlaydi.
+      Supervisor'ning o'zi yadro, pydantic, SQLAlchemy'ni import qilmaydi (`cli.py` da
+      og'ir importlar dangasa): RSS 60 → 16 MB (test bilan qotirilgan).
+    - ✔ Xotira (lokal, README jadvali): jami ~216 MB RSS / ~180 MB PSS eng yomon holatda —
+      512 MB ichida. Skan yuki lokal TLS stendida o'lchandi (tashqi saytlarga so'rovsiz).
+    - ✔ `worker` process turi `heroku.yml` da qoladi (pullik rejim uchun), README'da
+      `ps:scale web=1:eco worker=0`.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
