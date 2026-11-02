@@ -6,35 +6,54 @@
 //                            (rules_version — skanning o'zidan; report.rules_version bilan bir xil;
 //                             url — asosiy o'lchov https://<host>/, requested_url — kiritilgan)
 //   GET  /stats?pool=...  -> hovuz statistikasi
+//   GET  /health          -> {api_version, schema_version, rules_version, ...}
+//
+// API manzili: VITE_API_BASE_URL (production'da majburiy — brauzer API'ga to'g'ridan-
+// to'g'ri murojaat qiladi; proksi ishlatilmaydi, aks holda API IP limiti proksining
+// IP'sini ko'radi). Dev'da standart — /api (Vite proxy).
 //
 // Xatolar:
 //   - API JSON xato qaytardi (429, 422, 503 ...) — ApiError, foydalanuvchiga
-//     ko'rsatiladi; demo'ga o'tilmaydi. JSON 503 — server ishlayapti, lekin
-//     navbat (Redis) yo'q.
-//   - API'ga yetib bo'lmadi (tarmoq xatosi, proksi 502/503/504, JSON emas):
-//     dev'da (yoki VITE_DEMO=true) — demo rejim; production'da — ApiError.
+//     ko'rsatiladi. JSON 503 — server ishlayapti, lekin navbat (Redis) yo'q.
+//   - API'ga yetib bo'lmadi (tarmoq xatosi, router 502/503/504, JSON emas, javob
+//     REQUEST_TIMEOUT_MS ichida kelmadi):
+//       production — server uxlab yotgan bo'lishi mumkin (Heroku): holat "waking"
+//         ("Server uyg'onmoqda"), WAKE_DEADLINE_MS gacha avtomatik qayta urinish,
+//         keyin ApiError(MSG_UNREACHABLE);
+//       dev — demo rejim (namunaviy ma'lumot). Mock moduli faqat dev'da dinamik
+//         yuklanadi: production build'da u umuman bo'lmaydi.
+//   - Javob WAKE_NOTICE_MS dan kechiksa ham holat "waking" (javob kelguncha).
 // ============================================================
-
-import { mockStats, mockScanReport } from './mock';
-
-// Dev'da Vite proxy /api -> backend; prod'da to'liq manzil berilishi mumkin
-const BASE = import.meta.env.VITE_API_BASE || '/api';
 
 export const MSG_UNAVAILABLE = 'Server vaqtincha ishlamayapti, keyinroq urinib ko‘ring';
 export const MSG_UNREACHABLE = 'Server bilan aloqa yo‘q. Internet aloqasini tekshiring yoki keyinroq urinib ko‘ring.';
+export const MSG_NO_BASE = 'Frontend sozlanmagan: VITE_API_BASE_URL berilmagan (API manzili).';
+
+// Vaqtlar (ms). Testlarda kichraytiriladi.
+export const TIMING = {
+  WAKE_NOTICE_MS: 4000,       // javob shundan kechiksa — "Server uyg'onmoqda"
+  REQUEST_TIMEOUT_MS: 35000,  // Heroku router so'rovni 30 s ushlab turadi
+  WAKE_DEADLINE_MS: 120000,   // jami qayta urinish vaqti
+  RETRY_BASE_MS: 2000,        // 2, 4, 8, 10, 10 ... s
+  RETRY_MAX_MS: 10000,
+};
 
 // Har chaqiruvda o'qiladi (testlarda vi.stubEnv bilan o'zgartiriladi)
-export function demoAllowed() {
-  return Boolean(import.meta.env.DEV) || import.meta.env.VITE_DEMO === 'true';
+export function apiBase() {
+  const b = (import.meta.env.VITE_API_BASE_URL || '').trim();
+  if (b) return b.replace(/\/+$/, '');
+  return import.meta.env.DEV ? '/api' : null;
 }
 
+// ---------- Holat: demo (faqat dev) va aloqa ----------
+
 let demoMode = false;
-const listeners = new Set();
+const demoListeners = new Set();
 
 export function onDemoModeChange(fn) {
-  listeners.add(fn);
+  demoListeners.add(fn);
   fn(demoMode);
-  return () => listeners.delete(fn);
+  return () => demoListeners.delete(fn);
 }
 
 export function isDemoMode() {
@@ -44,13 +63,35 @@ export function isDemoMode() {
 function enterDemo() {
   if (!demoMode) {
     demoMode = true;
-    listeners.forEach((fn) => fn(true));
+    demoListeners.forEach((fn) => fn(true));
+  }
+}
+
+// 'ok' | 'waking' | 'down'
+let connection = 'ok';
+const connListeners = new Set();
+
+export function onConnectionChange(fn) {
+  connListeners.add(fn);
+  fn(connection);
+  return () => connListeners.delete(fn);
+}
+
+export function connectionState() {
+  return connection;
+}
+
+function setConnection(state) {
+  if (state !== connection) {
+    connection = state;
+    connListeners.forEach((fn) => fn(state));
   }
 }
 
 // Faqat testlar uchun
-export function _resetDemoMode() {
+export function _resetState() {
   demoMode = false;
+  connection = 'ok';
 }
 
 export class ApiError extends Error {
@@ -62,20 +103,30 @@ export class ApiError extends Error {
 
 class Unreachable extends Error {}
 
-async function request(path, options = {}) {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function requestOnce(base, path, options) {
+  const ctrl = new AbortController();
+  const notice = setTimeout(() => setConnection('waking'), TIMING.WAKE_NOTICE_MS);
+  const abort = setTimeout(() => ctrl.abort(), TIMING.REQUEST_TIMEOUT_MS);
   let res;
   try {
-    res = await fetch(`${BASE}${path}`, {
+    res = await fetch(`${base}${path}`, {
       headers: { 'Content-Type': 'application/json' },
       ...options,
+      signal: ctrl.signal,
     });
   } catch {
     throw new Unreachable();
+  } finally {
+    clearTimeout(notice);
+    clearTimeout(abort);
   }
-  // Vite proxy backend o'chiq bo'lsa 502/504 (HTML yoki bo'sh) qaytaradi —
-  // JSON bo'lmagan javob "API yo'q" degani. API'ning o'z xatolari doim JSON.
+  // Router/proksi xatolari (Heroku H10/H12/H20 — 503 HTML, Vite proxy 502) JSON emas:
+  // bu "API yo'q" degani. API'ning o'z javoblari doim JSON.
   const ct = res.headers.get('content-type') || '';
   if (!ct.includes('json')) throw new Unreachable();
+  setConnection('ok');
 
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -86,15 +137,74 @@ async function request(path, options = {}) {
   return body;
 }
 
-// API'ga yetib bo'lmadi: demo ruxsat etilgan bo'lsa — fallback, aks holda aniq xato
-async function unreachable(e, fallback) {
-  if (!(e instanceof Unreachable)) throw e;
-  if (!demoAllowed()) throw new ApiError(0, MSG_UNREACHABLE);
-  enterDemo();
-  return fallback();
+// production: yetib bo'lmasa — "waking" va qayta urinish (dev'da — darhol Unreachable,
+// chaqiruvchi demo'ga o'tadi). POST /scan qayta yuborilsa ham takroriy skan
+// yaratilmaydi: API shu host bo'yicha cooldown'da mavjud skanni qaytaradi.
+async function request(path, options = {}) {
+  const base = apiBase();
+  if (base === null) throw new ApiError(0, MSG_NO_BASE);
+  if (import.meta.env.DEV) return requestOnce(base, path, options);
+  const deadline = Date.now() + TIMING.WAKE_DEADLINE_MS;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await requestOnce(base, path, options);
+    } catch (e) {
+      if (!(e instanceof Unreachable)) throw e;
+      if (Date.now() >= deadline) {
+        setConnection('down');
+        throw e;
+      }
+      setConnection('waking');
+      await sleep(Math.min(TIMING.RETRY_MAX_MS, TIMING.RETRY_BASE_MS * 2 ** attempt));
+    }
+  }
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// API'ga yetib bo'lmadi: dev'da — demo (mock dinamik yuklanadi), production'da — aniq xato.
+// `import.meta.env.DEV` build vaqtida o'rniga qo'yiladi: production'da shoxcha va
+// ./mock importi bundle'dan butunlay olib tashlanadi.
+async function unreachable(e, demo) {
+  if (!(e instanceof Unreachable)) throw e;
+  if (import.meta.env.DEV) {
+    enterDemo();
+    return demo(await import('./mock'));
+  }
+  throw new ApiError(0, MSG_UNREACHABLE);
+}
+
+// ---------- Versiya mosligi ----------
+
+// /health javobini frontend kutgan versiyalar bilan solishtiradi; muammolar ro'yxati.
+export function compatProblems(health, expected) {
+  const problems = [];
+  const mm = (v) => String(v ?? '').split('.').slice(0, 2).join('.');
+  if (mm(health.api_version) !== expected.api) {
+    problems.push(`sergak-api versiyasi ${health.api_version ?? 'noma’lum'}, frontend ${expected.api}.x kutadi`);
+  }
+  if (health.schema_version !== expected.schema) {
+    problems.push(`hisobot sxemasi ${health.schema_version ?? 'noma’lum'}, frontend ${expected.schema} kutadi`);
+  }
+  if (health.rules_version !== expected.rules) {
+    problems.push(`qoidalar versiyasi ${health.rules_version ?? 'noma’lum'}, frontend ${expected.rules} kutadi`);
+  }
+  return problems;
+}
+
+// Ishga tushganda bir marta. null — tekshirib bo'lmadi (dev'da API yo'q);
+// aks holda {health, problems}. Production'da yetib bo'lmasa — ApiError.
+export async function checkApi(expected) {
+  let health;
+  try {
+    health = await request('/health');
+  } catch (e) {
+    if (e instanceof Unreachable) {
+      if (import.meta.env.DEV) return null;
+      throw new ApiError(0, MSG_UNREACHABLE);
+    }
+    throw e;
+  }
+  return { health, problems: compatProblems(health, expected) };
+}
 
 // ---------- Statistika ----------
 
@@ -102,9 +212,9 @@ export async function getStats(pool = 'research') {
   try {
     return await request(`/stats?pool=${pool}&by_sector=1`);
   } catch (e) {
-    return unreachable(e, async () => {
+    return unreachable(e, async (mock) => {
       await sleep(250);
-      return mockStats(pool);
+      return mock.mockStats(pool);
     });
   }
 }
@@ -128,7 +238,7 @@ export async function runScan(url, onStatus, { pollMs = POLL_MS, onMeta } = {}) 
     scanId = r.scan_id;
     reused = Boolean(r.reused);
   } catch (e) {
-    return unreachable(e, () => demoScan(url, onStatus));
+    return unreachable(e, (mock) => demoScan(mock, url, onStatus));
   }
 
   for (let i = 0; i < POLL_LIMIT; i++) {
@@ -154,10 +264,10 @@ export async function runScan(url, onStatus, { pollMs = POLL_MS, onMeta } = {}) 
   throw new ApiError(408, 'Skan juda uzoq davom etdi. Keyinroq natijani qayta so‘rang.');
 }
 
-async function demoScan(url, onStatus) {
+async function demoScan(mock, url, onStatus) {
   onStatus?.('queued');
   await sleep(700);
   onStatus?.('running');
   await sleep(1600);
-  return mockScanReport(url);
+  return mock.mockScanReport(url);
 }

@@ -20,6 +20,9 @@ import PROFILE from './generated/profile.json';
 const V2 = PROFILE['sergak-v2'];
 export const V1_PROFILE = PROFILE['sergak-v1'];
 export const RULES_VERSION = PROFILE.rules_version;
+// /health bilan solishtiriladi: hisobot sxemasi va sergak-api major.minor
+export const SCHEMA_VERSION = PROFILE.schema_version;
+export const API_COMPAT = PROFILE.api_compat;
 
 export const LAYERS = {
   browser: { label: 'Brauzer', short: 'BRW' },

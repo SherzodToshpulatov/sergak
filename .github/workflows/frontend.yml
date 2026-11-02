@@ -5,12 +5,18 @@ on:
     paths:
       - "frontend/**"
       - "sergak/scoring.py"
+      - "sergak/__init__.py"
+      - "sergak/engine.py"
+      - "api/sergak_api/__init__.py"
       - "scripts/export_profile.py"
       - ".github/workflows/frontend.yml"
   pull_request:
     paths:
       - "frontend/**"
       - "sergak/scoring.py"
+      - "sergak/__init__.py"
+      - "sergak/engine.py"
+      - "api/sergak_api/__init__.py"
       - "scripts/export_profile.py"
       - ".github/workflows/frontend.yml"
 
@@ -53,3 +59,10 @@ jobs:
         run: npm test
       - name: build
         run: npm run build
+      # Production bundle'da demo (mock) ma'lumotlar bo'lmasligi kerak (client.js:
+      # ./mock faqat import.meta.env.DEV shoxchasida dinamik yuklanadi).
+      - name: dist'da mock ma'lumot yo'q
+        run: |
+          if grep -rlE "mockScanReport|mockStats|Demo rejim|ruxsat etilgan: eval" dist; then
+            echo "production build'da mock ma'lumot bor"; exit 1
+          fi

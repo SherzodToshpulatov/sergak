@@ -44,21 +44,37 @@ npm run build      # dist/
 | O'zgaruvchi | Qayerda | Ma'nosi |
 |---|---|---|
 | `VITE_API_PROXY` | dev | Vite `/api/*` ni shu manzilga uzatadi (prefiksni olib); standart `http://localhost:8000` |
-| `VITE_API_BASE` | prod | API manzili; standart `/api` (bir xil origin orqasidagi proksi) |
-| `VITE_DEMO` | prod | `true` — API ulanmasa demo ma'lumot (taqdimot uchun); standart — yo'q |
+| `VITE_API_BASE_URL` | prod (dev'da ixtiyoriy) | API'ning to'liq `https` manzili (masalan, `https://<app>.herokuapp.com`). Brauzer API'ga **to'g'ridan-to'g'ri** murojaat qiladi; proksi yo'q. Production build'da berilmasa — "Frontend sozlanmagan" xatosi, Vercel build'i (`VERCEL=1`) esa umuman yiqiladi (`vite.config.js`, `checkApiBase`) |
 
-### Demo rejim va xatolar
+### Demo rejim, "Server uyg'onmoqda" va xatolar
+
+Demo (mock) ma'lumotlar **faqat dev'da**: `src/api/mock.js` `import.meta.env.DEV`
+shoxchasida dinamik yuklanadi, production build'da u bundle'ga umuman tushmaydi
+(CI `dist/` ni tekshiradi). `VITE_DEMO` endi yo'q.
 
 | Holat | dev (`npm run dev`) | production build |
 |---|---|---|
-| API'ga yetib bo'lmadi: tarmoq xatosi, proksi 502/503/504, JSON emas | demo rejim (banner) | xato: "Server bilan aloqa yo'q…" (`VITE_DEMO=true` bo'lsa — demo) |
-| API JSON `503` (navbat/Redis ishlamayapti) | xato: "Server vaqtincha ishlamayapti, keyinroq urinib ko'ring" | xuddi shu |
-| `429` (soatlik limit) | xato: limit xabari | xuddi shu |
+| API'ga yetib bo'lmadi: tarmoq xatosi, router/proksi 502/503/504, JSON emas, 35 s ichida javob yo'q | demo rejim (banner) | "Server uyg'onmoqda…" banneri va avtomatik qayta urinish (2, 4, 8, 10 … s; jami ~2 daqiqa), keyin "Server bilan aloqa yo'q" |
+| javob 4 s dan kechikmoqda | — | "Server uyg'onmoqda…" (javob kelgach yo'qoladi) |
+| API JSON `503` (navbat/Redis ishlamayapti) | xato: "Server vaqtincha ishlamayapti, keyinroq urinib ko'ring" | xuddi shu (qayta urinilmaydi) |
+| `429` (IP, domen yoki tizim bo'yicha soatlik limit) | xato: limit xabari | xuddi shu |
 | boshqa JSON xato (`422`, `404` …) | `detail` matni | xuddi shu |
-| skan boshlangandan keyin aloqa uzildi | xato (demo natija ko'rsatilmaydi) | xuddi shu |
+| skan boshlangandan keyin aloqa uzildi | xato (demo natija ko'rsatilmaydi) | qayta urinish, keyin xato |
+
+`POST /scan` ham uyg'onish paytida qayta yuboriladi: API shu host bo'yicha
+cooldown'da mavjud skanni qaytaradi, takroriy skan yaratilmaydi.
 
 Demo ma'lumotlar namunaviy (`src/api/mock.js`, saytlar `.example` nomli) —
 research natijasi emas.
+
+### Versiya mosligi (`/health`)
+
+Ishga tushganda frontend `GET /health` ni so'raydi (uxlayotgan serverni ham
+uyg'otadi) va `src/generated/profile.json` dagi kutilgan qiymatlar bilan
+solishtiradi: `api_version` (major.minor, `api_compat`), `schema_version`,
+`rules_version`. Farq bo'lsa — "Frontend va API versiyalari mos emas" ogohlantirishi
+farqlar ro'yxati bilan. Kutilgan qiymatlar `scripts/export_profile.py` bilan
+yadro va `api/sergak_api/__init__.py` dan eksport qilinadi.
 
 ## sergak-api bilan shartnoma
 
@@ -189,7 +205,8 @@ npm test
 | Fayl | Nima tekshiriladi |
 |---|---|
 | `tests/scoring.test.js` | P/E/T, is_theater, breakdown, qatlamlar backend bilan ±0.1 ichida (amalda bir xil) |
-| `tests/client.test.js` | demo faqat dev'da yoki `VITE_DEMO=true`; JSON 503 va 429 — xato, demo emas; POST + polling oqimi (fetch mock) |
+| `tests/client.test.js` | demo faqat dev'da; production'da "uyg'onmoqda" holati, qayta urinish, timeout; JSON 503 va 429 — xato, demo emas; POST + polling oqimi; `/health` mosligi (fetch mock) |
+| `tests/deploy.test.jsx` | `vercel.json` faqat SPA rewrite; build'da `VITE_API_BASE_URL` tekshiruvi; holat bannerlari |
 | `tests/contract.test.js` | `mock.js` shakli haqiqiy API javoblari bilan bir xil |
 
 Fixture'lar (`tests/fixtures/`) — `python scripts/export_frontend_fixtures.py`:
