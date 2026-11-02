@@ -6,6 +6,7 @@
     sergak-api set-disclosure example.uz open --note "egasi rozilik berdi"
     sergak-api check-image
     sergak-api release        # deploy release bosqichi: check-image, keyin migrate
+    sergak-api serve-all      # API va worker — bitta dyno'da ikki jarayon (supervisor.py)
 """
 from __future__ import annotations
 
@@ -13,8 +14,13 @@ import argparse
 import json
 import sys
 
-from sergak_api.config import get_settings
-from sergak_api.db import make_session_factory
+# Og'ir importlar (pydantic, SQLAlchemy, yadro) — faqat kerakli buyruqda: `serve-all`
+# supervisor jarayoni yengil qolsin (Heroku Eco dyno — 512 MB, bolalar bilan birga).
+
+
+def get_settings():
+    from sergak_api.config import get_settings as _get_settings
+    return _get_settings()
 
 
 def _cmd_migrate(args) -> int:
@@ -109,6 +115,8 @@ def main(argv=None, session_factory=None) -> int:
 
     sub.add_parser("check-image", help="image'da aktiv komponent yo'qligini tekshirish")
     sub.add_parser("release", help="deploy release bosqichi: check-image, keyin migrate")
+    sub.add_parser("serve-all", help="API (uvicorn) va arq worker'ni ikki jarayon sifatida "
+                                     "ishga tushirish va kuzatish ($PORT)")
     args = p.parse_args(argv)
 
     if args.cmd == "import-research" and args.disclosure == "open" and not (args.note or "").strip():
@@ -119,12 +127,17 @@ def main(argv=None, session_factory=None) -> int:
         return _cmd_check_image(args)
     if args.cmd == "release":
         return _cmd_release(args)
+    if args.cmd == "serve-all":
+        from sergak_api.supervisor import serve_all
+        return serve_all()
     if args.cmd == "import-research" and not get_settings().research_import:
         # Bazaga ulanilmaydi: bu muhitda (Heroku) research hovuzi umuman yuritilmaydi.
         print("Xato: research importi bu muhitda o'chirilgan "
               "(SERGAK_API_RESEARCH_IMPORT=false)", file=sys.stderr)
         return RESEARCH_IMPORT_DISABLED
-    session_factory = session_factory or make_session_factory(get_settings().database_url)
+    if session_factory is None:
+        from sergak_api.db import make_session_factory
+        session_factory = make_session_factory(get_settings().database_url)
     if args.cmd == "import-research":
         return _cmd_import(args, session_factory)
     return _cmd_set_disclosure(args, session_factory)

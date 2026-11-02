@@ -9,6 +9,8 @@ build:
     SERGAK_API_RESEARCH_IMPORT: "false"
     # Postgres faqat sslmode=require (yoki kuchliroq), Redis faqat rediss://.
     SERGAK_API_REQUIRE_TLS: "true"
+    # web dyno (512 MB) ichida API bilan birga: bir vaqtda 2 ta skan.
+    SERGAK_API_WORKER_MAX_JOBS: "2"
 release:
   image: web
   # Passivlik tekshiruvi (sergak_active, aktiv plaginlar, assert_passive_only),
@@ -16,10 +18,13 @@ release:
   command:
     - sergak-api release
 run:
-  # Ishga tushishda (lifespan) assert_passive_only — aktiv check bo'lsa web ishga tushmaydi.
-  web: uvicorn --factory sergak_api.app:create_app --host 0.0.0.0 --port $PORT --no-proxy-headers --no-server-header
+  # API (uvicorn, $PORT) va arq worker — bitta dyno'da ikki OS jarayoni (Eco soatlarini
+  # tejash). Oldin tekshiruvlar (assert_passive_only, IP_HASH_KEY, VANTAGE), keyin har bir
+  # jarayon o'zinikini ham bajaradi; biri yiqilsa ikkalasi to'xtaydi va dyno qayta ishga tushadi.
+  web: sergak-api serve-all
+  # Alohida worker faqat pullik rejimda (ps:scale worker=1); Eco'da worker=0.
   worker:
-    # Worker ham ishga tushishda assert_passive_only (worker.startup).
+    # Ishga tushishda assert_passive_only va VANTAGE (worker.startup).
     command:
       - arq sergak_api.worker.WorkerSettings
     image: web

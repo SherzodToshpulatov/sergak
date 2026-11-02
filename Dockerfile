@@ -1,7 +1,8 @@
 # Sergak API image (API va arq worker uchun bitta image). Build konteksti — repozitoriy ildizi:
 #   docker build -t sergak-api .
 # Heroku (heroku.yml) shu faylni ishlatadi va build argumentlari bilan
-# SERGAK_API_RESEARCH_IMPORT=false, SERGAK_API_REQUIRE_TLS=true ni image'ga yozadi.
+# SERGAK_API_RESEARCH_IMPORT=false, SERGAK_API_REQUIRE_TLS=true, SERGAK_API_WORKER_MAX_JOBS=2
+# ni image'ga yozadi.
 # Image'ga faqat sergak (yadro) va sergak-api o'rnatiladi; aktiv plagin
 # (sergak_active) bo'lsa build `sergak-api check-image` qadamida yiqiladi.
 FROM python:3.12-slim
@@ -21,8 +22,10 @@ RUN sergak-api check-image
 # Muhitga xos standartlar (runtime'da config var bilan ham o'zgartiriladi).
 ARG SERGAK_API_RESEARCH_IMPORT=true
 ARG SERGAK_API_REQUIRE_TLS=false
+ARG SERGAK_API_WORKER_MAX_JOBS=4
 ENV SERGAK_API_RESEARCH_IMPORT=${SERGAK_API_RESEARCH_IMPORT} \
-    SERGAK_API_REQUIRE_TLS=${SERGAK_API_REQUIRE_TLS}
+    SERGAK_API_REQUIRE_TLS=${SERGAK_API_REQUIRE_TLS} \
+    SERGAK_API_WORKER_MAX_JOBS=${SERGAK_API_WORKER_MAX_JOBS}
 
 RUN useradd --create-home --uid 10001 sergak
 USER sergak

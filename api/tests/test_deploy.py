@@ -219,7 +219,8 @@ def test_heroku_yml():
     assert re.search(r'SERGAK_API_RESEARCH_IMPORT:\s*"false"', text)
     assert re.search(r'SERGAK_API_REQUIRE_TLS:\s*"true"', text)
     assert "- sergak-api release" in text
-    assert re.search(r"web: uvicorn .*--port \$PORT", text)
+    assert re.search(r"^  web: sergak-api serve-all$", text, re.M)
+    assert re.search(r'SERGAK_API_WORKER_MAX_JOBS:\s*"2"', text)
     assert "arq sergak_api.worker.WorkerSettings" in text
 
 

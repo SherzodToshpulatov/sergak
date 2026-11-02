@@ -80,7 +80,14 @@ sergak-api import-research research/pool.jsonl [--disclosure open --note "..."] 
 sergak-api set-disclosure example.uz open --note "egasi rozilik berdi"   # tarix saqlanadi
 sergak-api check-image          # image'da sergak_active va aktiv plaginlar yo'qligi
 sergak-api release              # deploy release bosqichi: check-image, keyin migrate
+sergak-api serve-all            # API ($PORT) va arq worker — ikki jarayon, bitta supervisor
 ```
+
+`serve-all` (Heroku Eco: bitta dyno): avval `python -m sergak_api.supervisor preflight`
+(sozlamalar, `assert_passive_only`, `IP_HASH_KEY`, `VANTAGE`), keyin uvicorn va arq
+alohida OS jarayonlari sifatida. SIGTERM/SIGINT ikkalasiga yetkaziladi (25 s, keyin
+SIGKILL), chiqish kodi 0; biri kutilmaganda to'xtasa, ikkinchisi to'xtatiladi va
+chiqish kodi — o'sha jarayonniki (0 yoki signal bo'lsa — 1).
 
 Research skanlari veb orqali emas, `sergak passive --research --vantage ...` bilan
 bajariladi va `import-research` bilan import qilinadi.
