@@ -128,6 +128,9 @@ class SPFCheck(DnsCheck):
         if isinstance(spf, Finding):
             return spf
         records = spf.get("records") or []
+        cname = evidence.dns.get("cname") or {}
+        if cname.get("status") == "ok":
+            return self._cname(evidence, spf, cname)
         if spf.get("status") != "ok" or not records:
             return self.finding(present=False, issues=[
                 "SPF yo'q: istalgan server domen nomidan xat yubora oladi"])
@@ -159,6 +162,29 @@ class SPFCheck(DnsCheck):
         issue = ("?all (neutral)" if all_q == "?" else "'all' yo'q: standart natija neutral")
         return self.finding(present=True, quality=0.5, observed=observed, issues=[
             f"{issue}: ro'yxatda bo'lmagan server ruxsat etilmagan deb belgilanmaydi"])
+
+
+    def _cname(self, evidence: Evidence, spf: dict, cname: dict) -> Finding:
+        """rules-v2.3: domen CNAME — unga TXT/SPF qo'yib bo'lmaydi (RFC 1034 §3.6.2),
+        CNAME maqsadining SPF'i esa saytniki emas (kollektor uni o'qimaydi).
+        DMARC (o'zi yoki meros, amaldagi p/sp) majburiy bo'lsa — soxta xatni DMARC
+        to'xtatadi: SPF taalluqli emas. Aks holda — SPF yo'q (avvalgidek)."""
+        name = spf.get("domain") or cname.get("domain") or evidence.dns.get("domain", "")
+        observed = [f"{name} CNAME {cname.get('target') or '?'}"]
+        dmarc = evidence.dns.get("dmarc") or {}
+        if dmarc.get("status") == "error":
+            return self.unmeasured(f"{name} CNAME: SPF taalluqliligi DMARC'ga bog'liq, "
+                                   f"DMARC so'rovida xato: {dmarc.get('error', '')}",
+                                   observed=observed)
+        if dmarc_enforced(dmarc):
+            policy, pct = dmarc_policy(dmarc)
+            where = dmarc.get("inherited_from") or dmarc.get("domain") or name
+            observed.append(f"DMARC ({where}): {policy}" + (f", pct={pct}" if pct < 100 else ""))
+            return self.finding(present=False, applicable=False, observed=observed, issues=[
+                "CNAME'ga TXT/SPF qo'yib bo'lmaydi; himoyani DMARC ta'minlaydi"])
+        return self.finding(present=False, observed=observed, issues=[
+            "SPF yo'q: istalgan server domen nomidan xat yubora oladi (domen CNAME — "
+            "SPF qo'yib bo'lmaydi, DMARC esa majburiy emas: p/sp=quarantine yoki reject kerak)"])
 
 
 # --- DMARC (RFC 7489) --------------------------------------------------------
@@ -198,6 +224,14 @@ def dmarc_policy(dmarc: dict) -> tuple[str | None, int]:
     except ValueError:
         pct = 100
     return policy, pct
+
+
+def dmarc_enforced(dmarc: dict) -> bool:
+    """DMARC soxta xatni haqiqatan to'xtatadimi: amaldagi siyosat (meros bo'lsa sp=,
+    bo'lmasa p=) reject yoki quarantine, va quarantine pct=0 emas (pct=0 — amalda
+    p=none, DMARCCheck q=0 bilan bir xil)."""
+    policy, pct = dmarc_policy(dmarc)
+    return policy == "reject" or (policy == "quarantine" and pct > 0)
 
 
 @register

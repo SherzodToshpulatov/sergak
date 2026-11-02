@@ -1,7 +1,7 @@
 """Passiv DNS kollektori (fayl nomi dns.py emas: dnspython bilan to'qnashadi).
 
-Faqat ochiq yozuvlar o'qiladi: A/AAAA, MX, TXT (SPF, DMARC), CAA. Har bir
-so'rov dalilga yoziladi.
+Faqat ochiq yozuvlar o'qiladi: A/AAAA, MX, CNAME, TXT (SPF, DMARC), CAA. Har
+bir so'rov dalilga yoziladi.
 
 Ishonchlilik himoyasi: resolver ishlamasa (tarmoq yo'q, filtr, timeout),
 hamma so'rov "yozuv yo'q" bo'lib ko'rinadi va soxta topilma paydo bo'ladi.
@@ -91,6 +91,8 @@ def _rdata_text(rdtype: str, r) -> str | dict:
         return f"{r.preference} {r.exchange.to_text()}"
     if rdtype == "TXT":
         return b"".join(r.strings).decode("utf-8", "replace")
+    if rdtype == "CNAME":
+        return r.target.to_text()
     if rdtype == "CAA":
         return {"flags": r.flags, "tag": r.tag.decode("ascii", "replace").lower(),
                 "value": r.value.decode("utf-8", "replace")}
@@ -167,6 +169,18 @@ def _spf_walk(query, domain: str, record: str) -> tuple[dict, dict]:
     return includes, void
 
 
+def _cname(query, name: str) -> dict:
+    """Nomning o'zidagi CNAME: {status, records, domain, target}. target — maqsad
+    (kichik harf, oxirgi nuqtasiz) yoki None."""
+    res = query(name, "CNAME")
+    target = None
+    if res["status"] == "ok" and res["records"]:
+        target = str(res["records"][0]).lower().rstrip(".")
+    elif res["status"] == "ok":
+        res = {"status": "none", "records": []}
+    return {**res, "domain": name, "target": target}
+
+
 def _caa(query, host: str) -> dict:
     """CAA daraxt bo'ylab qidiriladi (RFC 8659 §3): birinchi topilgan to'plam
     amal qiladi. Qidiruv asosiy domenda (PSL) to'xtaydi: ochiq suffiks
@@ -214,7 +228,15 @@ def collect(host: str, *, resolver=None,
 
         data["mx"] = query(domain, "MX")
 
-        spf = _filtered(query(domain, "TXT"), is_spf)
+        # CNAME bo'lgan nomda boshqa yozuv (TXT ham) bo'lishi mumkin emas (RFC 1034
+        # §3.6.2). TXT so'rovi resolver'da CNAME maqsadiga o'tadi — u boshqa
+        # domenning (masalan, hosting provayderining) SPF'i, saytniki emas. Shuning
+        # uchun CNAME bo'lsa SPF o'qilmaydi: o'z TXT'i yo'q (status none).
+        data["cname"] = _cname(query, domain)
+        if data["cname"]["status"] == "ok":
+            spf = {"status": "none", "records": [], "cname": data["cname"]["target"]}
+        else:                                     # CNAME yo'q yoki so'rov xatosi — avvalgidek
+            spf = _filtered(query(domain, "TXT"), is_spf)
         data["spf"] = {**spf, "domain": domain}
         if spf["status"] == "ok" and len(spf["records"]) == 1:
             data["spf_includes"], data["spf_void"] = _spf_walk(query, domain,

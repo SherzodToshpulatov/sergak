@@ -655,3 +655,80 @@ def test_scan_survives_collector_failures(monkeypatch):
     assert "kutilmagan xato" in rep.evidence.dns["error"]
     assert set(rep.score.not_measured) == {"tls_cert", "tls_protocol", "caa", "dmarc", "spf"}
     assert (rep.score.P, rep.score.E) == (100.0, 100.0)
+
+
+# --- rules-v2.3: SPF domeni CNAME --------------------------------------------
+
+CNAME_OK = {"status": "ok", "records": ["app.paas.example."], "domain": "t.uz",
+            "target": "app.paas.example"}
+SPF_CNAME = {"status": "none", "records": [], "cname": "app.paas.example"}
+
+
+@pytest.mark.parametrize("dmarc,inherited,status", [
+    (("v=DMARC1; p=reject",), False, Status.NOT_APPLICABLE),
+    (("v=DMARC1; p=quarantine",), False, Status.NOT_APPLICABLE),
+    (("v=DMARC1; p=quarantine; pct=50",), False, Status.NOT_APPLICABLE),
+    (("v=DMARC1; p=none; sp=reject",), True, Status.NOT_APPLICABLE),   # meros: sp
+    (("v=DMARC1; p=reject",), True, Status.NOT_APPLICABLE),            # meros, sp yo'q: p
+    (("v=DMARC1; p=reject; sp=none",), True, Status.MISSING),
+    (("v=DMARC1; p=quarantine; pct=0",), False, Status.MISSING),       # amalda p=none
+    (("v=DMARC1; p=none",), False, Status.MISSING),
+    (("v=DMARC1; p=reject", "v=DMARC1; p=reject"), False, Status.MISSING),  # bir nechta
+    (("v=DMARC1",), False, Status.MISSING),                             # p= yo'q
+    (NONE, False, Status.MISSING),
+    (ERROR, False, Status.NOT_MEASURED),
+])
+def test_spf_cname_depends_on_dmarc(dmarc, inherited, status):
+    d = dnsd(spf=SPF_CNAME, dmarc=dmarc, inherited=inherited, cname=CNAME_OK)
+    f = SPFCheck().run(ev(dns=d))
+    assert f.status == status
+    assert f.observed[0] == "t.uz CNAME app.paas.example"
+    if status == Status.NOT_APPLICABLE:
+        assert f.issues == ["CNAME'ga TXT/SPF qo'yib bo'lmaydi; himoyani DMARC ta'minlaydi"]
+
+
+@pytest.mark.parametrize("cname", [None, {"status": "none", "records": []},
+                                   {"status": "error", "records": [], "error": "x"}])
+def test_spf_without_cname_unchanged(cname):
+    """CNAME yo'q, so'rov xatosi yoki eski dalil (cname kaliti yo'q) — avvalgidek."""
+    kw = {} if cname is None else {"cname": cname}
+    assert SPFCheck().run(ev(dns=dnsd(spf=NONE, **kw))).status == Status.MISSING
+    assert SPFCheck().run(ev(dns=dnsd(**kw))).quality == 1.0
+
+
+def test_collector_cname_skips_spf_txt():
+    r = FakeResolver({
+        ("api.t.uz", "A"): A,
+        ("api.t.uz", "CNAME"): [SimpleNamespace(target=SimpleNamespace(
+            to_text=lambda: "App.PaaS.example."))],
+        ("api.t.uz", "TXT"): [txt("v=spf1 include:paas.example ~all")],   # maqsadniki
+        ("_dmarc.t.uz", "TXT"): [txt("v=DMARC1; p=reject")],
+    })
+    data, log = dnsrec.collect("api.t.uz", resolver=r)
+    assert data["cname"] == {"status": "ok", "records": ["App.PaaS.example."],
+                             "domain": "api.t.uz", "target": "app.paas.example"}
+    assert data["spf"] == {"status": "none", "records": [], "cname": "app.paas.example",
+                           "domain": "api.t.uz"}
+    assert ("api.t.uz", "TXT") not in r.asked                  # maqsad TXT'i o'qilmaydi
+    assert "spf_includes" not in data
+    assert "dns:api.t.uz?type=CNAME" in [x.url for x in log]
+    f = SPFCheck().run(ev(dns=data))
+    assert f.status == Status.NOT_APPLICABLE
+    assert f.observed == ["api.t.uz CNAME app.paas.example", "DMARC (t.uz): reject"]
+
+
+def test_collector_cname_error_reads_txt_as_before():
+    r = FakeResolver({
+        ("t.uz", "A"): A,
+        ("t.uz", "CNAME"): dns.exception.Timeout(),
+        ("t.uz", "TXT"): [txt("v=spf1 -all")],
+    })
+    data, _ = dnsrec.collect("t.uz", resolver=r)
+    assert data["cname"]["status"] == "error" and data["cname"]["target"] is None
+    assert data["spf"]["records"] == ["v=spf1 -all"]
+    assert SPFCheck().run(ev(dns=data)).quality == 1.0
+
+
+def test_collector_no_cname():
+    data, _ = dnsrec.collect("t.uz", resolver=FakeResolver({("t.uz", "A"): A}))
+    assert data["cname"] == {"status": "none", "records": [], "domain": "t.uz", "target": None}

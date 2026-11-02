@@ -908,6 +908,47 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
     - ✔ Middleware `SecurityHeaders` ichida: 308/400 javoblarda ham xavfsizlik
       header'lari bor.
 
+63. **rules-v2.3: SPF domeni CNAME — DMARC majburiy bo'lsa `spf` taalluqli emas
+    (Sergak 0.4.2, sxema 4 o'zgarmaydi; 2026-11-02).** Qoida — muallifniki (sabab:
+    `api.sergak.dev` — Heroku'ga CNAME, unga TXT/SPF qo'yib bo'lmaydi).
+    - ⚠ (muallif) DNS kollektori SPF domenining (`dns.domain` — host, "www." siz) CNAME'ini
+      so'raydi va dalilga yozadi (`dns.cname`: status, records, `target` — maqsad, kichik
+      harf, nuqtasiz). CNAME bo'lsa SPF TXT **so'ralmaydi**: resolver TXT so'rovida CNAME
+      maqsadiga o'tadi, u esa boshqa domenning (hosting provayderining) SPF'i.
+      `dns.spf = {status: none, records: [], cname: <maqsad>}` (CNAME nomda o'z TXT'i
+      bo'lmaydi — RFC 1034 §3.6.2).
+    - ⚠ (muallif) CNAME bo'lsa va DMARC (o'zi yoki meros) majburiy bo'lsa — `spf =
+      not_applicable`, sabab "CNAME'ga TXT/SPF qo'yib bo'lmaydi; himoyani DMARC
+      ta'minlaydi"; observed: `<domen> CNAME <maqsad>`, `DMARC (<domen>): <siyosat>`.
+      DMARC majburiy bo'lmasa — `missing` (avvalgidek).
+    - ⚠ (status) "Majburiy" = amaldagi siyosat (`dmarc_policy`: meros bo'lsa `sp=`,
+      bo'lmasa `p=`) `reject` (istalgan pct) yoki `quarantine` va `pct > 0`.
+      `quarantine; pct=0` — amalda `p=none` (DMARC check'i ham q=0) → `missing`.
+      `quarantine; 0<pct<100` (DMARC q=0.5) → taalluqli emas. Bir nechta DMARC yozuvi,
+      `p=` yo'q yoki yaroqsiz — majburiy emas → `missing`.
+    - ⚠ (status) CNAME bo'lsa-yu DMARC so'rovi xato bilan tugasa — `spf = not_measured`
+      (taalluqli emasmi yoki yo'qmi, aniqlab bo'lmaydi).
+    - ✔ CNAME so'rovi xato bilan tugasa (`dns.cname.status = error`) — SPF avvalgidek
+      TXT'dan o'qiladi (v2.2 bilan bir xil); eski dalilda `dns.cname` yo'q — avvalgidek.
+    - ⚠ (status, yangi skanlar) Kollektor o'zgargani uchun: CNAME domen DMARC'siz yoki
+      DMARC majburiy bo'lmasa, v2.2 da CNAME maqsadining SPF'i bo'yicha baholangan
+      (masalan, q=1) bo'lsa, endi `missing`. Saqlangan dalillar qayta baholanganda
+      o'zgarmaydi (ularda `dns.cname` yo'q).
+    - ✔ Faqat SPF domeni tekshiriladi, host emas: `www.<domen>` CNAME bo'lsa ham SPF
+      `<domen>` da (u CNAME emas) — v2.2 dagidek o'qiladi.
+    - ✔ Korpus: `spf-cname-dmarc-enforced` (meros `p=reject`) va
+      `spf-cname-dmarc-not-enforced` (meros `p=reject; sp=none`); `expected.json`
+      `rules-v2.3` bilan qotirildi. Frontend fixture'lari qayta eksport qilindi.
+    - **v2.2 → v2.3 farqi** (`rules-v2.2` va joriy yadro bilan to'g'ridan-to'g'ri
+      baholash: 17 korpus holati + 5 review hisoboti + review-private; `python
+      scripts/check_rules_invariant.py --no-pytest --ref rules-v2.2` ham) — faqat
+      bitta holat:
+
+      | holat (korpus) | check | rules-v2.2 | rules-v2.3 |
+      |---|---|---|---|
+      | SPF domeni CNAME, DMARC majburiy (`spf-cname-dmarc-enforced`) | `spf` | `missing` | `not_applicable` (sababi bilan) |
+      | SPF domeni CNAME, DMARC majburiy emas (`spf-cname-dmarc-not-enforced`) | `spf` | `missing` | `missing` (farq yo'q) |
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
@@ -948,7 +989,7 @@ kalit — `SchemaError`.
 | `http_tls_verified` | yuqoridagi bilan bir xil (manba) |
 | `tls_errors` | `[{url, code, error}]` — redirect zanjiridagi har bir sertifikat xatosi |
 | `tls` | TLS kollektori: `protocol`, `cipher`, `verified`, `verify_code`, `verify_error`, `issuer`, `subject`, `san`, `not_before`, `not_after`, `self_signed`, `interception_suspected`, `chain_len`, `aia{chain_completed, measured, fetched[{url, subjects, verify, error}], error, verifier_reason}`; yoki `skipped` / `error` / `handshake_error` + `protocol_rejected`; `null` — yig'ilmagan |
-| `dns` | DNS kollektori: `host`, `domain`, `reliable`, `unreliable_reason`, `address{A,AAAA}`, `mx`, `spf`, `spf_includes{}`, `spf_void{"a:dom"/"mx:dom"/"exists:dom": {status, error}}`, `dmarc{…, domain, inherited, inherited_from}`, `caa{…, domain, inherited_from}`; har bir so'rov `{status: ok/none/error, records, error}`; yoki `skipped` / `error`; `null` — yig'ilmagan |
+| `dns` | DNS kollektori: `host`, `domain`, `reliable`, `unreliable_reason`, `address{A,AAAA}`, `mx`, `cname{status, records, domain, target}` (rules-v2.3, Sergak 0.4.2 dan; SPF domenidagi CNAME), `spf` (CNAME bo'lsa `{status: none, records: [], cname: <maqsad>, domain}` — TXT o'qilmagan), `spf_includes{}`, `spf_void{"a:dom"/"mx:dom"/"exists:dom": {status, error}}`, `dmarc{…, domain, inherited, inherited_from}`, `caa{…, domain, inherited_from}`; har bir so'rov `{status: ok/none/error, records, error}`; yoki `skipped` / `error`; `null` — yig'ilmagan |
 | `toolchain` | `{sergak, publicsuffixlist, certifi, dnspython, cryptography, httpx}` versiyalari (httpx — Sergak 0.2.0 dan); `null` — eski dalil |
 | `port_policy` | qo'llangan port siyosati — ruxsat etilgan portlar ro'yxati; `null` — cheklovsiz (CLI standarti). Sxema 2 dan |
 

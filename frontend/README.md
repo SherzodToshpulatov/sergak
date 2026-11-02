@@ -98,7 +98,7 @@ oshirilgan va ikki tomondan test qilinadi:
 ```json
 { "scan_id": "…", "status": "queued|running|done|failed", "url": "https://<host>/", "requested_url": "…" | null,
   "created_at": "2026-10-19T08:00:00+00:00", "started_at": "…", "finished_at": "…",
-  "error": null, "rules_version": "rules-v2.2" | null, "report": Report | null }
+  "error": null, "rules_version": "rules-v2.3" | null, "report": Report | null }
 ```
 
 Frontend har 1.5 s da so'raydi (ko‘pi bilan ~6 daqiqa: IP lock va 60 s qayta urinish). Vaqtlar doim UTC belgisi
@@ -108,9 +108,9 @@ yadrodagi `Report.to_dict()` (schema_version 4; kalitlar — asosiy `README.md`,
 
 ```json
 {
-  "schema_version": 4, "engine_version": "0.4.1",
+  "schema_version": 4, "engine_version": "0.4.2",
   "valid": true, "complete": true, "http_tls_verified": true,
-  "rules_version": "rules-v2.2", "analyzer_version": "0.4.1",
+  "rules_version": "rules-v2.3", "analyzer_version": "0.4.2",
   "analyzed_at": "2026-10-19T08:00:00+00:00", "reanalyzed": false,
   "evidence": { "url": "…", "final_url": "…", "collected_at": "…", "…": "…" },
   "findings": [
@@ -143,7 +143,7 @@ hisobotning o'zi; sxema 0–2 hisobotda `rules_version` yo'q — `null` (`/skan`
 
 ```json
 {
-  "pool": "research", "rules_version": "rules-v2.2",
+  "pool": "research", "rules_version": "rules-v2.3",
   "n_sites": 15, "n_valid": 15, "n_complete": 14, "n_anonymized": 9, "n_other_rules": 0,
   "summary":   { "median_P": 92.0, "median_E": 42.0, "median_T": 0.28, "theater_share": 0.29 },
   "per_control": [ { "check_id": "csp", "layer": "browser", "n": 14,

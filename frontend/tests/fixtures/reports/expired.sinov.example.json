@@ -4,8 +4,8 @@
   "valid": true,
   "complete": true,
   "http_tls_verified": false,
-  "rules_version": "rules-v2.2",
-  "analyzer_version": "0.4.1",
+  "rules_version": "rules-v2.3",
+  "analyzer_version": "0.4.2",
   "analyzed_at": "2026-10-17T10:00:00+00:00",
   "reanalyzed": true,
   "evidence": {

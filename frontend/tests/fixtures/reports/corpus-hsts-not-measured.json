@@ -1,11 +1,11 @@
 {
   "schema_version": 4,
-  "engine_version": "0.4.1",
+  "engine_version": "0.4.2",
   "valid": true,
   "complete": false,
   "http_tls_verified": false,
-  "rules_version": "rules-v2.2",
-  "analyzer_version": "0.4.1",
+  "rules_version": "rules-v2.3",
+  "analyzer_version": "0.4.2",
   "analyzed_at": "2026-10-17T00:00:00+00:00",
   "reanalyzed": false,
   "evidence": {
