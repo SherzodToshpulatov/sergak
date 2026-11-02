@@ -858,6 +858,21 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
     - ✔ README: `ps:scale web=1:eco worker=1:eco`, `heroku ps` bilan tekshirish, Billing'da
       Eco Dynos Plan obunasi.
 
+60. **59-bandga muallif tuzatishlari (2026-11-02).** 59-banddagi CSP ikki qatlami va API
+    header'lari bo'yicha qarorlar o'rniga:
+    - ✔ CSP faqat `vercel.json` header'ida, `connect-src 'self' <API origin>` aniq; `<meta>`
+      CSP olib tashlandi. Repozitoriyda namuna `https://sergak-api.invalid` (`.invalid` —
+      zaxira TLD): haqiqiy origin yozilmaguncha Vercel build'i yiqiladi. Build
+      (`checkVercelCsp`) `vercel.json` dagi yagona origin `VITE_API_BASE_URL` origin'i
+      bilan bir xilligini tekshiradi; `VITE_API_BASE_URL` berilmagan build (CI) —
+      solishtirilmaydi.
+    - ✔ Shriftlar o'zgarishsiz (`'self'`).
+    - ✔ API'ga `Permissions-Policy: camera=(), microphone=(), geolocation=()` va
+      `Cross-Origin-Opener-Policy: same-origin`; qabul testi API uchun ham to'liq q = 1
+      kutadi (header olib tashlansa — kamchilik sifatida chiqishi ham testda).
+    - ✔ `/docs`, `/redoc` faqat `SERGAK_API_ENV=dev` da; production'da `404`.
+      `/openapi.json` qoladi.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

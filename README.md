@@ -187,8 +187,11 @@ frontend birinchi so'rovda "Server uyg'onmoqda" ko'rsatadi.
 API har bir javobga (404, 422, 429, CORS preflight ham) xavfsizlik header'larini
 qo'yadi: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`,
 `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
-`Strict-Transport-Security: max-age=31536000; includeSubDomains`. `Server` header'i
-yuborilmaydi (uvicorn `--no-server-header`, ilova darajasida ham olib tashlanadi).
+`Strict-Transport-Security: max-age=31536000; includeSubDomains`,
+`Permissions-Policy: camera=(), microphone=(), geolocation=()`,
+`Cross-Origin-Opener-Policy: same-origin`. `Server` header'i yuborilmaydi (uvicorn
+`--no-server-header`, ilova darajasida ham olib tashlanadi). Production'da `/docs` va
+`/redoc` o'chirilgan (faqat `SERGAK_API_ENV=dev` da), `/openapi.json` qoladi.
 
 Tekshiruv: `/health` da `"passive": true`; `heroku run -a <app> sergak-api check-image`
 (chiqish kodi 0); `heroku run -a <app> sergak-api import-research /dev/null` — chiqish
@@ -209,22 +212,25 @@ API'ga rewrite yoki proksi yo'q) va xavfsizlik header'lari: CSP, HSTS
 `Permissions-Policy: camera=(), microphone=(), geolocation=()`,
 `Cross-Origin-Opener-Policy: same-origin`.
 
-CSP ikki qatlamda, chunki Vercel `vercel.json` ni build'dan oldin o'qiydi va unda
-muhit o'zgaruvchisi ishlatib bo'lmaydi (brauzer ikkala siyosatni ham bajaradi):
+CSP: `default-src`/`script-src`/`style-src`/`font-src 'self'`, `img-src 'self' data:`,
+`connect-src 'self' <API origin>`, `object-src 'none'`, `base-uri 'self'`,
+`form-action 'self'`, `frame-ancestors 'none'`. Shriftlar (`@fontsource`) bundle
+ichida — Google Fonts kerak emas.
 
-| Qayerda | `connect-src` | Qolgani |
-|---|---|---|
-| `vercel.json` header'i | `'self' https:` | `default-src`/`script-src`/`style-src`/`font-src 'self'`, `img-src 'self' data:`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'` |
-| build'da `index.html` ga `<meta>` (`vite.config.js`) | `'self' <VITE_API_BASE_URL origin'i>` | xuddi shu (`frame-ancestors` meta'da ishlamaydi) |
-
-Natijada brauzer faqat o'z domeni va aniq API origin'iga ulanadi. Shriftlar
-(`@fontsource`) bundle ichida — Google Fonts kerak emas. Production build'da demo (mock)
+**API origin'i `vercel.json` da aniq yoziladi.** Repozitoriyda namuna
+`https://sergak-api.invalid` turadi — deploy'dan oldin uni Heroku manzilingizga
+almashtiring (`connect-src 'self' https://<app>.herokuapp.com`, yo'lsiz). Vercel
+`vercel.json` ni build'dan oldin o'qiydi va muhit o'zgaruvchilarini qo'llamaydi,
+shuning uchun build (`vite.config.js`, `checkVercelCsp`) undagi origin
+`VITE_API_BASE_URL` origin'i bilan bir xilligini tekshiradi: farq bo'lsa (yoki
+`connect-src` da bir nechta origin bo'lsa) build yiqiladi. Production build'da demo (mock)
 ma'lumot yo'q; API javob bermasa yoki kechiksa — "Server uyg'onmoqda" va avtomatik
 qayta urinish; ishga tushganda `/health` dan API versiyasi, sxema va qoidalar
 versiyasi tekshiriladi (`frontend/README.md`).
 
 ```sh
 cd frontend
+# vercel.json: connect-src 'self' https://<app>.herokuapp.com  (commit qiling)
 vercel link
 vercel env add VITE_API_BASE_URL production     # https://<app>.herokuapp.com
 vercel --prod
@@ -247,8 +253,7 @@ Skript brauzer qatlamida q < 1 (yoki o'lchanmagan) check'larni sababi va tavsiya
 bilan chiqaradi; taalluqli bo'lmaganlar (masalan, cookie'siz saytda `cookies`)
 hisobga olinmaydi. Chiqish kodi: 0 — hammasi q = 1, 1 — kamchilik bor, 2 — skan
 bajarilmadi. Joriy header'lar bilan kutilgan natija (`tests/test_acceptance_scan.py`):
-frontend — hammasi q = 1; API — `permissions` va `coop` `missing` (API'ga bu
-header'lar qo'yilmagan).
+frontend ham, API ham — hammasi q = 1, chiqish kodi 0.
 
 ## Passiv tamoyil
 
