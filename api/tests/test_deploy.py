@@ -229,3 +229,76 @@ def test_dockerfile_installs_only_core_and_api():
     assert copies == ["pyproject.toml", "sergak", "api/pyproject.toml", "api/sergak_api"]
     assert "RUN sergak-api check-image" in text
     assert "ARG SERGAK_API_RESEARCH_IMPORT=true" in text
+
+
+# --- Xavfsizlik header'lari --------------------------------------------------
+
+API_HEADERS = {
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+}
+
+
+def _assert_security_headers(r):
+    for k, v in API_HEADERS.items():
+        assert r.headers.get_list(k) == [v], k              # bitta, takrorsiz
+    assert "server" not in r.headers
+
+
+@pytest.mark.parametrize("method,path,kw", [
+    ("get", "/health", {}),
+    ("get", "/scan/00000000-0000-4000-8000-000000000000", {}),          # 404
+    ("get", "/yoq", {}),                                                # marshrut yo'q
+    ("post", "/scan", {"json": {"url": "https://a.uz", "mode": "x"}}),  # 422
+    ("post", "/scan", {"json": {"url": "https://a.uz"}}),               # 202
+    ("get", "/stats?pool=public", {}),
+])
+def test_security_headers_on_all_responses(client, method, path, kw):
+    _assert_security_headers(getattr(client, method)(path, **kw))
+
+
+def test_security_headers_on_429_and_cors_preflight(client):
+    for d in ("a.uz", "b.uz", "c.uz"):
+        client.post("/scan", json={"url": f"https://{d}"})
+    r = client.post("/scan", json={"url": "https://d.uz"})
+    assert r.status_code == 429
+    _assert_security_headers(r)
+    pre = client.options("/scan", headers={"Origin": "http://localhost:5173",
+                                           "Access-Control-Request-Method": "POST"})
+    assert pre.status_code == 200
+    _assert_security_headers(pre)
+
+
+def test_app_server_header_removed():
+    """Ilova `Server` qo'ysa ham olib tashlanadi (uvicorn'niki — --no-server-header)."""
+    import asyncio
+    from sergak_api.app import SecurityHeaders
+
+    async def inner(scope, receive, send):
+        await send({"type": "http.response.start", "status": 200,
+                    "headers": [(b"server", b"uvicorn/0.54.0"), (b"x-a", b"1")]})
+    sent = []
+
+    async def send(m):
+        sent.append(m)
+    asyncio.run(SecurityHeaders(inner)({"type": "http"}, None, send))
+    names = [k for k, _ in sent[0]["headers"]]
+    assert b"server" not in names and b"x-a" in names
+
+
+def test_uvicorn_without_server_header():
+    for f in ("heroku.yml", "Dockerfile", "docker-compose.yml"):
+        text = (ROOT / f).read_text(encoding="utf-8")
+        for line in text.splitlines():
+            if "uvicorn --factory" in line and not line.lstrip().startswith("#"):
+                assert "--no-server-header" in line, f
+
+
+def test_acceptance_test_mirrors_api_headers():
+    """tests/test_acceptance_scan.py dagi API_HEADERS ilovaning header'lari bilan bir xil."""
+    from sergak_api.app import SECURITY_HEADERS
+    text = (ROOT / "tests" / "test_acceptance_scan.py").read_text(encoding="utf-8")
+    for name, value in SECURITY_HEADERS:
+        assert value.decode() in text, name

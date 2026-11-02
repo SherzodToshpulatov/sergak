@@ -43,7 +43,7 @@ services:
     command:
       - sh
       - -c
-      - sergak-api migrate && exec uvicorn --factory sergak_api.app:create_app --host 0.0.0.0 --port 8000
+      - sergak-api migrate && exec uvicorn --factory sergak_api.app:create_app --host 0.0.0.0 --port 8000 --no-server-header
     environment:
       <<: *api-env
       SERGAK_API_IP_HASH_KEY: ${SERGAK_API_IP_HASH_KEY:?SERGAK_API_IP_HASH_KEY kerak}

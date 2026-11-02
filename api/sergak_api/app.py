@@ -53,6 +53,38 @@ def _scan_id_or_404(scan_id: str) -> str:
     return str(u)
 
 
+# Barcha javoblarga (404, 422, 429, CORS preflight ham). API faqat JSON beradi:
+# hech qanday resurs yuklanmaydi va sahifa ramkaga qo'yilmaydi.
+SECURITY_HEADERS = (
+    (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'"),
+    (b"x-content-type-options", b"nosniff"),
+    (b"referrer-policy", b"no-referrer"),
+    (b"strict-transport-security", b"max-age=31536000; includeSubDomains"),
+)
+_SECURITY_NAMES = {name for name, _ in SECURITY_HEADERS} | {b"server"}
+
+
+class SecurityHeaders:
+    """ASGI middleware: xavfsizlik header'larini qo'yadi va ilova darajasidagi
+    `Server` header'ini olib tashlaydi (uvicorn'niki — `--no-server-header`)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = [(k, v) for k, v in message.get("headers", [])
+                           if k.lower() not in _SECURITY_NAMES]
+                message = {**message, "headers": headers + list(SECURITY_HEADERS)}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
 def create_app(settings: Settings | None = None, session_factory=None, queue=None) -> FastAPI:
     settings = settings or get_settings()
     session_factory = session_factory or make_session_factory(settings.database_url)
@@ -71,6 +103,7 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                            allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+    app.add_middleware(SecurityHeaders)            # oxirgi qo'shilgan — eng tashqi qatlam
 
     @app.post("/scan", status_code=202)
     async def create_scan(body: ScanRequest, request: Request):

@@ -31,5 +31,6 @@ EXPOSE 8000
 # PORT — Heroku beradi; lokal — 8000.
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ.get('PORT', '8000'), timeout=4)"
-# X-Forwarded-For'ni uvicorn emas, ilova o'zi o'qiydi (SERGAK_API_TRUST_PROXY, oxirgi qiymat).
-CMD ["sh", "-c", "exec uvicorn --factory sergak_api.app:create_app --host 0.0.0.0 --port ${PORT:-8000} --no-proxy-headers"]
+# X-Forwarded-For'ni uvicorn emas, ilova o'zi o'qiydi (SERGAK_API_TRUST_PROXY, oxirgi qiymat);
+# Server header'i yuborilmaydi (versiya oshkor qilinmaydi).
+CMD ["sh", "-c", "exec uvicorn --factory sergak_api.app:create_app --host 0.0.0.0 --port ${PORT:-8000} --no-proxy-headers --no-server-header"]

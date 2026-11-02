@@ -17,7 +17,7 @@ release:
     - sergak-api release
 run:
   # Ishga tushishda (lifespan) assert_passive_only — aktiv check bo'lsa web ishga tushmaydi.
-  web: uvicorn --factory sergak_api.app:create_app --host 0.0.0.0 --port $PORT --no-proxy-headers
+  web: uvicorn --factory sergak_api.app:create_app --host 0.0.0.0 --port $PORT --no-proxy-headers --no-server-header
   worker:
     # Worker ham ishga tushishda assert_passive_only (worker.startup).
     command:
