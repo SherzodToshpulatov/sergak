@@ -165,12 +165,16 @@ class SPFCheck(DnsCheck):
 
 
     def _cname(self, evidence: Evidence, spf: dict, cname: dict) -> Finding:
-        """rules-v2.3: domen CNAME — unga TXT/SPF qo'yib bo'lmaydi (RFC 1034 §3.6.2),
-        CNAME maqsadining SPF'i esa saytniki emas (kollektor uni o'qimaydi).
+        """rules-v2.3: domen CNAME — unga TXT/SPF qo'yib bo'lmaydi (RFC 1034 §3.6.2).
+        CNAME maqsadining SPF'i (TXT javobida bo'lsa ham) saytniki emas va hech
+        qachon SPF sifatida baholanmaydi — faqat observed'da ko'rsatiladi.
         DMARC (o'zi yoki meros, amaldagi p/sp) majburiy bo'lsa — soxta xatni DMARC
         to'xtatadi: SPF taalluqli emas. Aks holda — SPF yo'q (avvalgidek)."""
         name = spf.get("domain") or cname.get("domain") or evidence.dns.get("domain", "")
-        observed = [f"{name} CNAME {cname.get('target') or '?'}"]
+        target = cname.get("target") or "?"
+        observed = [f"{name} CNAME {target}"]
+        observed += [f"{target} TXT (CNAME maqsadiniki, baholanmadi): {r}"
+                     for r in spf.get("records") or []]
         dmarc = evidence.dns.get("dmarc") or {}
         if dmarc.get("status") == "error":
             return self.unmeasured(f"{name} CNAME: SPF taalluqliligi DMARC'ga bog'liq, "

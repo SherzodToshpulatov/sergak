@@ -26,7 +26,7 @@ NO_USABLE = "complete va valid skan yo'q"
 
 
 NOT_DEV = Scan.source != DEV_SOURCE
-RULES_VERSION_PATTERN = r"^rules-v\d+\.\d+$"
+RULES_VERSION_PATTERN = r"^rules-v\d+\.\d+(?:\.\d+)?$"   # rules-v2.3, rules-v2.3.1
 
 
 def _usable(pool: str):

@@ -17,7 +17,7 @@ def cases():
 
 def test_expected_matches_cases_and_current_engine():
     exp = json.loads((CORPUS / "expected.json").read_text())
-    assert exp["ref"] == RULES_BASELINE == "rules-v2.3" and exp["engine_version"] == "0.4.2"
+    assert exp["ref"] == RULES_BASELINE == "rules-v2.3.1" and exp["engine_version"] == "0.4.3"
     assert set(exp["results"]) == set(cases())
     for name, ev in cases().items():
         rep = Engine().analyze(Evidence.from_dict(ev))
@@ -78,3 +78,7 @@ def test_spf_cname_cases():
     assert f.issues == ["CNAME'ga TXT/SPF qo'yib bo'lmaydi; himoyani DMARC ta'minlaydi"]
     assert f.observed[0] == "app.site.example CNAME app.paas.example"
     assert spf("spf-cname-dmarc-not-enforced").status.value == "missing"
+    # CNAME maqsadida SPF bor (v2.2: q=1) — hech qachon SPF sifatida baholanmaydi
+    f = spf("spf-cname-target-spf")
+    assert f.status.value == "missing"
+    assert "baholanmadi" in f.observed[1]

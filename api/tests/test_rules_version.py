@@ -73,10 +73,17 @@ def test_stats_other_version_by_param(client, mixed_rules):
     assert d["n_other_rules"] == 4                     # 3 × joriy + nomalum.uz
 
 
-@pytest.mark.parametrize("bad", ["", "v2.0", "rules-v2", "rules-v2.0; drop", "RULES-V2.0"])
+@pytest.mark.parametrize("bad", ["", "v2.0", "rules-v2", "rules-v2.0; drop", "RULES-V2.0",
+                                 "rules-v2.3.1.1", "rules-v2.3."])
 def test_stats_rules_version_validated(client, bad):
     r = client.get("/stats", params={"pool": "research", "rules_version": bad})
     assert r.status_code == 422
+
+
+@pytest.mark.parametrize("good", ["rules-v2.3", "rules-v2.3.1"])
+def test_stats_rules_version_patch_accepted(client, good):
+    r = client.get("/stats", params={"pool": "research", "rules_version": good})
+    assert r.status_code == 200 and r.json()["rules_version"] == good
 
 
 def test_stats_no_other_rules_is_zero(client, session_factory):

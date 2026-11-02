@@ -1,7 +1,7 @@
 {
-  "_izoh": "rules-v2.3 (sergak 0.4.2) dvigateli bilan qotirilgan. Qo'lda o'zgartirmang: scripts/check_rules_invariant.py --freeze-corpus",
-  "ref": "rules-v2.3",
-  "engine_version": "0.4.2",
+  "_izoh": "rules-v2.3.1 (sergak 0.4.3) dvigateli bilan qotirilgan. Qo'lda o'zgartirmang: scripts/check_rules_invariant.py --freeze-corpus",
+  "ref": "rules-v2.3.1",
+  "engine_version": "0.4.3",
   "results": {
     "cookies-no-flags": {
       "csp": [
@@ -1054,6 +1054,76 @@
       ]
     },
     "spf-cname-dmarc-not-enforced": {
+      "csp": [
+        "ok",
+        1.0
+      ],
+      "hsts": [
+        "ok",
+        1.0
+      ],
+      "xfo": [
+        "ok",
+        1.0
+      ],
+      "clickjacking": [
+        "ok",
+        1.0
+      ],
+      "xcto": [
+        "ok",
+        1.0
+      ],
+      "xxp": [
+        "ok",
+        1.0
+      ],
+      "referrer": [
+        "ok",
+        1.0
+      ],
+      "permissions": [
+        "ok",
+        1.0
+      ],
+      "coop": [
+        "ok",
+        1.0
+      ],
+      "cookies": [
+        "ok",
+        1.0
+      ],
+      "disclosure": [
+        "ok",
+        1.0
+      ],
+      "https_redirect": [
+        "ok",
+        1.0
+      ],
+      "tls_cert": [
+        "ok",
+        1.0
+      ],
+      "tls_protocol": [
+        "ok",
+        1.0
+      ],
+      "caa": [
+        "ok",
+        1.0
+      ],
+      "spf": [
+        "missing",
+        0.0
+      ],
+      "dmarc": [
+        "misconfigured",
+        0.0
+      ]
+    },
+    "spf-cname-target-spf": {
       "csp": [
         "ok",
         1.0

@@ -55,12 +55,12 @@ e'tiborga olinmaydi, sxemasiz kiritish ham qabul qilinadi, asl manzil
   HTTPS'dan HTTP'ga yo'naltirsa: asosiy o'lchov HTTP javobidan, `tls_cert` va
   `tls_protocol` — "yo'q".
 
-- **SPF domeni CNAME** (rules-v2.3): CNAME'ga TXT/SPF qo'yib bo'lmaydi, CNAME
-  maqsadining SPF'i o'qilmaydi. DMARC (o'zi yoki meros) `quarantine`/`reject` bo'lsa —
+- **SPF domeni CNAME** (rules-v2.3, v2.3.1): CNAME'ga TXT/SPF qo'yib bo'lmaydi; CNAME
+  TXT javobining zanjiridan aniqlanadi, maqsadning SPF'i hech qachon baholanmaydi. DMARC (o'zi yoki meros) `quarantine`/`reject` bo'lsa —
   `spf` "taalluqli emas", aks holda "yo'q".
 
 Asoslar va v2.0 dan farqlar: [`review/DECISIONS.md`](review/DECISIONS.md), 54-band
-(v2.2 — 56, v2.3 — 63).
+(v2.2 — 56, v2.3 va v2.3.1 — 63).
 
 Chiqish namunasi (qisqartirilgan, raqamlar tasviriy):
 

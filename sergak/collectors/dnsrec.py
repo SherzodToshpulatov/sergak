@@ -1,7 +1,7 @@
 """Passiv DNS kollektori (fayl nomi dns.py emas: dnspython bilan to'qnashadi).
 
-Faqat ochiq yozuvlar o'qiladi: A/AAAA, MX, CNAME, TXT (SPF, DMARC), CAA. Har
-bir so'rov dalilga yoziladi.
+Faqat ochiq yozuvlar o'qiladi: A/AAAA, MX, TXT (SPF, DMARC), CAA. Har bir
+so'rov dalilga yoziladi; SPF domenining CNAME'i TXT javobining zanjiridan.
 
 Ishonchlilik himoyasi: resolver ishlamasa (tarmoq yo'q, filtr, timeout),
 hamma so'rov "yozuv yo'q" bo'lib ko'rinadi va soxta topilma paydo bo'ladi.
@@ -91,8 +91,6 @@ def _rdata_text(rdtype: str, r) -> str | dict:
         return f"{r.preference} {r.exchange.to_text()}"
     if rdtype == "TXT":
         return b"".join(r.strings).decode("utf-8", "replace")
-    if rdtype == "CNAME":
-        return r.target.to_text()
     if rdtype == "CAA":
         return {"flags": r.flags, "tag": r.tag.decode("ascii", "replace").lower(),
                 "value": r.value.decode("utf-8", "replace")}
@@ -103,13 +101,19 @@ class _Querier:
     def __init__(self, resolver, log: list[RequestLog]):
         self.resolver, self.log = resolver, log
 
-    def __call__(self, name: str, rdtype: str) -> dict:
+    def __call__(self, name: str, rdtype: str, *, chain: bool = False) -> dict:
+        """chain=True — natijaga `canonical` ham qo'shiladi: javobdagi CNAME zanjiri
+        oxiridagi nom (kichik harf, nuqtasiz) yoki None (aniqlab bo'lmadi)."""
         import dns.resolver
+        canonical = {"name": None}
 
         def resolve():
             try:
-                return self.resolver.resolve(name, rdtype)
-            except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+                answer = self.resolver.resolve(name, rdtype)
+                canonical["name"] = _canonical_name(answer)
+                return answer
+            except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer) as e:
+                canonical["name"] = _canonical_name(e)
                 return None                     # javob bor: yozuv yo'q
         try:
             answer, _ = retry.call(
@@ -117,9 +121,26 @@ class _Querier:
                 entry=lambda: RequestLog("DNS", f"dns:{name}?type={rdtype}", None))
         except Exception as e:  # noqa: BLE001  timeout, SERVFAIL — qayta urinishdan keyin
             return {"status": "error", "records": [], "error": retry.describe(e)}
+        extra = {"canonical": canonical["name"]} if chain else {}
         if answer is None:
-            return {"status": "none", "records": []}
-        return {"status": "ok", "records": [_rdata_text(rdtype, r) for r in answer]}
+            return {"status": "none", "records": [], **extra}
+        return {"status": "ok", "records": [_rdata_text(rdtype, r) for r in answer], **extra}
+
+
+def _canonical_name(obj) -> str | None:
+    """dnspython Answer (canonical_name), NXDOMAIN (canonical_name) yoki NoAnswer
+    (response().canonical_name()) dan CNAME zanjiri oxiridagi nom; aniqlanmasa None."""
+    try:
+        name = getattr(obj, "canonical_name", None)
+        if name is None and hasattr(obj, "response"):
+            resp = obj.response() if callable(obj.response) else obj.response
+            name = resp.canonical_name()
+        if name is None:
+            return None
+        text = name.to_text() if hasattr(name, "to_text") else str(name)
+        return text.lower().rstrip(".") or None
+    except Exception:  # noqa: BLE001  parametrsiz istisno, buzilgan javob
+        return None
 
 
 def _filtered(result: dict, pred) -> dict:
@@ -169,16 +190,18 @@ def _spf_walk(query, domain: str, record: str) -> tuple[dict, dict]:
     return includes, void
 
 
-def _cname(query, name: str) -> dict:
-    """Nomning o'zidagi CNAME: {status, records, domain, target}. target — maqsad
-    (kichik harf, oxirgi nuqtasiz) yoki None."""
-    res = query(name, "CNAME")
-    target = None
-    if res["status"] == "ok" and res["records"]:
-        target = str(res["records"][0]).lower().rstrip(".")
-    elif res["status"] == "ok":
-        res = {"status": "none", "records": []}
-    return {**res, "domain": name, "target": target}
+def _cname(name: str, txt: dict, canonical: str | None) -> dict:
+    """TXT javobidan CNAME: {status, records, domain, target}. status: ok — zanjir
+    oxiri so'ralgan nomdan farq qiladi (target — zanjir oxiri, kichik harf,
+    nuqtasiz); none — farq qilmaydi yoki aniqlanmadi; error — TXT so'rovi xato
+    (SPF baribir o'lchanmaydi)."""
+    if txt["status"] == "error":
+        return {"status": "error", "records": [], "error": txt.get("error", ""),
+                "domain": name, "target": None}
+    if canonical and canonical != name.lower().rstrip("."):
+        return {"status": "ok", "records": [canonical + "."], "domain": name,
+                "target": canonical}
+    return {"status": "none", "records": [], "domain": name, "target": None}
 
 
 def _caa(query, host: str) -> dict:
@@ -229,16 +252,20 @@ def collect(host: str, *, resolver=None,
         data["mx"] = query(domain, "MX")
 
         # CNAME bo'lgan nomda boshqa yozuv (TXT ham) bo'lishi mumkin emas (RFC 1034
-        # §3.6.2). TXT so'rovi resolver'da CNAME maqsadiga o'tadi — u boshqa
-        # domenning (masalan, hosting provayderining) SPF'i, saytniki emas. Shuning
-        # uchun CNAME bo'lsa SPF o'qilmaydi: o'z TXT'i yo'q (status none).
-        data["cname"] = _cname(query, domain)
+        # §3.6.2): TXT so'rovi CNAME maqsadiga o'tadi va u boshqa domenning
+        # (masalan, hosting provayderining) yozuvi. CNAME TXT javobining zanjiridan
+        # aniqlanadi (alohida so'rov yo'q): canonical_name != so'ralgan nom. Shunda
+        # javobdagi SPF dalilga xom holda yoziladi (spf.cname = maqsad), lekin SPF
+        # sifatida baholanmaydi va include/redirect'lari o'qilmaydi (SPFCheck).
+        txt = query(domain, "TXT", chain=True)
+        canonical = txt.pop("canonical", None)
+        data["cname"] = _cname(domain, txt, canonical)
+        spf = _filtered(txt, is_spf)
         if data["cname"]["status"] == "ok":
-            spf = {"status": "none", "records": [], "cname": data["cname"]["target"]}
-        else:                                     # CNAME yo'q yoki so'rov xatosi — avvalgidek
-            spf = _filtered(query(domain, "TXT"), is_spf)
+            spf = {**spf, "cname": data["cname"]["target"]}
         data["spf"] = {**spf, "domain": domain}
-        if spf["status"] == "ok" and len(spf["records"]) == 1:
+        own = data["cname"]["status"] != "ok"         # CNAME maqsadining include'lari emas
+        if own and spf["status"] == "ok" and len(spf["records"]) == 1:
             data["spf_includes"], data["spf_void"] = _spf_walk(query, domain,
                                                                 spf["records"][0])
 

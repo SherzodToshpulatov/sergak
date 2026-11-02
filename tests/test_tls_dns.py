@@ -696,37 +696,103 @@ def test_spf_without_cname_unchanged(cname):
     assert SPFCheck().run(ev(dns=dnsd(**kw))).quality == 1.0
 
 
-def test_collector_cname_skips_spf_txt():
+class Chain(list):
+    """dnspython Answer o'rnida: yozuvlar + CNAME zanjiri oxiri."""
+    def __init__(self, records, canonical):
+        super().__init__(records)
+        self.canonical_name = canonical
+
+
+def test_collector_cname_from_txt_chain():
     r = FakeResolver({
         ("api.t.uz", "A"): A,
-        ("api.t.uz", "CNAME"): [SimpleNamespace(target=SimpleNamespace(
-            to_text=lambda: "App.PaaS.example."))],
-        ("api.t.uz", "TXT"): [txt("v=spf1 include:paas.example ~all")],   # maqsadniki
+        ("api.t.uz", "TXT"): Chain([txt("v=spf1 include:paas.example ~all")],   # maqsadniki
+                                   "App.PaaS.example."),
         ("_dmarc.t.uz", "TXT"): [txt("v=DMARC1; p=reject")],
     })
     data, log = dnsrec.collect("api.t.uz", resolver=r)
-    assert data["cname"] == {"status": "ok", "records": ["App.PaaS.example."],
+    assert data["cname"] == {"status": "ok", "records": ["app.paas.example."],
                              "domain": "api.t.uz", "target": "app.paas.example"}
-    assert data["spf"] == {"status": "none", "records": [], "cname": "app.paas.example",
-                           "domain": "api.t.uz"}
-    assert ("api.t.uz", "TXT") not in r.asked                  # maqsad TXT'i o'qilmaydi
+    assert data["spf"] == {"status": "ok", "records": ["v=spf1 include:paas.example ~all"],
+                           "cname": "app.paas.example", "domain": "api.t.uz"}
+    assert ("api.t.uz", "CNAME") not in r.asked                 # alohida so'rov yo'q
+    assert ("paas.example", "TXT") not in r.asked                # maqsad include'i o'qilmaydi
     assert "spf_includes" not in data
-    assert "dns:api.t.uz?type=CNAME" in [x.url for x in log]
     f = SPFCheck().run(ev(dns=data))
-    assert f.status == Status.NOT_APPLICABLE
-    assert f.observed == ["api.t.uz CNAME app.paas.example", "DMARC (t.uz): reject"]
+    assert f.status == Status.NOT_APPLICABLE                     # maqsad SPF'i baholanmadi
+    assert f.observed == ["api.t.uz CNAME app.paas.example",
+                          "app.paas.example TXT (CNAME maqsadiniki, baholanmadi): "
+                          "v=spf1 include:paas.example ~all",
+                          "DMARC (t.uz): reject"]
 
 
-def test_collector_cname_error_reads_txt_as_before():
+def test_cname_target_spf_never_evaluated_without_enforced_dmarc():
+    r = FakeResolver({
+        ("api.t.uz", "A"): A,
+        ("api.t.uz", "TXT"): Chain([txt("v=spf1 -all")], "app.paas.example."),
+        ("_dmarc.t.uz", "TXT"): [txt("v=DMARC1; p=none")],
+    })
+    data, _ = dnsrec.collect("api.t.uz", resolver=r)
+    assert SPFCheck().run(ev(dns=data)).status == Status.MISSING   # v2.2 da q=1 bo'lardi
+
+
+def test_collector_txt_error_spf_not_measured():
     r = FakeResolver({
         ("t.uz", "A"): A,
-        ("t.uz", "CNAME"): dns.exception.Timeout(),
-        ("t.uz", "TXT"): [txt("v=spf1 -all")],
+        ("t.uz", "TXT"): dns.exception.Timeout(),
+        ("_dmarc.t.uz", "TXT"): [txt("v=DMARC1; p=reject")],
     })
     data, _ = dnsrec.collect("t.uz", resolver=r)
     assert data["cname"]["status"] == "error" and data["cname"]["target"] is None
-    assert data["spf"]["records"] == ["v=spf1 -all"]
-    assert SPFCheck().run(ev(dns=data)).quality == 1.0
+    assert SPFCheck().run(ev(dns=data)).status == Status.NOT_MEASURED
+
+
+def _response(text):
+    import dns.message
+    return dns.message.from_text(text)
+
+
+CNAME_RESPONSE = """id 1
+opcode QUERY
+rcode NOERROR
+flags QR RD RA
+;QUESTION
+api.t.uz. IN TXT
+;ANSWER
+api.t.uz. 300 IN CNAME App.PaaS.example.
+{txt};AUTHORITY
+;ADDITIONAL
+"""
+
+
+def test_canonical_name_from_real_dnspython_objects():
+    import dns.name
+    import dns.rdataclass
+    import dns.rdatatype
+    qname = dns.name.from_text("api.t.uz.")
+    resp = _response(CNAME_RESPONSE.format(txt='App.PaaS.example. 300 IN TXT "v=spf1 -all"\n'))
+    answer = dns.resolver.Answer(qname, dns.rdatatype.TXT, dns.rdataclass.IN, resp)
+    assert dnsrec._canonical_name(answer) == "app.paas.example"
+    # maqsadda TXT yo'q — NoAnswer, zanjir javobda
+    empty = _response(CNAME_RESPONSE.format(txt=""))
+    assert dnsrec._canonical_name(dns.resolver.NoAnswer(response=empty)) == "app.paas.example"
+    # CNAME yo'q
+    plain = _response(CNAME_RESPONSE.replace("api.t.uz. 300 IN CNAME App.PaaS.example.\n", "")
+                      .format(txt='api.t.uz. 300 IN TXT "v=spf1 -all"\n'))
+    answer = dns.resolver.Answer(qname, dns.rdatatype.TXT, dns.rdataclass.IN, plain)
+    assert dnsrec._canonical_name(answer) == "api.t.uz"
+    assert dnsrec._canonical_name(dns.resolver.NXDOMAIN()) is None   # parametrsiz
+    assert dnsrec._canonical_name([]) is None                         # canonical_name yo'q
+
+
+def test_collector_cname_via_noanswer():
+    """Maqsadda TXT yo'q: NoAnswer javobidagi zanjirdan CNAME aniqlanadi."""
+    empty = _response(CNAME_RESPONSE.format(txt=""))
+    r = FakeResolver({("api.t.uz", "A"): A,
+                      ("api.t.uz", "TXT"): dns.resolver.NoAnswer(response=empty)})
+    data, _ = dnsrec.collect("api.t.uz", resolver=r)
+    assert data["cname"]["target"] == "app.paas.example"
+    assert data["spf"]["status"] == "none" and data["spf"]["cname"] == "app.paas.example"
 
 
 def test_collector_no_cname():

@@ -1,6 +1,6 @@
 {
   "_generated": "scripts/export_profile.py — qo'lda tahrirlamang",
-  "rules_version": "rules-v2.3",
+  "rules_version": "rules-v2.3.1",
   "schema_version": 4,
   "api_compat": "0.1",
   "sergak-v2": {
