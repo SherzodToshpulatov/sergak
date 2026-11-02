@@ -5,6 +5,7 @@
                                [--reanalyze [--allow-rules-diff]] [--update-sector]
     sergak-api set-disclosure example.uz open --note "egasi rozilik berdi"
     sergak-api check-image
+    sergak-api release        # deploy release bosqichi: check-image, keyin migrate
 """
 from __future__ import annotations
 
@@ -21,6 +22,9 @@ def _cmd_migrate(args) -> int:
     upgrade(get_settings().database_url)
     print("migratsiyalar qo'llandi", file=sys.stderr)
     return 0
+
+
+RESEARCH_IMPORT_DISABLED = 3
 
 
 def _cmd_import(args, session_factory) -> int:
@@ -65,6 +69,14 @@ def _cmd_check_image(args) -> int:
     return 1 if problems else 0
 
 
+def _cmd_release(args) -> int:
+    """Heroku release phase: avval passivlik (image'da aktiv komponent bo'lsa —
+    deploy to'xtaydi, migratsiya qo'llanmaydi), keyin Alembic migratsiyalari."""
+    if _cmd_check_image(args) != 0:
+        return 1
+    return _cmd_migrate(args)
+
+
 def main(argv=None, session_factory=None) -> int:
     p = argparse.ArgumentParser(prog="sergak-api")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -96,6 +108,7 @@ def main(argv=None, session_factory=None) -> int:
     pd.add_argument("--pool", choices=("research", "public"), default="research")
 
     sub.add_parser("check-image", help="image'da aktiv komponent yo'qligini tekshirish")
+    sub.add_parser("release", help="deploy release bosqichi: check-image, keyin migrate")
     args = p.parse_args(argv)
 
     if args.cmd == "import-research" and args.disclosure == "open" and not (args.note or "").strip():
@@ -104,6 +117,13 @@ def main(argv=None, session_factory=None) -> int:
         return _cmd_migrate(args)
     if args.cmd == "check-image":
         return _cmd_check_image(args)
+    if args.cmd == "release":
+        return _cmd_release(args)
+    if args.cmd == "import-research" and not get_settings().research_import:
+        # Bazaga ulanilmaydi: bu muhitda (Heroku) research hovuzi umuman yuritilmaydi.
+        print("Xato: research importi bu muhitda o'chirilgan "
+              "(SERGAK_API_RESEARCH_IMPORT=false)", file=sys.stderr)
+        return RESEARCH_IMPORT_DISABLED
     session_factory = session_factory or make_session_factory(get_settings().database_url)
     if args.cmd == "import-research":
         return _cmd_import(args, session_factory)

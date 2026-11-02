@@ -7,13 +7,15 @@ Yadroning (`sergak`) faqat ochiq API'sidan foydalanadi; yadro kodi o'zgartirilma
 
 | | |
 |---|---|
-| `POST /scan` `{"url": "..."}` | `202 {scan_id}` (UUID4). Faqat URL — boshqa maydon 422. Sxemasiz (`example.uz`) ham; faqat http/https, 80/443-portlar, domen (IP emas), hostname ≤ 253 belgi. Asosiy o'lchov `https://<host>/`, alohida HTTP tekshiruvi `http://<host>/` (rules-v2.1), kiritilgan manzil `scans.requested_url` da. Aynan shu sayt (host, "www." siz) oxirgi `DOMAIN_COOLDOWN_MINUTES` ichida skan qilingan bo'lsa (istalgan holatda) — `200 {scan_id, reused: true}`; boshqa host'ning natijasi hech qachon qaytarilmaydi. IP bo'yicha soatlik limit — `429 "soatlik skanlar limiti tugadi"`; asosiy domen (PSL, subdomenlar birga) bo'yicha soatiga `DOMAIN_QUOTA_PER_HOUR` (3) ta yangi skan — `429 "bu domen bo'yicha limit tugadi"`; ikkalasida `Retry-After`. |
+| `POST /scan` `{"url": "..."}` | `202 {scan_id}` (UUID4). Faqat URL — boshqa maydon 422. Sxemasiz (`example.uz`) ham; faqat http/https, 80/443-portlar, domen (IP emas), hostname ≤ 253 belgi. Asosiy o'lchov `https://<host>/`, alohida HTTP tekshiruvi `http://<host>/` (rules-v2.1), kiritilgan manzil `scans.requested_url` da. Aynan shu sayt (host, "www." siz) oxirgi `DOMAIN_COOLDOWN_MINUTES` ichida skan qilingan bo'lsa (istalgan holatda) — `200 {scan_id, reused: true}`; boshqa host'ning natijasi hech qachon qaytarilmaydi. IP bo'yicha soatlik limit — `429 "soatlik skanlar limiti tugadi"`; asosiy domen (PSL, subdomenlar birga) bo'yicha soatiga `DOMAIN_QUOTA_PER_HOUR` (3) ta yangi skan — `429 "bu domen bo'yicha limit tugadi"`; butun tizim bo'yicha soatiga `GLOBAL_RATE_LIMIT_PER_HOUR` (100) ta yangi web skan (barcha IP va domenlar birga; qayta ishlatilgan natija hisoblanmaydi) — `429 "tizim bo'yicha soatlik skanlar limiti tugadi"`; hammasida `Retry-After`. IP: `TRUST_PROXY=true` bo'lsa — `X-Forwarded-For` ning **oxirgi** qiymati (ishonchli proksi, masalan Heroku router qo'shgan; mijoz yuborgan oldingi qiymatlar e'tiborsiz), aks holda ulanish manzili. |
 | `GET /scan/{id}` | holat (`queued`/`running`/`done`/`failed`), `url` (asosiy o'lchov `https://<host>/`), `requested_url` (kiritilgan; eski skanlarda `null`), `rules_version` (skanning o'zidan; eski skanlarda `null`) va `Report.to_dict()`. Faqat public hovuz (va netguard bloklagan, sayt yozuvisiz web skan); research — 404. |
 | `GET /stats?pool=public\|research[&by_sector=1][&rules_version=rules-vX.Y]` | `sergak.analysis.stats` natijasi: har bir sayt uchun eng oxirgi complete+valid skan, faqat bitta qoidalar versiyasida (standart — joriy `sergak.RULES_VERSION`; boshqa versiyadagi yoki versiyasi noma'lum — sxema 0–2 — saytlar soni `n_other_rules` da). Sabab va observed matnlaridagi hostname/email/IP — `<domen>`/`<email>`/`<ip>`. Public — faqat jamlangan raqamlar. Research — `sites` ro'yxatida faqat `disclosure=open` saytlar; guruhda anonimlashtirilgan saytlar 1–4 ta bo'lsa, guruh qaytarilmaydi. |
 | `GET /health` | |
 
 Ishga tushishda (API va worker) `Engine(allowed_phases={passive}).assert_passive_only()`:
-aktiv check yuklangan bo'lsa jarayon ishga tushmaydi.
+aktiv check yuklangan bo'lsa jarayon ishga tushmaydi. `/health` javobi:
+`{status, api_version, engine_version, schema_version, rules_version, passive}` —
+frontend ishga tushganda versiya mosligini shu bilan tekshiradi.
 
 Sur'at: bir host'ga va uning IP manzillariga ulanishlar orasida
 `SERGAK_API_PER_HOST_MIN_INTERVAL` (1.0 s); bir host'ga va bir IP'ga bir vaqtda faqat
@@ -41,7 +43,22 @@ export POSTGRES_PASSWORD=... SERGAK_API_IP_HASH_KEY=... SERGAK_API_VANTAGE=Toshk
 docker compose up --build
 ```
 
+Image — repozitoriy ildizidagi `Dockerfile` (API va worker uchun bitta). Heroku —
+`heroku.yml` va asosiy `README.md`, "Deploy" bo'limi.
+
 Sozlamalar — `SERGAK_API_*` muhit o'zgaruvchilari (`sergak_api/config.py`).
+Istisno: `DATABASE_URL` va `REDIS_URL` / `KEY_VALUE_URL` (platforma qo'shimchalari
+nomlari) ham o'qiladi; `SERGAK_API_*` nomi ustun. `postgres://` avtomatik
+`postgresql+psycopg://` ga o'giriladi.
+
+| O'zgaruvchi | Standart | |
+|---|---|---|
+| `SERGAK_API_REQUIRE_TLS` | `false` (Heroku image'ida `true`) | Postgres — `sslmode=require` (berilmasa qo'shiladi; `disable`/`allow`/`prefer` — xato), Redis — faqat `rediss://`, CORS — faqat `https` |
+| `SERGAK_API_REDIS_TLS_VERIFY` | `true` | `false` — Redis TLS sertifikati tekshirilmaydi (Heroku Key-Value Store o'z-o'zidan imzolangan sertifikat beradi; shifrlash qoladi) |
+| `SERGAK_API_CORS_ORIGINS` | `[]` | faqat aniq origin'lar: JSON ro'yxat yoki vergul bilan; `*`, wildcard va yo'l — ishga tushmaydi |
+| `SERGAK_API_TRUST_PROXY` | `false` | `X-Forwarded-For` ning oxirgi qiymati |
+| `SERGAK_API_GLOBAL_RATE_LIMIT_PER_HOUR` | `100` | butun tizim bo'yicha soatiga yangi web skanlar |
+| `SERGAK_API_RESEARCH_IMPORT` | `true` (Heroku image'ida `false`) | `false` — `import-research` bazaga ulanmasdan rad etiladi (chiqish kodi 3) |
 `SERGAK_API_ENV` — `production` (standart) yoki `dev`: dev vositalari
 (`scripts/dev_seed_scan.py`, sinov domenli research importi) faqat `dev` va lokal
 bazada ishlaydi (`sergak_api/devmode.py`). Docker'siz dev — `frontend/README.md`.
@@ -54,6 +71,7 @@ sergak-api import-research research/pool.jsonl [--disclosure open --note "..."] 
                            [--replace] [--reanalyze [--allow-rules-diff]] [--update-sector]
 sergak-api set-disclosure example.uz open --note "egasi rozilik berdi"   # tarix saqlanadi
 sergak-api check-image          # image'da sergak_active va aktiv plaginlar yo'qligi
+sergak-api release              # deploy release bosqichi: check-image, keyin migrate
 ```
 
 Research skanlari veb orqali emas, `sergak passive --research --vantage ...` bilan

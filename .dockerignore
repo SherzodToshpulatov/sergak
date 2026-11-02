@@ -10,3 +10,6 @@ review-private
 tests
 api/tests
 scripts
+frontend
+heroku.yml
+*.md

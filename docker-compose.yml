@@ -38,7 +38,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: api/Dockerfile
+      dockerfile: Dockerfile
     image: sergak-api:local
     command:
       - sh
@@ -51,6 +51,7 @@ services:
       SERGAK_API_RATE_LIMIT_PER_HOUR: ${SERGAK_API_RATE_LIMIT_PER_HOUR:-10}
       SERGAK_API_DOMAIN_COOLDOWN_MINUTES: ${SERGAK_API_DOMAIN_COOLDOWN_MINUTES:-60}
       SERGAK_API_DOMAIN_QUOTA_PER_HOUR: ${SERGAK_API_DOMAIN_QUOTA_PER_HOUR:-3}
+      SERGAK_API_GLOBAL_RATE_LIMIT_PER_HOUR: ${SERGAK_API_GLOBAL_RATE_LIMIT_PER_HOUR:-100}
       SERGAK_API_TRUST_PROXY: ${SERGAK_API_TRUST_PROXY:-false}
     ports:
       - "127.0.0.1:8000:8000"

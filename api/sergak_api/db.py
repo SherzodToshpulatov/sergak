@@ -12,5 +12,9 @@ def make_session_factory(database_url: str) -> sessionmaker[Session]:
         kwargs["connect_args"] = {"check_same_thread": False}
         if ":memory:" in database_url or database_url == "sqlite://":
             kwargs["poolclass"] = StaticPool       # testlar: bitta umumiy xotira bazasi
+    else:
+        # Heroku Postgres (essential-0) — 20 ta ulanish: web va worker birga 2×(5+2);
+        # boshqaruv tomonidan uzilgan bo'sh ulanishlar ishlatilishdan oldin tekshiriladi.
+        kwargs.update(pool_size=5, max_overflow=2, pool_pre_ping=True)
     engine = create_engine(database_url, **kwargs)
     return sessionmaker(engine, expire_on_commit=False)

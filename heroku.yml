@@ -1,0 +1,25 @@
+# Heroku (container stack): API (web) va arq worker — bitta image (Dockerfile).
+#   heroku stack:set container -a <app>
+# Deploy'dan oldin config var'lar — README.md, "Deploy: Heroku (API)".
+build:
+  docker:
+    web: Dockerfile
+  config:
+    # Image'ga yoziladi: `heroku run sergak-api import-research ...` ham rad etiladi.
+    SERGAK_API_RESEARCH_IMPORT: "false"
+    # Postgres faqat sslmode=require (yoki kuchliroq), Redis faqat rediss://.
+    SERGAK_API_REQUIRE_TLS: "true"
+release:
+  image: web
+  # Passivlik tekshiruvi (sergak_active, aktiv plaginlar, assert_passive_only),
+  # keyin Alembic migratsiyalari. Xato bo'lsa yangi relizga o'tilmaydi.
+  command:
+    - sergak-api release
+run:
+  # Ishga tushishda (lifespan) assert_passive_only — aktiv check bo'lsa web ishga tushmaydi.
+  web: uvicorn --factory sergak_api.app:create_app --host 0.0.0.0 --port $PORT --no-proxy-headers
+  worker:
+    # Worker ham ishga tushishda assert_passive_only (worker.startup).
+    command:
+      - arq sergak_api.worker.WorkerSettings
+    image: web

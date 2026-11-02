@@ -25,7 +25,6 @@ import asyncio
 from urllib.parse import urlsplit
 
 from arq import Retry
-from arq.connections import RedisSettings
 from sqlalchemy import delete, func, select
 
 from sergak.collectors import netguard, ratelimit, retry
@@ -35,6 +34,7 @@ from sergak_api.config import get_settings
 from sergak_api.db import make_session_factory
 from sergak_api.models import Attempt, DisclosureChange, Scan, Site, utcnow
 from sergak_api.passive import assert_passive
+from sergak_api.queue import redis_settings as make_redis_settings
 
 
 def make_engine() -> Engine:
@@ -199,4 +199,4 @@ class WorkerSettings:
     max_tries = get_settings().host_lock_max_tries
     max_jobs = get_settings().worker_max_jobs           # umumiy parallellik limiti
     job_timeout = 600
-    redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
+    redis_settings = make_redis_settings(get_settings())

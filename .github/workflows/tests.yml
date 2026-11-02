@@ -109,8 +109,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build (ichida `sergak-api check-image`)
-        run: docker build -f api/Dockerfile -t sergak-api:ci .
+        run: docker build -t sergak-api:ci .
       - name: sergak_active import qilinmasligi
         run: |
           docker run --rm sergak-api:ci sergak-api check-image
           docker run --rm sergak-api:ci python -c "import importlib.util, sys; sys.exit(importlib.util.find_spec('sergak_active') is not None)"
+      # heroku.yml dagi build config bilan bir xil: research importi o'chirilgan (chiqish kodi 3).
+      - name: Heroku image — research importi o'chirilgan
+        run: |
+          docker build -t sergak-api:heroku --build-arg SERGAK_API_RESEARCH_IMPORT=false --build-arg SERGAK_API_REQUIRE_TLS=true .
+          set +e
+          docker run --rm -e SERGAK_API_DATABASE_URL=postgresql://u:p@db.invalid/d -e SERGAK_API_REDIS_URL=rediss://r.invalid:6380 sergak-api:heroku sergak-api import-research /dev/null
+          test $? -eq 3

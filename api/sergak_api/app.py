@@ -24,10 +24,10 @@ from sergak_api import __version__
 from sergak_api.config import Settings, get_settings
 from sergak_api.db import make_session_factory
 from sergak_api.limits import (as_utc, client_ip, cooldown_scan, domain_quota_retry_after,
-                               hash_ip, rate_limit_retry_after)
+                               global_quota_retry_after, hash_ip, rate_limit_retry_after)
 from sergak_api.models import Scan, Site, utcnow
 from sergak_api.passive import assert_passive
-from sergak_api.queue import ArqQueue
+from sergak_api.queue import ArqQueue, redis_settings
 from sergak_api.sites import get_or_create_site
 from sergak_api.stats_service import RULES_VERSION_PATTERN, build_stats
 from sergak_api.urls import InvalidURL, parse_target
@@ -63,7 +63,7 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
         if not settings.ip_hash_key:
             raise RuntimeError("SERGAK_API_IP_HASH_KEY berilmagan: IP'lar faqat hash bilan "
                                "saqlanadi, kalitsiz ishga tushirilmaydi")
-        app.state.queue = queue or ArqQueue(settings.redis_url)
+        app.state.queue = queue or ArqQueue(redis_settings(settings))
         yield
         await app.state.queue.close()
 
@@ -96,6 +96,11 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
                                              settings.domain_quota_per_hour, now)
             if retry is not None:
                 raise HTTPException(429, "bu domen bo'yicha limit tugadi",
+                                    headers={"Retry-After": str(retry)})
+            # Butun tizim bo'yicha: worker va skan qilinadigan saytlarga umumiy yuk chegarasi.
+            retry = global_quota_retry_after(s, settings.global_rate_limit_per_hour, now)
+            if retry is not None:
+                raise HTTPException(429, "tizim bo'yicha soatlik skanlar limiti tugadi",
                                     headers={"Retry-After": str(retry)})
             site = get_or_create_site(s, target.domain, "public",
                                       note="web skan orqali yaratildi")

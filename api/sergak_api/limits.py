@@ -1,4 +1,4 @@
-"""Suiiste'molga qarshi: IP limiti, host cooldown, domen kvotasi, IP hash.
+"""Suiiste'molga qarshi: IP limiti, host cooldown, domen kvotasi, global limit, IP hash.
 
 Natijani qayta ishlatish (cooldown) faqat aynan o'sha host ("www." siz, ya'ni
 sayt) uchun: boshqa host'ning natijasi hech qachon qaytarilmaydi. Asosiy domen
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select
@@ -27,10 +28,18 @@ def hash_ip(ip: str, key: str) -> str:
 
 
 def client_ip(headers, peer: str | None, trust_proxy: bool) -> str:
+    """Mijoz IP'si. trust_proxy bo'lsa — X-Forwarded-For'ning OXIRGI qiymati: uni
+    ishonchli proksi (Heroku router) qo'shgan; oldingi qiymatlarni mijozning o'zi
+    yuborgan bo'lishi mumkin (soxta). Oxirgi qiymat IP bo'lmasa — ulanish manzili."""
     if trust_proxy:
-        forwarded = headers.get("x-forwarded-for", "")
-        if forwarded.strip():
-            return forwarded.split(",")[0].strip()
+        values = (headers.getlist("x-forwarded-for") if hasattr(headers, "getlist")
+                  else [headers.get("x-forwarded-for", "")])
+        parts = [p.strip() for p in ",".join(values).split(",") if p.strip()]
+        if parts:
+            try:
+                return str(ipaddress.ip_address(parts[-1]))
+            except ValueError:
+                pass
     return peer or "unknown"
 
 
@@ -67,3 +76,9 @@ def domain_quota_retry_after(session: Session, key: str, limit: int,
     """Asosiy domen (PSL) bo'yicha soatiga yangi web skanlar kvotasi (barcha
     subdomenlar va barcha IP'lar birga; research importi hisoblanmaydi)."""
     return _retry_after(session, (Scan.cooldown_key == key, Scan.source == "web"), limit, now)
+
+
+def global_quota_retry_after(session: Session, limit: int, now: datetime) -> int | None:
+    """Butun tizim bo'yicha soatiga yangi web skanlar (barcha IP va domenlar birga;
+    qayta ishlatilgan natija, research importi va dev skanlari hisoblanmaydi)."""
+    return _retry_after(session, (Scan.source == "web",), limit, now)
