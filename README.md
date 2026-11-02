@@ -124,6 +124,84 @@ dalilni joriy qoidalar bilan tarmoqsiz baholaydi. Dalil, `evidence.collected_at`
 `engine_version` asl hisobotdan o'zgarmay olinadi. Eski dalilda TLS yoki DNS
 qatlami umuman bo'lmasa, tegishli nazoratlar `not_measured` bo'ladi (`missing` emas).
 
+## Deploy: Heroku (API) va Vercel (frontend)
+
+Brauzer API'ga **to'g'ridan-to'g'ri** murojaat qiladi (CORS). Vercel rewrites/proksi
+API uchun ishlatilmaydi: aks holda API barcha foydalanuvchilarni proksining IP'si
+bilan ko'radi va IP limiti buziladi.
+
+### Heroku (API + worker)
+
+Fayllar: `heroku.yml` (container stack), ildizdagi `Dockerfile` (image'da faqat
+`sergak` va `sergak-api`; build `sergak-api check-image` da `sergak_active` yoki
+aktiv plagin bo'lsa yiqiladi).
+
+| `heroku.yml` | |
+|---|---|
+| `build.config` | image'ga `SERGAK_API_RESEARCH_IMPORT=false` (research importi bu muhitda o'chirilgan — `heroku run sergak-api import-research` ham chiqish kodi 3) va `SERGAK_API_REQUIRE_TLS=true` |
+| `release` | `sergak-api release`: avval passivlik tekshiruvi (`check-image`, ichida `assert_passive_only`), keyin `alembic upgrade head`; xato bo'lsa reliz to'xtaydi |
+| `web` | `uvicorn ... --port $PORT --no-proxy-headers`; ishga tushishda `assert_passive_only` va `IP_HASH_KEY` tekshiruvi |
+| `worker` | `arq sergak_api.worker.WorkerSettings` (o'sha image); ishga tushishda `assert_passive_only` va `VANTAGE` tekshiruvi |
+
+Config var'lar:
+
+| O'zgaruvchi | Qiymat | Izoh |
+|---|---|---|
+| `DATABASE_URL` | Heroku Postgres qo'shadi | `postgres://` → `postgresql+psycopg://`, `sslmode=require` qo'shiladi |
+| `REDIS_URL` / `KEY_VALUE_URL` | Heroku Key-Value Store qo'shadi | faqat `rediss://` (TLS) |
+| `SERGAK_API_REDIS_TLS_VERIFY` | `false` | Key-Value Store sertifikati o'z-o'zidan imzolangan; shifrlash qoladi |
+| `SERGAK_API_IP_HASH_KEY` | `openssl rand -hex 32` | o'zgartirilsa, eski IP hash'lari bilan limit uziladi |
+| `SERGAK_API_VANTAGE` | `Heroku EU` | skanlar Heroku EU IP'laridan |
+| `SERGAK_API_TRUST_PROXY` | `true` | `X-Forwarded-For` ning **oxirgi** qiymati — Heroku router qo'shgani |
+| `SERGAK_API_CORS_ORIGINS` | `https://<vercel-domen>` | faqat aniq domen(lar), vergul bilan; `*` — ilova ishga tushmaydi |
+| `SERGAK_API_GLOBAL_RATE_LIMIT_PER_HOUR` | masalan `60` | butun tizim bo'yicha soatiga yangi skanlar; oshsa `429` |
+
+```sh
+heroku create <app> --region eu --stack container
+heroku addons:create heroku-postgresql:essential-0 -a <app>
+heroku addons:create heroku-redis:mini -a <app>
+heroku config:set -a <app> \
+    SERGAK_API_IP_HASH_KEY="$(openssl rand -hex 32)" \
+    SERGAK_API_VANTAGE="Heroku EU" \
+    SERGAK_API_TRUST_PROXY=true \
+    SERGAK_API_CORS_ORIGINS=https://<vercel-domen> \
+    SERGAK_API_REDIS_TLS_VERIFY=false \
+    SERGAK_API_GLOBAL_RATE_LIMIT_PER_HOUR=60
+heroku git:remote -a <app>
+git push heroku main                  # build -> release (check-image, migrate) -> web, worker
+heroku ps:scale web=1 worker=1 -a <app>
+heroku releases:output -a <app>       # release bosqichi jurnali
+curl https://<app>.herokuapp.com/health
+```
+
+Tekshiruv: `/health` da `"passive": true`; `heroku run -a <app> sergak-api check-image`
+(chiqish kodi 0); `heroku run -a <app> sergak-api import-research /dev/null` — chiqish
+kodi 3.
+
+### Vercel (frontend)
+
+| Sozlama | Qiymat |
+|---|---|
+| Root Directory | `frontend` |
+| Framework Preset | Vite (`npm run build`, chiqish — `dist`) |
+| `VITE_API_BASE_URL` (Production) | `https://<app>.herokuapp.com` — build'da majburiy, faqat `https` |
+
+`frontend/vercel.json` — faqat SPA marshrutlari uchun rewrite (`/(.*)` →
+`/index.html`); API'ga rewrite yoki proksi yo'q. Production build'da demo (mock)
+ma'lumot yo'q; API javob bermasa yoki kechiksa — "Server uyg'onmoqda" va avtomatik
+qayta urinish; ishga tushganda `/health` dan API versiyasi, sxema va qoidalar
+versiyasi tekshiriladi (`frontend/README.md`).
+
+```sh
+cd frontend
+vercel link
+vercel env add VITE_API_BASE_URL production     # https://<app>.herokuapp.com
+vercel --prod
+```
+
+Vercel production domeni aniq bo'lgach, uni Heroku'dagi `SERGAK_API_CORS_ORIGINS` ga
+yozing. Preview deploy'lar (boshqa domen) CORS'dan o'tmaydi — bu ataylab.
+
 ## Passiv tamoyil
 
 Sergak saytga oddiy foydalanuvchi brauzeri qiladigan ishdan ortiq hech narsa

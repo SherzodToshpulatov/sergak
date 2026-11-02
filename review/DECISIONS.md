@@ -777,6 +777,59 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       DECISIONS.md'da aytiladi. Shunday holat bir marta bo'lgan: `rules-v2.1` QA-3
       tuzatishlari uchun `0b3a2bd` dan `8178fad` ga ko'chirilgan (push'dan oldin).
 
+58. **Deploy: API — Heroku, frontend — Vercel (2026-11-02).** Talablar — muallifniki
+    (heroku.yml, config var'lar, XFF oxirgi qiymati, global limit, release, research
+    importi o'chirilgan, `VITE_API_BASE_URL`, proksisiz, mock'siz build, "Server
+    uyg'onmoqda", `/health` mosligi, `vercel.json`). Status/q ga ta'sir yo'q.
+    - ⚠ (maxfiylik) `TRUST_PROXY=true`: hash qilinadigan IP — `X-Forwarded-For` ning
+      **oxirgi** qiymati (avval birinchisi edi; mijoz uni soxtalashtira olardi). Bir
+      nechta XFF sarlavhasi birlashtiriladi; oxirgi qiymat IP bo'lmasa — ulanish manzili.
+      Bir qatlamli proksi (Heroku router, nginx `$proxy_add_x_forwarded_for`) uchun to'g'ri.
+    - ⚠ (tarmoq) Global limit: `GLOBAL_RATE_LIMIT_PER_HOUR`, standart 100 (compose
+      ham), Heroku uchun README'da 60 tavsiya. Faqat `source="web"` yangi skanlar
+      (netguard bloklagan ham — DNS so'rovi baribir bo'lgan); qayta ishlatilgan natija,
+      import va dev skanlari hisoblanmaydi. Tekshiruv tartibi: cooldown → IP → domen →
+      global (aniqroq xabar birinchi). `0` (o'chirish) ruxsat etilmaydi.
+    - ⚠ (tarmoq/xavfsizlik) Heroku Key-Value Store o'z-o'zidan imzolangan sertifikat
+      beradi: `REDIS_TLS_VERIFY=false` — shifrlash bor, sertifikat va hostname
+      tekshirilmaydi (Heroku hujjatlaridagi tavsiya). Standart `true`.
+    - ⚠ (saqlash) Research importi Heroku image'ida o'chirilgan: `heroku.yml`
+      `build.config` → Dockerfile `ARG`/`ENV SERGAK_API_RESEARCH_IMPORT=false`, shuning
+      uchun `heroku run` ham rad etiladi (chiqish kodi 3, bazaga ulanilmaydi). Config var
+      bilan qayta yoqish mumkin — bu ataylab qilinadigan ish. `set-disclosure` cheklanmagan
+      (research saytlari yo'q bo'lsa, ta'siri yo'q).
+    - ⚠ (tarmoq) Frontend production'da API'ga yetib bo'lmasa (tarmoq xatosi, JSON
+      bo'lmagan javob — Heroku H10/H12/H20, 35 s timeout) 2, 4, 8, 10 … s oraliqda
+      ~2 daqiqa qayta urinadi, `POST /scan` ham. Takroriy skan yaratilmaydi: API shu host
+      bo'yicha cooldown'da mavjud skanni qaytaradi. JSON xatolar (503, 429, 422)
+      qayta urinilmaydi.
+    - ✔ `Dockerfile` `api/` dan repozitoriy ildiziga ko'chirildi: Heroku build konteksti
+      Dockerfile papkasi, image esa yadroni (`sergak/`) ham o'z ichiga oladi. CMD va
+      HEALTHCHECK `$PORT` (standart 8000); `--no-proxy-headers` — XFF'ni faqat ilova
+      o'qiydi. `.dockerignore` ga `frontend` (node_modules kontekstga tushmasin).
+    - ✔ `DATABASE_URL`, `REDIS_URL`, `KEY_VALUE_URL` prefikssiz ham o'qiladi
+      (`SERGAK_API_*` ustun). `postgres://` → `postgresql+psycopg://`. `REQUIRE_TLS`
+      (Heroku image'ida `true`): Postgres `sslmode` yo'q bo'lsa `require` qo'shiladi,
+      `disable/allow/prefer` va SQLite — xato; Redis faqat `rediss://`; CORS faqat
+      `https`. Sozlama xatolarida kiritilgan qiymat (parol) ko'rsatilmaydi.
+    - ✔ CORS: faqat `sxema://host[:port]`; `*`, wildcard, yo'l — ishga tushmaydi. JSON
+      ro'yxat yoki vergul bilan. Preview deploy'lar CORS'dan o'tmaydi.
+    - ✔ Postgres pool: `pool_size=5, max_overflow=2, pool_pre_ping` (essential-0 — 20
+      ulanish; web + worker ≤ 14, release va `heroku run` uchun joy qoladi).
+    - ✔ `sergak-api release` = `check-image` (ichida `assert_passive`), keyin `migrate`;
+      tekshiruv o'tmasa migratsiya qo'llanmaydi.
+    - ✔ Frontend: `VITE_API_BASE` → `VITE_API_BASE_URL`; production'da berilmasa —
+      so'rov yuborilmaydi, xato; Vercel build'ida (`VERCEL=1`) build yiqiladi; faqat
+      `https` (localhost bundan mustasno). `VITE_DEMO` olib tashlandi: mock faqat
+      `import.meta.env.DEV` shoxchasida dinamik import — production bundle'da yo'q
+      (CI `dist/` ni grep qiladi). Dev'dagi Vite proxy (`/api`) qoladi — u faqat lokal.
+    - ✔ `/health` mosligi: `api_version` major.minor, `schema_version`, `rules_version`
+      `profile.json` dagi qiymatlar bilan (`export_profile.py` — `api_compat`,
+      `schema_version`); farq — ro'yxatli ogohlantirish, sahifalar ishlashda davom etadi.
+      "Server uyg'onmoqda" banneri javob 4 s dan kechiksa ham chiqadi.
+    - ✔ `vercel.json` — faqat `rewrites: /(.*) → /index.html` (statik fayllar Vercel'da
+      rewrite'dan oldin beriladi); test proksi/tashqi manzil yo'qligini tekshiradi.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
