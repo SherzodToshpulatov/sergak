@@ -22,11 +22,63 @@ export function checkApiBase(env, { required }) {
   }
 }
 
+// ---------- Content-Security-Policy ----------
+// vercel.json Vercel tomonidan build'dan OLDIN o'qiladi va muhit o'zgaruvchilarini
+// qo'llab-quvvatlamaydi. Shuning uchun ikki qatlam (brauzer ikkalasini ham bajaradi —
+// natija ularning kesishmasi):
+//   1) vercel.json header'i — to'liq siyosat, connect-src 'self' https: (HEADER_CONNECT),
+//      frame-ancestors 'none' (meta'da ishlamaydi);
+//   2) build'da index.html ga <meta> — o'sha siyosat, connect-src esa aniq API origin'i
+//      (VITE_API_BASE_URL dan).
+// tests/deploy.test.jsx vercel.json dagi CSP buildCsp() bilan bir xilligini tekshiradi.
+// Shriftlar @fontsource orqali bundle'da (o'z domenidan), Google Fonts ishlatilmaydi.
+export const HEADER_CONNECT = "'self' https:";
+
+export function apiOrigin(env) {
+  const b = (env.VITE_API_BASE_URL || '').trim();
+  return b ? new URL(b).origin : null;
+}
+
+export function buildCsp({ connect, header }) {
+  const d = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "font-src 'self'",
+    "img-src 'self' data:",
+    `connect-src ${connect}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ];
+  if (header) d.push("frame-ancestors 'none'");
+  return d.join('; ');
+}
+
+export function metaCsp(env) {
+  const origin = apiOrigin(env);
+  return buildCsp({ connect: origin ? `'self' ${origin}` : "'self'", header: false });
+}
+
+function cspMetaPlugin(env) {
+  return {
+    name: 'sergak-csp-meta',
+    apply: 'build',                     // dev server'da yo'q (HMR inline skript va WebSocket)
+    transformIndexHtml(html) {
+      return {
+        html,
+        tags: [{ tag: 'meta', injectTo: 'head-prepend',
+                 attrs: { 'http-equiv': 'Content-Security-Policy', content: metaCsp(env) } }],
+      };
+    },
+  };
+}
+
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   if (command === 'build') checkApiBase(env, { required: Boolean(process.env.VERCEL) });
   return {
-    plugins: [react()],
+    plugins: [react(), cspMetaPlugin(env)],
     server: {
       port: 5173,
       proxy: {

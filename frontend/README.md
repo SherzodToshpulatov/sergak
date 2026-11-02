@@ -206,7 +206,7 @@ npm test
 |---|---|
 | `tests/scoring.test.js` | P/E/T, is_theater, breakdown, qatlamlar backend bilan ±0.1 ichida (amalda bir xil) |
 | `tests/client.test.js` | demo faqat dev'da; production'da "uyg'onmoqda" holati, qayta urinish, timeout; JSON 503 va 429 — xato, demo emas; POST + polling oqimi; `/health` mosligi (fetch mock) |
-| `tests/deploy.test.jsx` | `vercel.json` faqat SPA rewrite; build'da `VITE_API_BASE_URL` tekshiruvi; holat bannerlari |
+| `tests/deploy.test.jsx` | `vercel.json`: SPA rewrite, proksi yo'q, xavfsizlik header'lari va CSP; build'dagi CSP meta (aniq API origin); `VITE_API_BASE_URL` tekshiruvi; holat bannerlari |
 | `tests/contract.test.js` | `mock.js` shakli haqiqiy API javoblari bilan bir xil |
 
 Fixture'lar (`tests/fixtures/`) — `python scripts/export_frontend_fixtures.py`:
