@@ -156,6 +156,10 @@ Config var'lar:
 | `SERGAK_API_CORS_ORIGINS` | `https://<vercel-domen>` | faqat aniq domen(lar), vergul bilan; `*` — ilova ishga tushmaydi |
 | `SERGAK_API_GLOBAL_RATE_LIMIT_PER_HOUR` | masalan `60` | butun tizim bo'yicha soatiga yangi skanlar; oshsa `429` |
 
+Eco dyno'lar uchun avval hisobda **Eco Dynos Plan** obunasi kerak: Heroku Dashboard →
+Account settings → Billing → "Eco Dynos Plan" → Subscribe (obunasiz `:eco` turidagi
+`ps:scale` rad etiladi).
+
 ```sh
 heroku create <app> --region eu --stack container
 heroku addons:create heroku-postgresql:essential-0 -a <app>
@@ -169,10 +173,22 @@ heroku config:set -a <app> \
     SERGAK_API_GLOBAL_RATE_LIMIT_PER_HOUR=60
 heroku git:remote -a <app>
 git push heroku main                  # build -> release (check-image, migrate) -> web, worker
-heroku ps:scale web=1 worker=1 -a <app>
+heroku ps:scale web=1:eco worker=1:eco -a <app>
+heroku ps -a <app>                    # web.1 va worker.1: "Eco", holati "up"
 heroku releases:output -a <app>       # release bosqichi jurnali
 curl https://<app>.herokuapp.com/health
 ```
+
+`heroku ps` da ikkala dyno `eco` turida va `up` holatida bo'lishi kerak; `crashed`
+bo'lsa — `heroku logs --tail -a <app>` (masalan, `IP_HASH_KEY`, `VANTAGE` berilmagan
+yoki `CORS_ORIGINS` noto'g'ri). Eco web dyno 30 daqiqa so'rovsiz qolsa uxlaydi —
+frontend birinchi so'rovda "Server uyg'onmoqda" ko'rsatadi.
+
+API har bir javobga (404, 422, 429, CORS preflight ham) xavfsizlik header'larini
+qo'yadi: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`,
+`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+`Strict-Transport-Security: max-age=31536000; includeSubDomains`. `Server` header'i
+yuborilmaydi (uvicorn `--no-server-header`, ilova darajasida ham olib tashlanadi).
 
 Tekshiruv: `/health` da `"passive": true`; `heroku run -a <app> sergak-api check-image`
 (chiqish kodi 0); `heroku run -a <app> sergak-api import-research /dev/null` — chiqish
@@ -186,8 +202,23 @@ kodi 3.
 | Framework Preset | Vite (`npm run build`, chiqish — `dist`) |
 | `VITE_API_BASE_URL` (Production) | `https://<app>.herokuapp.com` — build'da majburiy, faqat `https` |
 
-`frontend/vercel.json` — faqat SPA marshrutlari uchun rewrite (`/(.*)` →
-`/index.html`); API'ga rewrite yoki proksi yo'q. Production build'da demo (mock)
+`frontend/vercel.json` — SPA marshrutlari uchun rewrite (`/(.*)` → `/index.html`;
+API'ga rewrite yoki proksi yo'q) va xavfsizlik header'lari: CSP, HSTS
+(`max-age=31536000; includeSubDomains`), `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin`,
+`Permissions-Policy: camera=(), microphone=(), geolocation=()`,
+`Cross-Origin-Opener-Policy: same-origin`.
+
+CSP ikki qatlamda, chunki Vercel `vercel.json` ni build'dan oldin o'qiydi va unda
+muhit o'zgaruvchisi ishlatib bo'lmaydi (brauzer ikkala siyosatni ham bajaradi):
+
+| Qayerda | `connect-src` | Qolgani |
+|---|---|---|
+| `vercel.json` header'i | `'self' https:` | `default-src`/`script-src`/`style-src`/`font-src 'self'`, `img-src 'self' data:`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'` |
+| build'da `index.html` ga `<meta>` (`vite.config.js`) | `'self' <VITE_API_BASE_URL origin'i>` | xuddi shu (`frame-ancestors` meta'da ishlamaydi) |
+
+Natijada brauzer faqat o'z domeni va aniq API origin'iga ulanadi. Shriftlar
+(`@fontsource`) bundle ichida — Google Fonts kerak emas. Production build'da demo (mock)
 ma'lumot yo'q; API javob bermasa yoki kechiksa — "Server uyg'onmoqda" va avtomatik
 qayta urinish; ishga tushganda `/health` dan API versiyasi, sxema va qoidalar
 versiyasi tekshiriladi (`frontend/README.md`).
@@ -201,6 +232,23 @@ vercel --prod
 
 Vercel production domeni aniq bo'lgach, uni Heroku'dagi `SERGAK_API_CORS_ORIGINS` ga
 yozing. Preview deploy'lar (boshqa domen) CORS'dan o'tmaydi — bu ataylab.
+
+### Deploy'dan keyin: qabul testi
+
+Ikkala manzilni Sergak'ning o'zi bilan passiv skanlash (faqat o'zingiz deploy qilgan
+manzillar; natija saqlanmaydi):
+
+```sh
+python scripts/acceptance_scan.py --frontend https://<vercel-domen> \
+                                  --api https://<app>.herokuapp.com --vantage "Toshkent"
+```
+
+Skript brauzer qatlamida q < 1 (yoki o'lchanmagan) check'larni sababi va tavsiyasi
+bilan chiqaradi; taalluqli bo'lmaganlar (masalan, cookie'siz saytda `cookies`)
+hisobga olinmaydi. Chiqish kodi: 0 — hammasi q = 1, 1 — kamchilik bor, 2 — skan
+bajarilmadi. Joriy header'lar bilan kutilgan natija (`tests/test_acceptance_scan.py`):
+frontend — hammasi q = 1; API — `permissions` va `coop` `missing` (API'ga bu
+header'lar qo'yilmagan).
 
 ## Passiv tamoyil
 

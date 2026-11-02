@@ -830,6 +830,34 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
     - ✔ `vercel.json` — faqat `rewrites: /(.*) → /index.html` (statik fayllar Vercel'da
       rewrite'dan oldin beriladi); test proksi/tashqi manzil yo'qligini tekshiradi.
 
+59. **Deploy: Eco dyno'lar, xavfsizlik header'lari, qabul testi (2026-11-02).** Talablar —
+    muallifniki. Status/q ga ta'sir yo'q.
+    - ⚠ (tarmoq) `scripts/acceptance_scan.py` deploy qilingan frontend va API'ga oddiy
+      passiv skan yuboradi (`sergak passive --json`, har biriga bir marta); faqat
+      `https://`, natija saqlanmaydi. Qo'lda ishga tushiriladi, CI'da emas (testlari soxta
+      skan bilan, tarmoqsiz).
+    - ✔ CSP ikki qatlamda: `vercel.json` header'i (`connect-src 'self' https:`,
+      `frame-ancestors 'none'`) va build'da `index.html` ga `<meta>` (`connect-src 'self'
+      <API origin>`, `VITE_API_BASE_URL` dan). Sabab: Vercel `vercel.json` ni build'dan
+      oldin o'qiydi va muhit o'zgaruvchilarini qo'llamaydi; brauzer ikkala siyosatni
+      bajaradi, natija — aniq API origin. Ikkalasi bitta `buildCsp()` dan (test bir
+      xilligini tekshiradi).
+    - ✔ `style-src`/`font-src 'self'` — Google Fonts emas: shriftlar `@fontsource`
+      orqali bundle'da, sayt Google Fonts'ga murojaat qilmaydi; ruxsat qo'shish keraksiz
+      tashqi manba bo'lardi. `img-src 'self' data:` — `index.html` dagi `data:` ikonka.
+      Headless Chrome'da (dist + `vercel.json` header'lari + fixture'lardan soxta API)
+      `/`, `/reyting` CSP buzilishisiz ishladi, Recharts chizildi; inline skript (nazorat)
+      bloklandi.
+    - ✔ API: `SecurityHeaders` — sof ASGI middleware, eng tashqi qatlam (CORS preflight,
+      404/422/429 ham); ilova qo'ygan `Server` olib tashlanadi, uvicorn
+      `--no-server-header` (heroku.yml, Dockerfile, compose). `/docs` (Swagger UI, CDN
+      skriptlari) CSP tufayli ochilmaydi — API uchun maqbul.
+    - ✔ API'ga `Permissions-Policy` va `COOP` qo'shilmadi (talabda yo'q): qabul testi API
+      uchun `permissions`, `coop` — `missing` ko'rsatadi; bu kutilgan natija sifatida
+      testda va README'da qayd etilgan.
+    - ✔ README: `ps:scale web=1:eco worker=1:eco`, `heroku ps` bilan tekshirish, Billing'da
+      Eco Dynos Plan obunasi.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
