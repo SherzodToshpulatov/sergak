@@ -895,6 +895,19 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
     - ✔ `worker` process turi `heroku.yml` da qoladi (pullik rejim uchun), README'da
       `ps:scale web=1:eco worker=0`.
 
+62. **API: HTTP → HTTPS yo'naltirish (`X-Forwarded-Proto`, 2026-11-02).** Talab —
+    muallifniki (acceptance: `api.sergak.dev` da `https_redirect` missing edi).
+    - ⚠ (tarmoq) `TRUST_PROXY=true` da `X-Forwarded-Proto` ning oxirgi qiymati `http`
+      bo'lsa — `308` → `https://<host><path>[?query]`, barcha marshrutlarda (`/health`
+      ham). 308 metod va tanani saqlaydi; yo'naltirilgan `POST /scan` skan
+      yaratmaydi va limitlarga hisoblanmaydi. `TRUST_PROXY=false` da header e'tiborsiz.
+    - ✔ Oxirgi qiymat — X-Forwarded-For bilan bir xil qoida (ishonchli proksi qo'shgani).
+    - ✔ Host header: hostname yoki `[IPv6]`, ixtiyoriy port; port tashlanadi, kichik
+      harf. Yaroqsiz yoki bir nechta Host — `400` (Location'ga ixtiyoriy matn tushmaydi).
+      Yo'l `raw_path` dan (percent-encoding saqlanadi), query qo'shiladi.
+    - ✔ Middleware `SecurityHeaders` ichida: 308/400 javoblarda ham xavfsizlik
+      header'lari bor.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

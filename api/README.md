@@ -64,7 +64,7 @@ nomlari) ham o'qiladi; `SERGAK_API_*` nomi ustun. `postgres://` avtomatik
 | `SERGAK_API_REQUIRE_TLS` | `false` (Heroku image'ida `true`) | Postgres — `sslmode=require` (berilmasa qo'shiladi; `disable`/`allow`/`prefer` — xato), Redis — faqat `rediss://`, CORS — faqat `https` |
 | `SERGAK_API_REDIS_TLS_VERIFY` | `true` | `false` — Redis TLS sertifikati tekshirilmaydi (Heroku Key-Value Store o'z-o'zidan imzolangan sertifikat beradi; shifrlash qoladi) |
 | `SERGAK_API_CORS_ORIGINS` | `[]` | faqat aniq origin'lar: JSON ro'yxat yoki vergul bilan; `*`, wildcard va yo'l — ishga tushmaydi |
-| `SERGAK_API_TRUST_PROXY` | `false` | `X-Forwarded-For` ning oxirgi qiymati |
+| `SERGAK_API_TRUST_PROXY` | `false` | `X-Forwarded-For` ning oxirgi qiymati; `X-Forwarded-Proto` ning oxirgi qiymati `http` bo'lsa — `308` → `https://<host><path>[?query]` (barcha marshrutlar, `/health` ham; metod va tana saqlanadi; Host'dagi port tashlanadi; yaroqsiz Host — `400`) |
 | `SERGAK_API_GLOBAL_RATE_LIMIT_PER_HOUR` | `100` | butun tizim bo'yicha soatiga yangi web skanlar |
 | `SERGAK_API_RESEARCH_IMPORT` | `true` (Heroku image'ida `false`) | `false` — `import-research` bazaga ulanmasdan rad etiladi (chiqish kodi 3) |
 `SERGAK_API_ENV` — `production` (standart) yoki `dev`: dev vositalari

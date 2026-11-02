@@ -152,7 +152,7 @@ Config var'lar:
 | `SERGAK_API_REDIS_TLS_VERIFY` | `false` | Key-Value Store sertifikati o'z-o'zidan imzolangan; shifrlash qoladi |
 | `SERGAK_API_IP_HASH_KEY` | `openssl rand -hex 32` | o'zgartirilsa, eski IP hash'lari bilan limit uziladi |
 | `SERGAK_API_VANTAGE` | `Heroku EU` | skanlar Heroku EU IP'laridan |
-| `SERGAK_API_TRUST_PROXY` | `true` | `X-Forwarded-For` ning **oxirgi** qiymati — Heroku router qo'shgani |
+| `SERGAK_API_TRUST_PROXY` | `true` | `X-Forwarded-For` ning **oxirgi** qiymati — Heroku router qo'shgani; `X-Forwarded-Proto` (oxirgi qiymati) `http` bo'lsa — `308` bilan `https://<host><path>` ga (`/health` ham) |
 | `SERGAK_API_CORS_ORIGINS` | `https://<vercel-domen>` | faqat aniq domen(lar), vergul bilan; `*` — ilova ishga tushmaydi |
 | `SERGAK_API_GLOBAL_RATE_LIMIT_PER_HOUR` | masalan `60` | butun tizim bo'yicha soatiga yangi skanlar; oshsa `429` |
 

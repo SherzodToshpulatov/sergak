@@ -1,4 +1,4 @@
-"""Deploy (Heroku): sozlamalar, X-Forwarded-For, global limit, release, research importi."""
+"""Deploy (Heroku): sozlamalar, X-Forwarded-For/Proto, global limit, release, research importi."""
 import re
 import sys
 import types
@@ -323,3 +323,74 @@ def test_docs_enabled_in_dev(settings, session_factory, queue):
         assert c.get("/docs").status_code == 200
         assert c.get("/redoc").status_code == 200
         assert c.get("/openapi.json").status_code == 200
+
+
+# --- HTTP -> HTTPS: X-Forwarded-Proto (faqat TRUST_PROXY=true) -------------------
+
+@pytest.fixture
+def proxied(settings, session_factory, queue):
+    trusting = settings.model_copy(update={"trust_proxy": True})
+    with TestClient(create_app(trusting, session_factory, queue),
+                    base_url="http://api.sergak.dev") as c:
+        yield c
+
+
+@pytest.mark.parametrize("method,path,location", [
+    ("get", "/health", "https://api.sergak.dev/health"),
+    ("get", "/stats?pool=public&x=%20y", "https://api.sergak.dev/stats?pool=public&x=%20y"),
+    ("post", "/scan", "https://api.sergak.dev/scan"),
+    ("get", "/scan/00000000-0000-4000-8000-000000000000",
+     "https://api.sergak.dev/scan/00000000-0000-4000-8000-000000000000"),
+    ("get", "/yo%27q/%D0%B0", "https://api.sergak.dev/yo%27q/%D0%B0"),
+])
+def test_http_redirected_with_308(proxied, method, path, location):
+    kw = {"json": {"url": "https://a.uz"}} if method == "post" else {}
+    r = getattr(proxied, method)(path, headers={"X-Forwarded-Proto": "http"},
+                                 follow_redirects=False, **kw)
+    assert r.status_code == 308 and r.headers["location"] == location
+    assert r.content == b""
+    _assert_security_headers(r)
+
+
+def test_https_and_no_header_not_redirected(proxied):
+    assert proxied.get("/health", headers={"X-Forwarded-Proto": "https"}).status_code == 200
+    assert proxied.get("/health").status_code == 200                # header yo'q
+    # oxirgi qiymat — ishonchli proksiniki (mijoz oldiga "http" qo'shgan)
+    r = proxied.get("/health", headers={"X-Forwarded-Proto": "http, https"},
+                    follow_redirects=False)
+    assert r.status_code == 200
+    r = proxied.get("/health", headers={"X-Forwarded-Proto": "https, HTTP"},
+                    follow_redirects=False)
+    assert r.status_code == 308
+
+
+def test_post_redirect_creates_no_scan(proxied, session_factory):
+    r = proxied.post("/scan", json={"url": "https://a.uz"},
+                     headers={"X-Forwarded-Proto": "http"}, follow_redirects=False)
+    assert r.status_code == 308
+    with session_factory() as s:
+        assert s.scalars(select(Scan)).all() == []
+
+
+@pytest.mark.parametrize("host,location", [
+    ("api.sergak.dev:80", "https://api.sergak.dev/health"),          # port tashlanadi
+    ("API.Sergak.dev", "https://api.sergak.dev/health"),
+    ("[2001:db8::1]:80", "https://[2001:db8::1]/health"),
+])
+def test_redirect_host_normalized(proxied, host, location):
+    r = proxied.get("/health", headers={"X-Forwarded-Proto": "http", "Host": host},
+                    follow_redirects=False)
+    assert r.status_code == 308 and r.headers["location"] == location
+
+
+@pytest.mark.parametrize("host", ["evil.uz/x", "a b", "a@b.uz", "", "-a.uz", "a.uz:"])
+def test_redirect_bad_host_400(proxied, host):
+    r = proxied.get("/health", headers={"X-Forwarded-Proto": "http", "Host": host},
+                    follow_redirects=False)
+    assert r.status_code == 400 and "location" not in r.headers
+    _assert_security_headers(r)
+
+
+def test_forwarded_proto_ignored_without_trust(client):
+    r = client.get("/health", headers={"X-Forwarded-Proto": "http"}, follow_redirects=False)
+    assert r.status_code == 200

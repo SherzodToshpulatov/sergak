@@ -7,9 +7,11 @@ Ishga tushishda passivlik tekshiriladi — muvaffaqiyatsiz bo'lsa ilova ishga tu
 """
 from __future__ import annotations
 
+import re
 import uuid
 from contextlib import asynccontextmanager
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -87,6 +89,55 @@ class SecurityHeaders:
         await self.app(scope, receive, send_with_headers)
 
 
+# Host header: hostname yoki [IPv6], ixtiyoriy port. Boshqa belgi bo'lsa yo'naltirilmaydi
+# (Location'ga mijoz yuborgan ixtiyoriy matn tushmasin) — 400.
+_HOST = re.compile(r"^(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|\[[0-9A-Fa-f:.]+\])"
+                   r"(?::[0-9]{1,5})?$")
+
+
+def forwarded_proto(headers: list[tuple[bytes, bytes]]) -> str | None:
+    """X-Forwarded-Proto'ning OXIRGI qiymati (X-Forwarded-For bilan bir xil qoida:
+    oxirgisini ishonchli proksi qo'shgan)."""
+    values = [v.decode("latin-1") for k, v in headers if k.lower() == b"x-forwarded-proto"]
+    if not values:
+        return None
+    return values[-1].split(",")[-1].strip().lower() or None
+
+
+class HttpsRedirect:
+    """ASGI middleware: ishonchli proksi `X-Forwarded-Proto: http` desa — 308 bilan
+    `https://<host><path>[?query]` ga (metod va tana saqlanadi; /health ham).
+    Faqat TRUST_PROXY=true da: aks holda header'ni mijoz yuborgan bo'lishi mumkin.
+    Host'dagi port tashlanadi (https standart port)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or forwarded_proto(scope.get("headers", [])) != "http":
+            return await self.app(scope, receive, send)
+        hosts = [v.decode("latin-1") for k, v in scope.get("headers", []) if k == b"host"]
+        if len(hosts) != 1 or not _HOST.match(hosts[0]):
+            return await self._respond(send, 400, [], b'{"detail":"noto\'g\'ri Host"}')
+        host = hosts[0]
+        host = host[:host.rindex("]") + 1] if host.startswith("[") else host.split(":")[0]
+        path = scope.get("raw_path") or quote(scope.get("path", "/")).encode()
+        if not path.startswith(b"/"):              # "*" yoki absolute-form — ildizga
+            path = b"/"
+        location = b"https://" + host.lower().encode() + path
+        if scope.get("query_string"):
+            location += b"?" + scope["query_string"]
+        await self._respond(send, 308, [(b"location", location)], b"")
+
+    @staticmethod
+    async def _respond(send, status, headers, body):
+        headers = headers + [(b"content-length", str(len(body)).encode())]
+        if body:
+            headers.append((b"content-type", b"application/json"))
+        await send({"type": "http.response.start", "status": status, "headers": headers})
+        await send({"type": "http.response.body", "body": body})
+
+
 def create_app(settings: Settings | None = None, session_factory=None, queue=None) -> FastAPI:
     settings = settings or get_settings()
     session_factory = session_factory or make_session_factory(settings.database_url)
@@ -108,6 +159,8 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                            allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+    if settings.trust_proxy:                       # X-Forwarded-Proto faqat ishonchli proksidan
+        app.add_middleware(HttpsRedirect)
     app.add_middleware(SecurityHeaders)            # oxirgi qo'shilgan — eng tashqi qatlam
 
     @app.post("/scan", status_code=202)
