@@ -26,7 +26,7 @@ backend javobidan olinadi. `src/model.js` dagi hisob faqat demo ma'lumotlar uchu
 |------------|------------------|-----------------|
 | `/`        | Boshqaruv paneli | **Asosiy natija — nazoratlar bo'yicha** (og'irliksiz): ishlaydi / nominal / yo'q / taalluqli emas, va "nominal ulush" = nominal ÷ mavjud. P–E sochilma diagrammasi (faqat research'dagi ochiq saytlar), qatlamlar medianasi, sektorlar jadvali. `research` / `public` hovuz tanlovi; `public` da alohida saytlar ko'rsatilmaydi |
 | `/skan`    | Yangi skan       | `POST /scan` (sxemasiz ham, o'zgartirilmay) → holatni kuzatish → hisobot: asosiy o'lchov manzili (`https://<host>/`; HTTPS ishlamasa — sababi), HTTP tekshiruvi natijasi, kiritilgan manzil, o'lchangan vaqt, mavjud natija yoki boshqa yakuniy manzil haqida ogohlantirish, P/E o'lchagichi va T, `valid`/`complete`/sertifikat belgilari, qatlamlar, **P − E ga hissalar** (breakdown), topilmalar (holat: ishlaydi / qisman / ishlamaydi / yo'q / taalluqli emas / o'lchanmadi, q, dalil, muammolar, tavsiya, CWE), gigiyena, v1 taqqoslash |
-| `/skan/<scan_id>` | Skan natijasi | Shu skan `GET /scan/{id}` bilan ochiladi (tugamagan bo'lsa — kutiladi). Yangi skan tugaganda manzil satri shu havolaga o'tadi. Research skanlari, noma'lum va yaroqsiz id — API 404 (yaroqsiz id'da so'rov yuborilmaydi): "Skan topilmadi: havola noto'g'ri yoki bu natija ochiq emas…" |
+| `/skan/<scan_id>` | Skan natijasi | Shu skan `GET /scan/{id}` bilan ochiladi (tugamagan bo'lsa — 2 daqiqagacha kutiladi, oraliq 1.5 → 3 → 6 → 10 s; tugamasa "Skan hali tugamadi…"). To'g'ridan-to'g'ri kirish (yangi tab, refresh) — `vercel.json` SPA rewrite (`/(.*)` → `/index.html`; statik fayllar avval). Yangi skan tugaganda manzil satri shu havolaga o'tadi. Research skanlari, noma'lum va yaroqsiz id — API 404 (yaroqsiz id'da so'rov yuborilmaydi): "Skan topilmadi: havola noto'g'ri yoki bu natija ochiq emas…" |
 | `/reyting` | Saytlar reytingi | Faqat research hovuzi, faqat ochiq (`disclosure=open`) saytlar: E bo'yicha v2 reytingi, Sₙ bo'yicha v1 reytingi va o'rin farqi (Δ) |
 
 `/tarix` eski havola sifatida `/reyting` ga yo'naltiriladi.
@@ -37,7 +37,7 @@ Serverga yangi endpoint yo'q, tashqi resurs yo'q — CSP o'zgarmaydi.
 
 | Tugma | Nima qiladi |
 |---|---|
-| JSON yuklab olish | Joriy hisobot (`Report.to_dict()`, `schema_version` bilan) Blob orqali; fayl `sergak-<host>-<YYYY-MM-DD>.json` (baholangan host, skan sanasi) |
+| JSON yuklab olish | Joriy hisobot (`Report.to_dict()`, `schema_version` bilan) Blob orqali; fayl `sergak-<host>-<YYYY-MM-DD>.json` (baholangan host port bilan, skan sanasi; `[a-z0-9.-]` dan boshqa belgilar — `_`, masalan `[2001:db8::1]:8443` → `_2001_db8__1__8443`) |
 | PDF sifatida saqlash | `window.print()`; `index.css` dagi `@media print`: yon panel, tugmalar, forma, banner'lar yashiriladi, barcha check tafsilotlari ochiq, qator/qatlam bo'linmaydi (A4). Boshida: kiritilgan va baholangan manzil, skan vaqti (uz-UZ, UTC farqi bilan), vantage, dvigatel/qoidalar versiyasi, `scan_id`; oxirida: "Passiv skan; natija ko'rsatilgan vaqtdagi holatni aks ettiradi. sergak.dev" |
 | Havolani nusxalash | `<origin>/skan/<scan_id>` (clipboard bo'lmasa — havola matn sifatida ko'rsatiladi); demo natijada `scan_id` yo'q — tugma ko'rsatilmaydi |
 

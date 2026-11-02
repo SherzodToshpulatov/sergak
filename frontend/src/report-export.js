@@ -17,16 +17,17 @@ function validDate(iso) {
   return d && !Number.isNaN(d.getTime()) ? d : null;
 }
 
-// sergak-<host>-<YYYY-MM-DD>.json: host — baholangan manzilniki, sana — skan sanasi
-// (mahalliy vaqt zonasida; dalilda bo'lmasa — bugun). Fayl nomiga faqat [a-z0-9.-].
+// sergak-<host>-<YYYY-MM-DD>.json: host — baholangan manzilniki (port bilan), sana —
+// skan sanasi (mahalliy vaqt zonasida; dalilda bo'lmasa — bugun). [a-z0-9.-] dan
+// boshqa belgilar (IPv6 qavslari va ikki nuqtalari, port ikki nuqtasi) — '_'.
 export function reportFileName(report, now = new Date()) {
   let host = '';
   try {
-    host = new URL(evaluatedUrl(report)).hostname;
+    host = new URL(evaluatedUrl(report)).host;
   } catch {
     host = '';
   }
-  host = host.toLowerCase().replace(/[^a-z0-9.-]/g, '').replace(/^[.-]+|[.-]+$/g, '') || 'hisobot';
+  host = host.toLowerCase().replace(/[^a-z0-9.-]/g, '_') || 'hisobot';
   const d = validDate(report?.evidence?.collected_at) || now;
   const p = (n) => String(n).padStart(2, '0');
   return `sergak-${host}-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.json`;

@@ -6,7 +6,7 @@ import { StaticRouter } from 'react-router-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import {
-  ApiError, MSG_SCAN_NOT_FOUND, TIMING, _resetState, isScanId, openScan,
+  ApiError, MSG_SCAN_NOT_FOUND, MSG_SCAN_PENDING, TIMING, _resetState, isScanId, openScan,
 } from '../src/api/client';
 import { Report } from '../src/pages/Scan';
 import {
@@ -40,8 +40,18 @@ describe('JSON yuklab olish', () => {
     expect(reportFileName({}, now)).toBe('sergak-hisobot-2026-11-02.json');
     expect(reportFileName({ evidence: { url: 'yaroqsiz', collected_at: 'x' } }, now))
       .toBe('sergak-hisobot-2026-11-02.json');
-    expect(reportFileName({ evidence: { final_url: 'https://Bad..Host.example:8443/a?b' } }, now))
-      .toBe('sergak-bad..host.example-2026-11-02.json');
+  });
+
+  it.each([
+    ['https://Site.Example:8443/a?b', 'site.example_8443'],                 // port
+    ['https://[2001:db8::1]/', '_2001_db8__1_'],                           // IPv6
+    ['https://[2001:db8::1]:8443/', '_2001_db8__1__8443'],
+    ['https://xn--80ak6aa92e.example/', 'xn--80ak6aa92e.example'],         // IDN (punycode)
+    ['https://bad..host.example/', 'bad..host.example'],
+  ])('host %s -> %s ([a-z0-9.-] dan boshqasi "_")', (url, host) => {
+    const name = reportFileName({ evidence: { final_url: url } }, new Date(2026, 10, 2));
+    expect(name).toBe(`sergak-${host}-2026-11-02.json`);
+    expect(name).toMatch(/^sergak-[a-z0-9._-]+-\d{4}-\d{2}-\d{2}\.json$/);
   });
 
   it('mazmun — Report.to_dict o‘zgarishsiz (schema_version bilan)', () => {
@@ -145,6 +155,42 @@ describe('openScan: GET /scan/{id}', () => {
       await expect(openScan(bad)).rejects.toMatchObject({ status: 404, message: MSG_SCAN_NOT_FOUND });
     }
     expect(f).not.toHaveBeenCalled();
+  });
+
+  it('tugamagan skan: backoff bilan kutadi, muddat tugasa — "skan hali tugamadi"', async () => {
+    Object.assign(TIMING, { OPEN_DEADLINE_MS: 2000, OPEN_POLL_MAX_MS: 800 });
+    vi.useFakeTimers();
+    const times = [];
+    const f = vi.fn(async () => { times.push(Date.now()); return json(200, { status: 'running' }); });
+    vi.stubGlobal('fetch', f);
+    const start = Date.now();
+    const p = openScan(ID, undefined, { pollMs: 100 }).catch((e) => e);
+    await vi.advanceTimersByTimeAsync(5000);
+    const e = await p;
+    vi.useRealTimers();
+    expect(e).toBeInstanceOf(ApiError);
+    expect(e.status).toBe(408);
+    expect(e.message).toBe(MSG_SCAN_PENDING);
+    expect(e.message).toContain('Skan hali tugamadi');
+    const gaps = times.slice(1).map((t, i) => t - times[i]);
+    expect(gaps.slice(0, 4)).toEqual([100, 200, 400, 800]);              // ikki baravar
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(800);                  // yuqori chegara
+    expect(times.at(-1) - start).toBeLessThanOrEqual(2000);              // muddat ichida
+    expect(f.mock.calls.length).toBeLessThan(10);
+  });
+
+  it('standart muddat 2 daqiqa', () => {
+    expect(SAVED.OPEN_DEADLINE_MS).toBe(120000);
+    expect(SAVED.OPEN_POLL_MAX_MS).toBeLessThanOrEqual(10000);
+  });
+
+  it('kutish o‘rtasida tugasa — natija', async () => {
+    Object.assign(TIMING, { OPEN_DEADLINE_MS: 2000, OPEN_POLL_MAX_MS: 800 });
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(json(200, { status: 'queued' }))
+      .mockResolvedValueOnce(json(200, { status: 'running' }))
+      .mockResolvedValueOnce(json(200, { status: 'done', report: good })));
+    expect(await openScan(ID, undefined, { pollMs: 1 })).toEqual(good);
   });
 
   it('muvaffaqiyatsiz skan — API xatosi', async () => {

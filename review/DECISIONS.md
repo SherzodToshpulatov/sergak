@@ -974,6 +974,11 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       ko'rsatilmaydi; dev demo natijasida `scan_id` yo'q — havola tugmasi yo'q.
     - ✔ Yangi skan tugaganda manzil satri `/skan/<scan_id>` ga o'tadi (orqaga tugmasi
       formaga qaytaradi).
+    - ✔ (muallif tuzatishlari) Fayl nomida host port bilan, `[a-z0-9.-]` dan boshqa
+      belgilar `_` (IPv6, port). `/skan/<id>` kutishi: 2 daqiqa, oraliq 1.5 s dan ikki
+      baravar 10 s gacha; tugamasa — "Skan hali tugamadi…" (408). To'g'ridan-to'g'ri
+      kirish — mavjud SPA rewrite; vercel CLI'siz test Vercel tartibini (fayl, keyin
+      rewrite) simulyatsiya qiladi, asset yo'llari absolyut.
 
 ---
 

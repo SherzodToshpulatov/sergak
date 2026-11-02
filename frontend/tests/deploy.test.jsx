@@ -120,3 +120,42 @@ describe('holat bannerlari', () => {
     expect(render({ compat: { problems: [] } })).toBe('');
   });
 });
+
+
+// Vercel marshrutlash tartibi: avval statik fayl (filesystem), topilmasa — rewrites
+// (source — path-to-regexp; "/(.*)" = istalgan yo'l). vercel CLI'siz simulyatsiya.
+function vercelRoute(path, cfg, files) {
+  const p = path.split('?')[0];
+  if (files.has(p)) return p;
+  for (const r of cfg.rewrites || []) {
+    const re = new RegExp(`^${r.source.replace(/\(\.\*\)/g, '(.*)')}$`);
+    if (re.test(p)) return r.destination;
+  }
+  return null;                                                    // 404
+}
+
+describe('to‘g‘ridan-to‘g‘ri kirish: /skan/<uuid> (yangi tab, refresh)', () => {
+  const files = new Set(['/index.html', '/assets/index-abc.js', '/assets/index-abc.css']);
+  const id = '3f2b6a1c-9d4e-4f6a-8b2c-1a2b3c4d5e6f';
+
+  it.each([`/skan/${id}`, `/skan/${id}?x=1`, '/skan', '/reyting', '/'])('%s -> /index.html', (path) => {
+    expect(vercelRoute(path, vercel, files)).toBe('/index.html');
+  });
+
+  it('statik fayllar rewrite qilinmaydi', () => {
+    expect(vercelRoute('/assets/index-abc.js', vercel, files)).toBe('/assets/index-abc.js');
+  });
+
+  it('header\'lar (CSP) /skan/<uuid> ga ham qo‘llanadi', () => {
+    for (const h of vercel.headers) {
+      expect(new RegExp(`^${h.source.replace(/\(\.\*\)/g, '(.*)')}$`).test(`/skan/${id}`)).toBe(true);
+    }
+  });
+
+  it('asset yo‘llari absolyut (/assets/...): ichki yo‘lda refresh ham ishlaydi', () => {
+    const c = typeof viteConfig === 'function' ? viteConfig({ command: 'serve', mode: 'test' }) : viteConfig;
+    expect(c.base ?? '/').toBe('/');
+    const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+    expect(html).not.toMatch(/(src|href)="\.\//);                 // nisbiy yo'l yo'q
+  });
+});

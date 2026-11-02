@@ -36,6 +36,8 @@ export const TIMING = {
   WAKE_DEADLINE_MS: 120000,   // jami qayta urinish vaqti
   RETRY_BASE_MS: 2000,        // 2, 4, 8, 10, 10 ... s
   RETRY_MAX_MS: 10000,
+  OPEN_DEADLINE_MS: 120000,   // /skan/<id>: tugamagan skanni kutish (backoff bilan)
+  OPEN_POLL_MAX_MS: 10000,    // 1.5, 3, 6, 10, 10 ... s
 };
 
 // Har chaqiruvda o'qiladi (testlarda vi.stubEnv bilan o'zgartiriladi)
@@ -249,19 +251,40 @@ export async function runScan(url, onStatus, { pollMs = POLL_MS, onMeta } = {}) 
 export const MSG_SCAN_NOT_FOUND = 'Skan topilmadi: havola noto‘g‘ri yoki bu natija ochiq '
   + 'emas. Tadqiqot (research) skanlari alohida ko‘rsatilmaydi — ular faqat umumiy '
   + 'statistikaga kiradi.';
+export const MSG_SCAN_PENDING = 'Skan hali tugamadi. Birozdan keyin sahifani yangilang — '
+  + 'natija shu havolada chiqadi.';
 const SCAN_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export function isScanId(id) {
   return SCAN_ID_RE.test(String(id || ''));
 }
 
+// Kutish: OPEN_DEADLINE_MS gacha, oraliq pollMs dan ikki baravardan OPEN_POLL_MAX_MS gacha
+// oshadi; tugamasa — ApiError(408, MSG_SCAN_PENDING).
 export async function openScan(scanId, onStatus, { pollMs = POLL_MS, onMeta } = {}) {
   if (!isScanId(scanId)) throw new ApiError(404, MSG_SCAN_NOT_FOUND);
-  return pollScan(scanId, onStatus, { pollMs, onMeta, reused: false });
+  const deadline = Date.now() + TIMING.OPEN_DEADLINE_MS;
+  let wait = pollMs;
+  return pollScan(scanId, onStatus, {
+    onMeta,
+    reused: false,
+    next: () => {
+      const left = deadline - Date.now();
+      if (left <= 0) return null;
+      const ms = Math.min(wait, left);
+      wait = Math.min(wait * 2, TIMING.OPEN_POLL_MAX_MS);
+      return ms;
+    },
+    pending: MSG_SCAN_PENDING,
+  });
 }
 
-async function pollScan(scanId, onStatus, { pollMs, onMeta, reused }) {
-  for (let i = 0; i < POLL_LIMIT; i++) {
+// next() — keyingi so'rovgacha kutish (ms) yoki null (vaqt tugadi). Standart:
+// doimiy pollMs, POLL_LIMIT marta.
+async function pollScan(scanId, onStatus, { pollMs, onMeta, reused, next, pending }) {
+  let n = 0;
+  const nextWait = next || (() => (++n < POLL_LIMIT ? pollMs : null));
+  for (;;) {
     let s;
     try {
       s = await request(`/scan/${scanId}`);
@@ -280,9 +303,11 @@ async function pollScan(scanId, onStatus, { pollMs, onMeta, reused }) {
       throw new ApiError(500, s.error || 'Skan muvaffaqiyatsiz tugadi');
     }
     onStatus?.(s.status);
-    await sleep(pollMs);
+    const ms = nextWait();
+    if (ms === null) break;
+    await sleep(ms);
   }
-  throw new ApiError(408, 'Skan juda uzoq davom etdi. Keyinroq natijani qayta so‘rang.');
+  throw new ApiError(408, pending || 'Skan juda uzoq davom etdi. Keyinroq natijani qayta so‘rang.');
 }
 
 async function demoScan(mock, url, onStatus) {
