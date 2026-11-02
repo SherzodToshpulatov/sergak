@@ -236,9 +236,9 @@ CSP: `default-src`/`script-src`/`style-src`/`font-src 'self'`, `img-src 'self' d
 `form-action 'self'`, `frame-ancestors 'none'`. Shriftlar (`@fontsource`) bundle
 ichida — Google Fonts kerak emas.
 
-**API origin'i `vercel.json` da aniq yoziladi** (hozir
-`https://sergak-10a8d04e5a36.herokuapp.com`). Heroku manzili o'zgarsa, uni
-almashtiring (`connect-src 'self' https://<app>.herokuapp.com`, yo'lsiz). Vercel
+**API origin'i `vercel.json` da aniq yoziladi** (hozir `https://api.sergak.dev` —
+Heroku app'ga ulangan o'z domen). API manzili o'zgarsa, uni almashtiring
+(`connect-src 'self' https://<api-domen>`, yo'lsiz). Vercel
 `vercel.json` ni build'dan oldin o'qiydi va muhit o'zgaruvchilarini qo'llamaydi,
 shuning uchun build (`vite.config.js`, `checkVercelCsp`) undagi origin
 `VITE_API_BASE_URL` origin'i bilan bir xilligini tekshiradi: farq bo'lsa (yoki
