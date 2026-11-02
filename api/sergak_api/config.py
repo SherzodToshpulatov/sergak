@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     # research hovuzida guruhdagi anonimlashtirilgan saytlar 1..N-1 bo'lsa,
     # guruh statistikasi qaytarilmaydi (qayta identifikatsiyaga qarshi).
     min_anonymized_per_group: int = 5
+    # GET /stats natijasi xotirada (pool, by_sector, rules_version) bo'yicha; 0 — keshsiz
+    stats_cache_seconds: int = Field(60, ge=0)
     allowed_ports: list[int] = [80, 443]
     # Sur'at (tarmoq xatti-harakati): bir host'ga (va uning IP manzillariga)
     # ulanishlar orasidagi minimal vaqt; worker'da bir vaqtda bajariladigan skanlar

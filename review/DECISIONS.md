@@ -990,6 +990,18 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
     - ✔ OpenAPI'da ko'rsatilmaydi (`include_in_schema=False`). Skaner qoidalari, korpus,
       teglar o'zgarmagan.
 
+66. **API: `GET /stats` keshi (2026-11-02).** Talab — muallifniki (har so'rovda DB
+    agregatsiyasi: barcha mos skanlar o'qiladi va `stats.compute`).
+    - ✔ Jarayon xotirasida, kalit (`pool`, `by_sector`, `rules_version`), 60 s
+      (`STATS_CACHE_SECONDS`, `0` — o'chiq). Redis emas: web — bitta uvicorn jarayoni
+      (serve-all); bir nechta jarayonda har biri o'z keshi, eskirish baribir ≤ 60 s.
+      Hisoblash qulf ostida (muddat tugaganda agregatsiya bir marta); xato keshlanmaydi.
+    - ✔ Javob formati o'zgarmagan (`jsonable_encoder` natijasi, test bilan solishtirilgan).
+      `Cache-Control: public, max-age=60` faqat 200 javobda; CORS `Vary: Origin` qo'yadi —
+      umumiy kesh boshqa origin'ga noto'g'ri `Access-Control-Allow-Origin` bermaydi.
+    - ✔ Yangi skan yoki import `/stats` da ko'pi bilan 60 s kechikib ko'rinadi
+      (keshni tozalash yo'q — worker alohida jarayon). Umumiy GET rate-limit yo'q (muallif).
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

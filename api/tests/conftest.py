@@ -64,7 +64,8 @@ def fake_engine(monkeypatch):
 def settings():
     return Settings(database_url="sqlite://", ip_hash_key=KEY, rate_limit_per_hour=3,
                     domain_cooldown_minutes=60, cors_origins=["http://localhost:5173"],
-                    vantage="Toshkent", min_anonymized_per_group=5)
+                    vantage="Toshkent", min_anonymized_per_group=5,
+                    stats_cache_seconds=0)   # testlar ma'lumotni o'zgartiradi; kesh — test_stats_cache.py
 
 
 @pytest.fixture

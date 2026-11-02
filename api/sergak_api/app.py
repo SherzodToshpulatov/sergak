@@ -14,6 +14,7 @@ from typing import Literal
 from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
@@ -23,6 +24,7 @@ from sergak import __version__ as engine_version
 from sergak.engine import SCHEMA_VERSION
 from sergak import RULES_VERSION
 from sergak_api import __version__
+from sergak_api.cache import TTLCache
 from sergak_api.config import Settings, get_settings
 from sergak_api.db import make_session_factory
 from sergak_api.limits import (as_utc, client_ip, cooldown_scan, domain_quota_retry_after,
@@ -230,13 +232,22 @@ def create_app(settings: Settings | None = None, session_factory=None, queue=Non
                     "finished_at": _iso(scan.finished_at), "error": scan.error,
                     "rules_version": scan.rules_version, "report": scan.report}
 
+    stats_cache = TTLCache(settings.stats_cache_seconds)
+    app.state.stats_cache = stats_cache
+    stats_cache_control = (f"public, max-age={settings.stats_cache_seconds}"
+                           if settings.stats_cache_seconds > 0 else "no-cache")
+
     @app.get("/stats")
     def get_stats(pool: Literal["public", "research"] = Query(...),
                   by_sector: bool = Query(False),
                   rules_version: str = Query(RULES_VERSION, pattern=RULES_VERSION_PATTERN)):
-        with session_factory() as s:
-            return build_stats(s, pool, by_sector, settings.min_anonymized_per_group,
-                               rules_version=rules_version)
+        def compute():
+            with session_factory() as s:
+                return jsonable_encoder(build_stats(s, pool, by_sector,
+                                                    settings.min_anonymized_per_group,
+                                                    rules_version=rules_version))
+        body = stats_cache.get_or_compute((pool, by_sector, rules_version), compute)
+        return JSONResponse(body, headers={"Cache-Control": stats_cache_control})
 
     # Ildiz: skaner va brauzer API manzilini ochganda 404 emas, qisqa JSON. Ataylab
     # minimal — versiya va sozlamalar /health da; www'ga yo'naltirilmaydi (aks holda
