@@ -1,7 +1,7 @@
 // ============================================================
 // sergak-api mijozi (shartnoma: frontend/README.md).
 //   POST /scan {url}      -> 202 {scan_id, status, reused}  (200 — cooldown, reused)
-//   GET  /scan/{id}       -> {status: queued|running|done|failed, url, requested_url,
+//   GET  /scan/{id}       -> (sahifa /skan/<id> ham) {status: queued|running|done|failed, url, requested_url,
 //                             created_at, rules_version, report, error}
 //                            (rules_version — skanning o'zidan; report.rules_version bilan bir xil;
 //                             url — asosiy o'lchov https://<host>/, requested_url — kiritilgan)
@@ -240,7 +240,27 @@ export async function runScan(url, onStatus, { pollMs = POLL_MS, onMeta } = {}) 
   } catch (e) {
     return unreachable(e, (mock) => demoScan(mock, url, onStatus));
   }
+  return pollScan(scanId, onStatus, { pollMs, onMeta, reused });
+}
 
+// Havola orqali (/skan/<scan_id>): mavjud skan GET /scan/{id} bilan ochiladi (hali
+// tugamagan bo'lsa — kutiladi). Research skanlari, noma'lum va yaroqsiz id uchun
+// API 404 qaytaradi — ApiError(404, MSG_SCAN_NOT_FOUND). Demo natija ko'rsatilmaydi.
+export const MSG_SCAN_NOT_FOUND = 'Skan topilmadi: havola noto‘g‘ri yoki bu natija ochiq '
+  + 'emas. Tadqiqot (research) skanlari alohida ko‘rsatilmaydi — ular faqat umumiy '
+  + 'statistikaga kiradi.';
+const SCAN_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export function isScanId(id) {
+  return SCAN_ID_RE.test(String(id || ''));
+}
+
+export async function openScan(scanId, onStatus, { pollMs = POLL_MS, onMeta } = {}) {
+  if (!isScanId(scanId)) throw new ApiError(404, MSG_SCAN_NOT_FOUND);
+  return pollScan(scanId, onStatus, { pollMs, onMeta, reused: false });
+}
+
+async function pollScan(scanId, onStatus, { pollMs, onMeta, reused }) {
   for (let i = 0; i < POLL_LIMIT; i++) {
     let s;
     try {
@@ -248,6 +268,7 @@ export async function runScan(url, onStatus, { pollMs = POLL_MS, onMeta } = {}) 
     } catch (e) {
       // Skan boshlangan: o'rtada demo natija ko'rsatilmaydi
       if (e instanceof Unreachable) throw new ApiError(0, MSG_UNREACHABLE);
+      if (e instanceof ApiError && e.status === 404) throw new ApiError(404, MSG_SCAN_NOT_FOUND);
       throw e;
     }
     if (s.status === 'done') {

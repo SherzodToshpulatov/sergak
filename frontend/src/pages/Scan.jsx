@@ -1,5 +1,9 @@
-import { useState } from 'react';
-import { runScan } from '../api/client';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { openScan, runScan } from '../api/client';
+import {
+  PRINT_NOTE, copyText, downloadReport, printMeta, scanLink, scanPath,
+} from '../report-export';
 import {
   CONTROLS, HYGIENE, LAYERS, LAYER_ORDER, controlLabel, layersFromReport, fmtT,
   breakdownEmptyText, pageFlag, resultNotice, scanStart,
@@ -14,6 +18,9 @@ const STATUS_TEXT = {
 };
 
 export default function Scan() {
+  const { scanId } = useParams();
+  const navigate = useNavigate();
+  const shown = useRef(null);           // ko'rsatilayotgan skan id (qayta yuklamaslik uchun)
   const [url, setUrl] = useState('');
   const [phase, setPhase] = useState('idle'); // idle | running | done
   const [status, setStatus] = useState('');
@@ -21,6 +28,47 @@ export default function Scan() {
   const [meta, setMeta] = useState(null);
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
+
+  // /skan/<scan_id>: natija havola orqali ochiladi; /skan — bo'sh forma.
+  useEffect(() => {
+    if (!scanId) {
+      if (shown.current) {
+        shown.current = null;
+        setReport(null);
+        setMeta(null);
+        setError('');
+        setPhase('idle');
+      }
+      return undefined;
+    }
+    if (shown.current === scanId) return undefined;
+    shown.current = scanId;
+    let alive = true;
+    setError('');
+    setReport(null);
+    setMeta(null);
+    setStatus('queued');
+    setPhase('running');
+    openScan(scanId, (st) => alive && setStatus(st), {
+      onMeta: (m) => {
+        if (!alive) return;
+        setMeta(m);
+        setInput(m.requested_url || m.url || '');
+      },
+    }).then((r) => {
+      if (!alive) return;
+      setReport(r);
+      setPhase('done');
+    }).catch((e) => {
+      if (!alive) return;
+      setError(e.message);
+      setPhase('idle');
+    });
+    return () => {
+      alive = false;
+      if (shown.current === scanId) shown.current = null;
+    };
+  }, [scanId]);
 
   async function start() {
     // Kiritilgan manzil o'zgartirilmay yuboriladi: sxemasiz ham qabul qilinadi,
@@ -37,9 +85,16 @@ export default function Scan() {
     setStatus('queued');
     setPhase('running');
     try {
-      const r = await runScan(target, setStatus, { onMeta: setMeta });
+      let id = null;
+      const r = await runScan(target, setStatus, {
+        onMeta: (m) => { id = m.scan_id; setMeta(m); },
+      });
       setReport(r);
       setPhase('done');
+      if (id) {                           // manzil satri ulashiladigan havolaga
+        shown.current = id;
+        navigate(scanPath(id));
+      }
     } catch (e) {
       setError(e.status === 429
         ? 'So‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'
@@ -60,7 +115,7 @@ export default function Scan() {
         </p>
       </div>
 
-      <div className="card" style={{ marginBottom: 16 }}>
+      <div className="card no-print" style={{ marginBottom: 16 }}>
         <form
           className="scan-form"
           onSubmit={(e) => { e.preventDefault(); if (phase !== 'running') start(); }}
@@ -91,7 +146,50 @@ export default function Scan() {
   );
 }
 
-function Report({ report, input, meta }) {
+export function ReportActions({ report, meta }) {
+  const [copied, setCopied] = useState(null);   // null | 'ok' | havola matni (nusxalanmadi)
+  const link = meta?.scan_id ? scanLink(meta.scan_id) : null;
+  return (
+    <div className="report-actions no-print" role="group" aria-label="Natijani saqlash">
+      <button className="btn btn-ghost" type="button" onClick={() => downloadReport(report)}>
+        JSON yuklab olish
+      </button>
+      <button className="btn btn-ghost" type="button" onClick={() => window.print()}>
+        PDF sifatida saqlash
+      </button>
+      {link && (
+        <button
+          className="btn btn-ghost"
+          type="button"
+          onClick={async () => setCopied((await copyText(link)) ? 'ok' : link)}
+        >
+          Havolani nusxalash
+        </button>
+      )}
+      {copied === 'ok' && <span className="small muted" role="status">Havola nusxalandi</span>}
+      {copied && copied !== 'ok' && (
+        <span className="small" role="status">
+          Nusxalab bo‘lmadi — havola: <span className="mono">{copied}</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function PrintHeader({ report, meta, input }) {
+  return (
+    <div className="print-only print-head">
+      <div className="print-brand">Sergak · passiv xavfsizlik auditi hisoboti</div>
+      <dl className="print-meta">
+        {printMeta(report, meta, input).map(([k, v, mono]) => (
+          <div key={k}><dt>{k}</dt><dd className={mono ? 'mono' : undefined}>{v}</dd></div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+export function Report({ report, input, meta }) {
   const v2 = report.scores['sergak-v2'];
   const v1 = report.scores['sergak-v1'];
   const layers = layersFromReport(report);
@@ -107,6 +205,8 @@ function Report({ report, input, meta }) {
 
   return (
     <>
+      <ReportActions report={report} meta={meta} />
+      <PrintHeader report={report} meta={meta} input={input} />
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="report-head">
           <div style={{ minWidth: 0 }}>
@@ -223,6 +323,7 @@ function Report({ report, input, meta }) {
           </div>
         )}
       </div>
+      <p className="print-only print-note">{PRINT_NOTE}</p>
     </>
   );
 }
@@ -258,8 +359,9 @@ function FindingRow({ f, hygiene }) {
         {hygiene ? <span /> : <QualityPips q={f.quality} status={f.status} />}
         {hasDetail ? <span className="caret" aria-hidden="true">{open ? '▾' : '▸'}</span> : <span />}
       </button>
-      {open && (
-        <div className="finding-detail">
+      {hasDetail && (
+        // Yopiq bo'lsa ham DOM'da: ekranda yashirin, chop etishda hammasi ochiq.
+        <div className={`finding-detail${open ? '' : ' collapsed'}`}>
           {f.issues?.map((i, k) => <div key={k} className="issue">{i}</div>)}
           {f.recommendation && needsFix && (
             <div className="rec"><span className="muted">Tavsiya:</span> <code className="mono">{f.recommendation}</code></div>

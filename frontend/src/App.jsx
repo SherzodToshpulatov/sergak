@@ -91,7 +91,7 @@ export default function App() {
         <StatusBanners connection={connection} compat={compat} demo={demo} />
         <Routes>
           <Route path="/" element={<Dashboard />} />
-          <Route path="/skan" element={<Scan />} />
+          <Route path="/skan/:scanId?" element={<Scan />} />
           <Route path="/reyting" element={<Ranking />} />
           <Route path="/tarix" element={<Navigate to="/reyting" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />

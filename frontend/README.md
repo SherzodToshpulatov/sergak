@@ -26,9 +26,23 @@ backend javobidan olinadi. `src/model.js` dagi hisob faqat demo ma'lumotlar uchu
 |------------|------------------|-----------------|
 | `/`        | Boshqaruv paneli | **Asosiy natija — nazoratlar bo'yicha** (og'irliksiz): ishlaydi / nominal / yo'q / taalluqli emas, va "nominal ulush" = nominal ÷ mavjud. P–E sochilma diagrammasi (faqat research'dagi ochiq saytlar), qatlamlar medianasi, sektorlar jadvali. `research` / `public` hovuz tanlovi; `public` da alohida saytlar ko'rsatilmaydi |
 | `/skan`    | Yangi skan       | `POST /scan` (sxemasiz ham, o'zgartirilmay) → holatni kuzatish → hisobot: asosiy o'lchov manzili (`https://<host>/`; HTTPS ishlamasa — sababi), HTTP tekshiruvi natijasi, kiritilgan manzil, o'lchangan vaqt, mavjud natija yoki boshqa yakuniy manzil haqida ogohlantirish, P/E o'lchagichi va T, `valid`/`complete`/sertifikat belgilari, qatlamlar, **P − E ga hissalar** (breakdown), topilmalar (holat: ishlaydi / qisman / ishlamaydi / yo'q / taalluqli emas / o'lchanmadi, q, dalil, muammolar, tavsiya, CWE), gigiyena, v1 taqqoslash |
+| `/skan/<scan_id>` | Skan natijasi | Shu skan `GET /scan/{id}` bilan ochiladi (tugamagan bo'lsa — kutiladi). Yangi skan tugaganda manzil satri shu havolaga o'tadi. Research skanlari, noma'lum va yaroqsiz id — API 404 (yaroqsiz id'da so'rov yuborilmaydi): "Skan topilmadi: havola noto'g'ri yoki bu natija ochiq emas…" |
 | `/reyting` | Saytlar reytingi | Faqat research hovuzi, faqat ochiq (`disclosure=open`) saytlar: E bo'yicha v2 reytingi, Sₙ bo'yicha v1 reytingi va o'rin farqi (Δ) |
 
 `/tarix` eski havola sifatida `/reyting` ga yo'naltiriladi.
+
+### Natijani saqlash va ulashish (`src/report-export.js`)
+
+Serverga yangi endpoint yo'q, tashqi resurs yo'q — CSP o'zgarmaydi.
+
+| Tugma | Nima qiladi |
+|---|---|
+| JSON yuklab olish | Joriy hisobot (`Report.to_dict()`, `schema_version` bilan) Blob orqali; fayl `sergak-<host>-<YYYY-MM-DD>.json` (baholangan host, skan sanasi) |
+| PDF sifatida saqlash | `window.print()`; `index.css` dagi `@media print`: yon panel, tugmalar, forma, banner'lar yashiriladi, barcha check tafsilotlari ochiq, qator/qatlam bo'linmaydi (A4). Boshida: kiritilgan va baholangan manzil, skan vaqti (uz-UZ, UTC farqi bilan), vantage, dvigatel/qoidalar versiyasi, `scan_id`; oxirida: "Passiv skan; natija ko'rsatilgan vaqtdagi holatni aks ettiradi. sergak.dev" |
+| Havolani nusxalash | `<origin>/skan/<scan_id>` (clipboard bo'lmasa — havola matn sifatida ko'rsatiladi); demo natijada `scan_id` yo'q — tugma ko'rsatilmaydi |
+
+Mobil layout (`max-width`) faqat `screen` uchun: A4 kengligi (~720px) chop etishda
+desktop ko'rinishida qoladi.
 
 ## Ishga tushirish
 
@@ -207,6 +221,7 @@ npm test
 | `tests/scoring.test.js` | P/E/T, is_theater, breakdown, qatlamlar backend bilan ±0.1 ichida (amalda bir xil) |
 | `tests/client.test.js` | demo faqat dev'da; production'da "uyg'onmoqda" holati, qayta urinish, timeout; JSON 503 va 429 — xato, demo emas; POST + polling oqimi; `/health` mosligi (fetch mock) |
 | `tests/deploy.test.jsx` | `vercel.json`: SPA rewrite, proksi yo'q, xavfsizlik header'lari va CSP (aniq API origin); build'da vercel.json origin == `VITE_API_BASE_URL` origin; holat bannerlari |
+| `tests/export.test.jsx` | JSON fayl nomi va mazmuni, Blob yuklab olish, havola va clipboard, `openScan` (404/research, yaroqsiz id), chop etish sarlavhasi va izohi, barcha tafsilotlar DOM'da, print CSS |
 | `tests/contract.test.js` | `mock.js` shakli haqiqiy API javoblari bilan bir xil |
 
 Fixture'lar (`tests/fixtures/`) — `python scripts/export_frontend_fixtures.py`:
@@ -300,7 +315,8 @@ Himoyalar (`api/sergak_api/devmode.py`, testlar — `api/tests/test_dev_seed.py`
 src/
   model.js             — yorliqlar, holatlar, v2 formulasi (demo/fallback)
   generated/profile.json — og'irliklar (scripts/export_profile.py; qo'lda tahrirlanmaydi)
-  api/client.js        — sergak-api mijozi (POST /scan + polling, /stats), demo/xato siyosati
+  api/client.js        — sergak-api mijozi (POST /scan + polling, openScan, /stats), demo/xato siyosati
+  report-export.js     — JSON yuklab olish, chop etish ma'lumotlari, /skan/<scan_id> havolasi
   api/mock.js          — namunaviy hisobotlar va statistika (API shaklida)
   components/ui.jsx    — TheaterGauge (P/E/T), StatusChip, QualityPips, ...
   pages/Dashboard.jsx  pages/Scan.jsx  pages/Ranking.jsx

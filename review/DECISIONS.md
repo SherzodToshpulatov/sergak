@@ -960,6 +960,21 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       | SPF domeni CNAME, maqsadida SPF bor, DMARC majburiy emas (`spf-cname-target-spf`) | `spf` | `ok`, q=1 (maqsad SPF'i) | `missing` |
       | SPF domeni CNAME, DMARC majburiy emas (`spf-cname-dmarc-not-enforced`) | `spf` | `missing` | `missing` (farq yo'q) |
 
+64. **Frontend: natijani saqlash va ulashish (2026-11-02).** Talab — muallifniki; serverga
+    yangi endpoint yo'q, CSP (`vercel.json`) o'zgarmagan.
+    - ✔ JSON — `GET /scan/{id}` dagi `report` (Report.to_dict) o'zgarishsiz; fayl nomida
+      baholangan host (faqat `[a-z0-9.-]`) va skan sanasi (`collected_at`, mahalliy).
+    - ✔ PDF — brauzerning chop etishi; tafsilotlar ekranda yopiq bo'lsa ham DOM'da
+      (`.collapsed`), chop etishda ochiq. Mobil `max-width` qoidalari faqat `screen`:
+      aks holda A4 (~720px) mobil ko'rinishga tushardi (headless skrinshotda topildi).
+      Skan vaqti `formatDate` (uz-UZ) + UTC farqi — hujjat boshqa zonada o'qilishi mumkin.
+    - ✔ `/skan/<scan_id>` — `openScan`: UUID4 bo'lmagan id'da so'rov yuborilmaydi; 404
+      (research, noma'lum) — bitta tushunarli xabar (research va noma'lumni ajratmaydi:
+      API ham ajratmaydi). Havola orqali ochilgan natija "mavjud natija" deb
+      ko'rsatilmaydi; dev demo natijasida `scan_id` yo'q — havola tugmasi yo'q.
+    - ✔ Yangi skan tugaganda manzil satri `/skan/<scan_id>` ga o'tadi (orqaga tugmasi
+      formaga qaytaradi).
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
