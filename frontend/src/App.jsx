@@ -63,7 +63,10 @@ export default function App() {
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-name">Ser<span className="slash">gak</span></div>
+          <div className="brand-name">
+            <img className="brand-mark" src="/favicon.svg" alt="" width="24" height="24" />
+            <span>Ser<span className="slash">gak</span></span>
+          </div>
           <div className="brand-sub">veb-ilovalar xavfsizligi auditi</div>
         </div>
         <nav className="nav" aria-label="Asosiy navigatsiya">

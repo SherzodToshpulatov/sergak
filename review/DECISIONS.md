@@ -1002,6 +1002,30 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
     - ✔ Yangi skan yoki import `/stats` da ko'pi bilan 60 s kechikib ko'rinadi
       (keshni tozalash yo'q — worker alohida jarayon). Umumiy GET rate-limit yo'q (muallif).
 
+67. **Frontend: brend belgisi va favicon (2026-11-03).** Talab — muallifniki; variant
+    (A: "S" + markazdagi gorizontal skan chizig'i) muallif tomonidan tanlangan.
+    - ✔ Belgi o'zimizniki: `frontend/brand/mark.svg` — ikki elliptik yoydan iborat path
+      (matn/shrift yo'q), stok/Flaticon ikonka ishlatilmagan; litsenziya — loyiha bilan bir.
+      Rang faqat `--teal` (fon), "S" oq, chiziq 55% shaffof oq; `@media` yo'q (ilovada
+      qorong'i rejim token'lari yo'q, teal qora tabda ham ko'rinadi).
+    - ✔ PNG/ICO — `scripts/build-icons.mjs`: tizimdagi `google-chrome` headless, DevTools
+      protokoli orqali (yangi npm dependency yo'q); build'ning qismi emas, natijalar
+      repo'da. Variantlar (`square`, `maskable` 0.8, chiziqsiz) render paytida DOM'da
+      yasaladi — geometriyaning yagona manbai `mark.svg`.
+    - ✔ `favicon.ico` 16px kadrida chiziq yo'q: 16px da chiziq kulrang dog'ga aylanadi
+      (kattalashtirilgan render bilan tekshirilgan). `favicon.svg` (zamonaviy brauzerlar
+      tabda shuni ishlatadi) — to'liq belgi.
+    - ✔ og-image: fon `--ink`, IBM Plex Mono/Sans — `@fontsource` lokal woff2
+      (`@font-face`), skript `document.fonts` holatini tekshiradi (tizim shriftiga
+      tushib qolsa — xato). Meta teglar barcha sahifalar uchun umumiy; skan ma'lumoti
+      qo'yilmaydi.
+    - ✔ Ranglar: manifest `theme_color` `--teal`, `background_color` `--paper`;
+      `<meta name="theme-color">` yorug' — `--teal`, qorong'i — `--ink`.
+    - ✔ CSP (`vercel.json`) o'zgarmagan: manifest `manifest-src` yo'q — `default-src 'self'`
+      qamraydi; header/print'dagi belgi — `<img src="/favicon.svg">` (`img-src 'self'`).
+      Headless sinovda (vercel.json header'lari bilan) CSP buzilishi va konsol xatosi yo'q,
+      manifest va favicon 200. `vite.svg` repo'da allaqachon yo'q edi.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

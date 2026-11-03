@@ -223,6 +223,7 @@ npm test
 | `tests/deploy.test.jsx` | `vercel.json`: SPA rewrite, proksi yo'q, xavfsizlik header'lari va CSP (aniq API origin); build'da vercel.json origin == `VITE_API_BASE_URL` origin; holat bannerlari |
 | `tests/export.test.jsx` | JSON fayl nomi va mazmuni, Blob yuklab olish, havola va clipboard, `openScan` (404/research, yaroqsiz id), chop etish sarlavhasi va izohi, barcha tafsilotlar DOM'da, print CSS |
 | `tests/contract.test.js` | `mock.js` shakli haqiqiy API javoblari bilan bir xil |
+| `tests/brand.test.jsx` | brend fayllari: PNG o'lchamlari (IHDR), `favicon.ico` kadrlari (16, 32), manifest havolalari va ranglari (token'lar), `index.html` teglari (ikonka, theme-color, Open Graph/Twitter), `vite.svg` yo'q, header va chop etish boshida belgi |
 
 Fixture'lar (`tests/fixtures/`) — `python scripts/export_frontend_fixtures.py`:
 `reports/` — `review/` dagi 3 ta badssl hisoboti (hostname'lar `.sinov.example`
@@ -309,6 +310,30 @@ Himoyalar (`api/sergak_api/devmode.py`, testlar — `api/tests/test_dev_seed.py`
   partiyasi faqat `SERGAK_API_ENV=dev` va lokal bazaga import qilinadi; aks holda
   butun partiya rad etiladi.
 
+## Brend belgisi va favicon
+
+Belgi — "S" + skan chizig'i, `--teal` (`#0e7490`) yumaloq kvadratda; o'zimizniki
+(DECISIONS 67). Manbalar `brand/` da, natijalar `public/` da (ikkalasi ham repo'da):
+
+| Manba | Natija (`public/`) |
+|---|---|
+| `brand/mark.svg` (yagona manba) | `favicon.svg` (nusxa), `favicon.ico` (16 — chiziqsiz, 32), `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (180, to'liq fon), `icon-maskable-512.png` (to'liq fon, belgi 80% xavfsiz zonada) |
+| `brand/og-image.svg` | `og-image.png` (1200×630; IBM Plex — `@fontsource` dagi lokal woff2, tizim shrifti emas) |
+| — | `manifest.webmanifest` (qo'lda yoziladi) |
+
+PNG/ICO'lar **build'da generatsiya qilinmaydi** — belgi yoki og-image o'zgarganda
+qo'lda yangilanadi va natijalar commit qilinadi:
+
+```bash
+npm ci                          # og-image shriftlari node_modules/@fontsource dan
+node scripts/build-icons.mjs    # Node >= 22; google-chrome kerak (yoki CHROME=<yo'l>)
+```
+
+Skript `google-chrome` ni headless rejimda DevTools protokoli orqali boshqaradi
+(npm dependency yo'q), og-image shriftlari haqiqatan yuklanganini tekshiradi va
+oxirida `scripts/icons-lib.mjs` (`checkIcons`) bilan natijani tekshiradi. CI
+build'dan keyin `node scripts/icons-lib.mjs dist` ni ishga tushiradi.
+
 ## Tuzilma
 
 ```
@@ -322,4 +347,8 @@ src/
   pages/Dashboard.jsx  pages/Scan.jsx  pages/Ranking.jsx
   index.css            — dizayn tokenlari; holatlar palitrasi CVD bo'yicha tekshirilgan
 tests/                 — vitest; fixtures/ (scripts/export_frontend_fixtures.py)
+brand/                 — belgi va og-image manbalari (SVG)
+scripts/build-icons.mjs  — public/ dagi favicon/ikonka/og-image (qo'lda; google-chrome)
+scripts/icons-lib.mjs    — PNG/ICO header'lari, ICO yig'ish, checkIcons
+public/                — favicon, ikonkalar, manifest, og-image (generatsiya natijasi)
 ```

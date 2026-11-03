@@ -179,7 +179,10 @@ export function ReportActions({ report, meta }) {
 export function PrintHeader({ report, meta, input }) {
   return (
     <div className="print-only print-head">
-      <div className="print-brand">Sergak · passiv xavfsizlik auditi hisoboti</div>
+      <div className="print-brand">
+        <img className="brand-mark" src="/favicon.svg" alt="" width="22" height="22" />
+        <span>Sergak · passiv xavfsizlik auditi hisoboti</span>
+      </div>
       <dl className="print-meta">
         {printMeta(report, meta, input).map(([k, v, mono]) => (
           <div key={k}><dt>{k}</dt><dd className={mono ? 'mono' : undefined}>{v}</dd></div>

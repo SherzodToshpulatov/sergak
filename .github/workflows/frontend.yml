@@ -59,6 +59,9 @@ jobs:
         run: npm test
       - name: build
         run: npm run build
+      # Brend fayllari (public/ -> dist/): o'lchamlar PNG/ICO header'idan, manifest havolalari.
+      - name: dist'da favicon/ikonkalar
+        run: node scripts/icons-lib.mjs dist
       # Production bundle'da demo (mock) ma'lumotlar bo'lmasligi kerak (client.js:
       # ./mock faqat import.meta.env.DEV shoxchasida dinamik yuklanadi).
       - name: dist'da mock ma'lumot yo'q

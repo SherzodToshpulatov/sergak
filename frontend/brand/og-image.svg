@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="630" viewBox="0 0 1200 630">
+  <!-- og-image.png manbasi (scripts/build-icons.mjs). Shriftlar — @fontsource (lokal woff2),
+       tizim shrifti emas; brauzerda hujjat sifatida ochilganda yuklanadi. -->
+  <style>
+    @font-face { font-family: "Sergak OG Mono"; font-weight: 600;
+      src: url("../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2") format("woff2"); }
+    @font-face { font-family: "Sergak OG Sans"; font-weight: 400;
+      src: url("../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); }
+    .name { font-family: "Sergak OG Mono"; font-weight: 600; font-size: 128px; fill: #fff; }
+    .name .gak { fill: #3fb3d1; }
+    .tag { font-family: "Sergak OG Sans"; font-weight: 400; font-size: 44px; fill: #d7e0e8; }
+    .url { font-family: "Sergak OG Mono"; font-weight: 600; font-size: 30px; fill: #3fb3d1; }
+  </style>
+  <!-- fon: ink tokeni, pastki chiziq: teal tokeni (src/index.css) -->
+  <rect width="1200" height="630" fill="#15212e"/>
+  <rect y="618" width="1200" height="12" fill="#0e7490"/>
+  <image href="mark.svg" x="96" y="112" width="176" height="176"/>
+  <text class="name" x="316" y="246">Ser<tspan class="gak">gak</tspan></text>
+  <text class="tag" x="96" y="402">Veb-saytlar xavfsizlik sozlamalarini</text>
+  <text class="tag" x="96" y="460">passiv tekshirish</text>
+  <text class="url" x="96" y="552">sergak.dev</text>
+</svg>
