@@ -225,6 +225,24 @@ npm test
 | `tests/contract.test.js` | `mock.js` shakli haqiqiy API javoblari bilan bir xil |
 | `tests/brand.test.jsx` | brend fayllari: PNG o'lchamlari (IHDR), `favicon.ico` kadrlari (16, 32), manifest havolalari va ranglari (token'lar), `index.html` teglari (ikonka, theme-color, Open Graph/Twitter), `vite.svg` yo'q, header va chop etish boshida belgi |
 
+### Brauzerda sinov va skrinshotlar: tashqi so'rov yo'q
+
+Headless sinov, skrinshot (tab, header, chop etish) — **faqat soxta lokal API bilan**;
+real `api.sergak.dev` yoki boshqa tashqi hostga so'rov yuborilmaydi:
+
+- `dist/` ni `VITE_API_BASE_URL=https://api.sergak.dev npm run build` bilan quring (CSP
+  `connect-src` shu origin'ni talab qiladi) va lokal statik server orqali `vercel.json`
+  header'lari bilan bering (avval fayl, keyin `/index.html` rewrite).
+- Chrome alohida vaqtinchalik profil (`--user-data-dir=$(mktemp -d)`) va
+  `--host-resolver-rules="MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"` bilan: 127.0.0.1 dan
+  boshqa har qanday host resolve qilinmaydi (`ERR_NAME_NOT_RESOLVED`).
+- API javoblari — `tests/fixtures/api/` dan: DevTools protokoli `Fetch.enable`
+  (`https://api.sergak.dev/*`) + `Fetch.fulfillRequest` (so'rov DNS'gacha ushlanadi;
+  CORS preflight uchun `OPTIONS` -> 204 va `Access-Control-Allow-*`), yoki lokal HTTPS
+  server + `MAP api.sergak.dev 127.0.0.1:<port>`.
+- Headed oyna (tab skrinshoti) ham shu flag'lar bilan — sahifa ochilishi bilan `/health`
+  so'raladi.
+
 Fixture'lar (`tests/fixtures/`) — `python scripts/export_frontend_fixtures.py`:
 `reports/` — `review/` dagi 3 ta badssl hisoboti (hostname'lar `.sinov.example`
 ga almashtirilgan: url, final_url, redirect_chain, TLS CN/SAN/issuer, DNS

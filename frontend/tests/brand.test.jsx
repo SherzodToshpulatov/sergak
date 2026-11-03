@@ -96,6 +96,10 @@ describe('manifest.webmanifest', () => {
 });
 
 describe('index.html', () => {
+  it('<html lang="uz">', () => {
+    expect(html).toMatch(/<html lang="uz">/);
+  });
+
   it('ikonka va manifest havolalari', () => {
     expect(link('icon')).toEqual([
       { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
@@ -131,6 +135,7 @@ describe('index.html', () => {
   });
 });
 
+// Belgi bezak: yonida "Sergak" matni bor — alt="" (ekran o'quvchi takrorlamaydi)
 describe('belgi interfeysda', () => {
   const MARK = '<img class="brand-mark" src="/favicon.svg" alt=""';
 
