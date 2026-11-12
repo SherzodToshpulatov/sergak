@@ -1026,6 +1026,66 @@ tomonidan qabul qilinib, darhol ✔ bilan yoziladi.
       Headless sinovda (vercel.json header'lari bilan) CSP buzilishi va konsol xatosi yo'q,
       manifest va favicon 200. `vite.svg` repo'da allaqachon yo'q edi.
 
+68–82-bandlar — **aktiv qism (2-bosqich) arxitektura qarorlari, AD-1..AD-15 (2026-11-12).**
+Dissertatsiya arxitektura rejasida kelishilgan, muallif tomonidan berilgan. Bular reja
+darajasidagi qarorlar: yozilgan paytda kodda tatbiq etilmagan; passiv yadro, `rules-v2.x`
+qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
+
+68. **AD-1. Aktiv check'lar darajalari.** Uch daraja: A0 va A1 — tanasiz GET; A2 — xavfsiz
+    payload GET parametrlarida (aniqlash, ekspluatatsiyasiz).
+    - Asos: "zaifliklar skaneri" mavzusiga mos; ekspluatatsiya xavfdan tashqarida.
+
+69. **AD-2. Aktiv qism faqat lokal CLI.** Token majburlanmaydi; `--scope` — texnik chegara
+    + ogohlantirish.
+    - Asos: ZAP/Nikto bilan bir xil holat; token faqat API/multi-tenant ochilsa kerak.
+
+70. **AD-3. Scope — aniq host'lar.** `www` va subdomenlar avtomatik kirmaydi.
+    - Asos: skaner belgilangan host'dan tashqariga chiqmasligi uchun (texnik chegara).
+
+71. **AD-4. DNS pinning.** Butun skan davomida amal qiladi.
+    - Asos: DNS rebinding orqali scope'dan chiqishni yopish.
+
+72. **AD-5. Yagona `ActiveTransport`.** 2 so'rov/s, parallellik 1, budjet 150 (chegara 500).
+    - Asos: sayt ishiga ta'sir qilmaslik.
+
+73. **AD-6. 429/503/WAF bloklash — o'lchov xatosi.** Skan incomplete.
+    - Asos: o'lchov xatosi xavfsizlik topilmasi emas (passivdagi tamoyil).
+
+74. **AD-7. A1.3 da fayl mazmuni saqlanmaydi.** Faqat imzo natijasi saqlanadi.
+    - Asos: boshqa tashkilot sirlarini saqlamaslik.
+
+75. **AD-8. A0 izchillik koeffitsienti `c` va `T_cov`.** Mavjud `T` o'zgarmaydi.
+    - Asos: qamrov soxtaligini alohida o'lchash.
+
+76. **AD-9. A1 va A2 natijalari P/E/T ga kirmaydi.** Alohida nuqsonlar ro'yxati.
+    - Asos: nazorat va nuqsonni aralashtirmaslik.
+
+77. **AD-10. Aktiv qoidalar alohida versiyalanadi.** `active-rules-vX` teglari bilan.
+    - Asos: `rules-v2.x` muzlatilgan, takrorlanuvchanlik.
+
+78. **AD-11. A2 zaiflik check'lari.** Aniqlash darajasida, zararli ekspluatatsiyasiz; POST
+    faqat `--allow-forms` bilan.
+    - Asos: mavzuga mos, lekin saytga zarar bermaydi; aniqlik ochiq nishonlarda o'lchanadi.
+
+79. **AD-12. A0.2 crawl chuqurligi 1.** Bosh sahifadan ≤ 20 same-origin yo'l; to'liq/AJAX
+    spider yo'q.
+    - Asos: soddalik va takrorlanuvchanlik; chuqurroq qamrov kelajakdagi ish, ochiq cheklov
+      sifatida yoziladi.
+
+80. **AD-13. A2 topilmasini tasdiqlash.** Baseline + qayta o'lchov bilan; ishonch darajasi
+    shundan kelib chiqadi.
+    - Asos: false positive'ni kamaytirish; precision da'vosining asosi.
+
+81. **AD-14. `/scanner` shaffoflik sahifasi.** Statik HTML (Vercel `public` papka), React
+    ilovasiga bog'liq emas.
+    - Asos: bog'lanish nuqtasi SPA yuki yoki nosozligidan qat'i nazar doim ochilishi kerak.
+
+82. **AD-15. Aktiv saqlash sxemasi.** Passiv hisobotlar `schema_version` 4 (baytiga
+    tegilmaydi), aktiv mazmunli hisobot 5; o'quvchi ≤ 5 qabul qiladi, undan yuqoriga
+    `UnsupportedSchema`.
+    - Asos: eski o'quvchi aktiv hisobotni jim buzib o'qimasligi, balki tushunarli to'xtashi
+      (invariant falsafasi).
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
