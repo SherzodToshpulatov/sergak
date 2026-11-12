@@ -1209,6 +1209,25 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       "transport hali yo'q" matnlari yangilandi. `User-Agent` dagi `/scanner` sahifasi (AD-14)
       hali yo'q — haqiqiy so'rov yuborilgunga qadar qo'shilishi kerak.
 
+87. **`/scanner` shaffoflik sahifasi (2026-11-12).** Talab — muallifniki (AD-14 ning tatbiqi;
+    birinchi haqiqiy aktiv so'rovning old sharti).
+    - ✔ `frontend/public/scanner/index.html` + `scanner.css` + `fonts/` (IBM Plex Sans 400/600,
+      Mono 400 — latin woff2, OFL, litsenziya fayli bilan). Skript yo'q, React'ga bog'liq emas,
+      faqat `/scanner/` ichidagi resurslar; Vite `public/` ni aynan ko'chiradi (build qilib,
+      `dist/scanner` bayt-bayt solishtirilgan).
+    - ✔ CSS alohida faylda (muallif qarori): saytning CSP'si `style-src 'self'` — inline
+      `<style>` bloklanardi. `vercel.json` (CSP ham) o'zgarmagan.
+    - ✔ Mazmun o'zbekcha + server administratorlari uchun inglizcha xulosa: loyiha (TATU,
+      notijoriy), trafik (passiv; aktiv — faqat lokal CLI, GET/HEAD, 2 so'rov/s, 150 so'rov),
+      `User-Agent` satrlari, `contact@sergak.dev` (muallif qarori; forward'ni muallif sozlaydi),
+      GitHub. Sahifadagi sonlar plagin kodidagi konstantalar bilan test orqali bog'langan.
+    - ✔ Chiqish so'rovi faqat bajarsa bo'ladigan narsani va'da qiladi: API'da chiqarish
+      ro'yxati mexanizmi yo'q, shuning uchun "qo'lda chiqariladi"; mustaqil foydalanuvchilarning
+      aktiv skanlarini to'xtata olmasligimiz ochiq aytilgan (`Sergak-Active` bo'yicha bloklash).
+    - ⚠ `/scanner` Vercel'da statik ochilishi deploy'siz tasdiqlanmagan (statik fayl
+      rewrite'dan oldin beriladi deb kutiladi). Deploy'dan keyin tekshiriladi; SPA ochilsa —
+      aniq rewrite (`frontend/README.md`). `sergak.dev` (www'siz) ham tekshiriladi.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

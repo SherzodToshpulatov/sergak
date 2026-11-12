@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sergak skaneri haqida</title>
+  <meta name="description" content="Sergak — TATU akademik tadqiqot loyihasi skaneri: u nima, qanday so'rov yuboradi, kim bilan bog'lanish va skandan qanday chiqish mumkin.">
+  <link rel="stylesheet" href="/scanner/scanner.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="/scanner/">sergak</a>
+      <div class="brand-sub">skaner haqida · about this scanner</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="eyebrow">Shaffoflik sahifasi</p>
+    <h1>Server jurnalingizda Sergak'ni ko'rdingizmi?</h1>
+    <p class="lead">Bu sahifa saytingizga kelgan so'rov nima ekanini, uni kim yuborganini va
+      undan qanday voz kechish mumkinligini tushuntiradi.</p>
+
+    <section>
+      <h2>Sergak nima</h2>
+      <p>Sergak — Toshkent axborot texnologiyalari universitetida (TATU) bajarilayotgan
+        magistrlik dissertatsiyasi doirasidagi akademik tadqiqot loyihasi. U veb-saytlarning
+        xavfsizlik sozlamalarini (HTTPS, xavfsizlik header'lari, pochta himoyasi yozuvlari)
+        o'lchaydi. Loyiha tijoriy emas: hech narsa sotilmaydi va reklama qilinmaydi. Kodi ochiq.</p>
+    </section>
+
+    <section>
+      <h2>Qanday so'rovlar yuboriladi</h2>
+      <dl>
+        <dt>Passiv skan (standart)</dt>
+        <dd>Oddiy brauzer tashrifiga o'xshash bir nechta <code>GET</code> so'rovi, TLS ulanishi
+          va ochiq DNS yozuvlarini o'qish. Forma yuborilmaydi, tizimga kirishga urinilmaydi,
+          zaiflik sinab ko'rilmaydi. Bitta saytga ulanishlar orasida kamida 1 soniya kutiladi.</dd>
+        <dt>Aktiv skan</dt>
+        <dd>Faqat odam o'z kompyuterida qo'lda ishga tushirgan buyruq satri dasturidan
+          (<code>sergak-active</code>) keladi; bizning serverimizdan yuborilmaydi. Faqat tanasiz
+          <code>GET</code> va <code>HEAD</code> so'rovlari, soniyasiga ko'pi bilan 2 ta (hech
+          qachon 5 tadan oshmaydi), bir vaqtda bitta ulanish, bir skanda standart holda 150 ta
+          so'rov (hech qachon 500 tadan oshmaydi). Server <code>429</code> yoki <code>503</code>
+          qaytarsa — skaner kutadi, takrorlansa yoki himoya tizimi bloklasa — to'xtaydi.</dd>
+      </dl>
+      <p>Skaner saytga zarar yetkazish, ma'lumot o'zgartirish yoki himoyani chetlab o'tish
+        uchun mo'ljallanmagan va bunday so'rovlar yubormaydi.</p>
+    </section>
+
+    <section>
+      <h2>Jurnalda qanday ko'rinadi</h2>
+      <p>So'rovlar quyidagi <code>User-Agent</code> satrlari bilan keladi
+        (<code>&lt;versiya&gt;</code> o'rnida versiya raqami turadi):</p>
+      <span class="ua">Sergak/&lt;versiya&gt; (passiv xavfsizlik auditi)</span>
+      <span class="ua">Sergak-Active/&lt;versiya&gt; (+https://sergak.dev/scanner)</span>
+    </section>
+
+    <section>
+      <h2>Skandan chiqish</h2>
+      <p>Saytingiz Sergak tomonidan skan qilinishini istamasangiz,
+        <a href="mailto:contact@sergak.dev">contact@sergak.dev</a> manziliga domen nomini yozib
+        yuboring. Domeningizni platformamiz skanlaridan va tadqiqot ma'lumotlaridan qo'lda
+        chiqarib qo'yamiz.</p>
+      <p>Aktiv skaner — ochiq kodli dastur: uni mustaqil foydalanuvchilar o'z kompyuterlaridan
+        ishga tushiradi va biz ularning skanlarini to'xtata olmaymiz. Bunday so'rovlarni
+        <code>User-Agent</code> satridagi <code>Sergak-Active</code> so'zi bo'yicha o'z
+        serveringizda bloklashingiz mumkin. Dastur foydalanuvchidan faqat o'ziga tegishli yoki
+        ruxsat berilgan saytlarni skan qilishni talab qiladi.</p>
+    </section>
+
+    <section>
+      <h2>Bog'lanish</h2>
+      <ul>
+        <li>Email: <a href="mailto:contact@sergak.dev">contact@sergak.dev</a> — savol, shikoyat
+          yoki skandan chiqish so'rovi uchun.</li>
+        <li>Manba kodi: <a href="https://github.com/SherzodToshpulatov/sergak">github.com/SherzodToshpulatov/sergak</a></li>
+      </ul>
+    </section>
+
+    <section class="note" lang="en">
+      <h2>Summary for server administrators</h2>
+      <p>Sergak is a non-commercial academic research project (master's thesis, Tashkent
+        University of Information Technologies) that measures website security configuration.</p>
+      <ul>
+        <li><strong>Passive scans</strong> (default): a few ordinary <code>GET</code> requests,
+          a TLS handshake and public DNS lookups; at least 1 second between connections to a host.</li>
+        <li><strong>Active scans</strong>: only from a command-line tool that a person runs on
+          their own machine, never from our servers. Bodiless <code>GET</code>/<code>HEAD</code>
+          only, 2 requests per second by default (hard cap 5), one connection at a time,
+          150 requests per scan by default (hard cap 500). The tool backs off on
+          <code>429</code>/<code>503</code> and stops when blocked.</li>
+        <li><strong>User-Agent</strong>: <code>Sergak/&lt;version&gt;</code> or
+          <code>Sergak-Active/&lt;version&gt;</code>.</li>
+        <li><strong>Opt out</strong>: email <a href="mailto:contact@sergak.dev">contact@sergak.dev</a>
+          with your domain and we will manually exclude it from our platform's scans and
+          research data. Active scans are run by independent users of open-source software;
+          you can block them by the <code>Sergak-Active</code> User-Agent.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    Sergak · TATU · akademik tadqiqot loyihasi
+  </footer>
+</body>
+</html>

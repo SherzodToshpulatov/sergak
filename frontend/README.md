@@ -44,6 +44,21 @@ Serverga yangi endpoint yo'q, tashqi resurs yo'q — CSP o'zgarmaydi.
 Mobil layout (`max-width`) faqat `screen` uchun: A4 kengligi (~720px) chop etishda
 desktop ko'rinishida qoladi.
 
+## `/scanner` — statik shaffoflik sahifasi
+
+`public/scanner/` (`index.html`, `scanner.css`, `fonts/`) — skaner haqida sayt egalari uchun
+sahifa; `sergak-active` ning `User-Agent` satri shunga havola qiladi. React ilovasiga va
+build'ga bog'liq emas: skript yo'q, faqat `/scanner/` ichidagi fayllar (shriftlar ham shu
+yerda — build'dagi xeshlangan fayllarga bog'lanmaydi), Vite `public/` ni `dist/` ga aynan
+ko'chiradi. Mavjud CSP'ga mos (inline uslub yo'q). Test: `tests/scanner.test.js`.
+
+`vercel.json` o'zgarmagan: Vercel statik faylni rewrite'dan oldin beradi deb kutiladi.
+**Deploy'dan keyin tekshiring:** `curl -s https://www.sergak.dev/scanner | grep -c "Shaffoflik sahifasi"`
+— `1` chiqishi kerak. SPA (`<div id="root">`) ochilsa, `vercel.json` ga catch-all'dan oldin
+`{ "source": "/scanner", "destination": "/scanner/index.html" }` rewrite qo'shiladi
+(`tests/deploy.test.jsx` dagi ikki tekshiruv shunga moslanadi). `https://sergak.dev/scanner`
+(www'siz — User-Agent'dagi manzil) ham shu sahifaga olib borishini tekshiring.
+
 ## Ishga tushirish
 
 ```bash
