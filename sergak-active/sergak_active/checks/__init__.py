@@ -8,8 +8,10 @@ run_active — `sergak active` buyrug'i boshqaruvni shu funksiyaga beradi
 (yadro uni yuklangan plagin modulidan nomi bo'yicha oladi). Tartib:
     1. scope tahlili va nishon scope ichidami (tarmoqsiz);
     2. ogohlantirish va rozilik (--i-understand yoki "ha");
-    3. ScopeGate: DNS mahkamlash va ichki manzillar siyosati — faqat rozilikdan keyin.
-Transport hali yo'q: skan hech qachon so'rov yubormaydi."""
+    3. tezlik/budjet/timeout bayroqlari tekshiriladi;
+    4. ScopeGate: DNS mahkamlash va ichki manzillar siyosati — faqat rozilikdan keyin.
+Aktiv check'lar hali yo'q: sababsiz so'rov yuborilmaydi — haqiqiy CLI bu bosqichda
+tarmoqqa chiqmaydi (DNS ham so'ralmaydi). Transport — sergak_active.transport."""
 from __future__ import annotations
 
 import sys
@@ -21,8 +23,9 @@ from sergak.registry import available_checks, register
 
 from sergak_active import __version__
 from sergak_active.scope import OutOfScope, Scope, ScopeGate, ScopeGateError
+from sergak_active.transport import ActiveTransport, validate_limits
 
-NOT_STARTED_EXIT = 3          # skan bajarilmadi: rozilik yo'q yoki hali tatbiq etilmagan
+NOT_STARTED_EXIT = 3          # skan bajarilmadi: rozilik yo'q yoki check'lar hali yo'q
 REFUSED_EXIT = 2              # scope, DNS yoki ichki manzil siyosati rad etdi
 
 WARNING = ("OGOHLANTIRISH: Aktiv skan nishonga so'rov yuboradi. Faqat o'zingizga tegishli "
@@ -62,26 +65,35 @@ def has_consent(args, confirm=None) -> bool:
     return bool((confirm or ask_on_terminal)())
 
 
-def begin_scan(scope: Scope, target_host: str, *, resolver=None, allow_private=False):
-    """Rozilikdan KEYIN chaqiriladi. resolver berilmasa DNS so'ralmaydi (bu
-    bosqichda haqiqiy CLI shunday): NotImplementedError. Resolver berilsa
-    (hozircha faqat testlarda) — ScopeGate: mahkamlash va ichki manzillar
-    siyosati; undan keyin ham NotImplementedError, chunki transport yo'q."""
+def begin_scan(scope: Scope, target_host: str, *, resolver=None, allow_private=False,
+               rate=None, budget=None, timeout=None, port=None):
+    """Rozilikdan KEYIN chaqiriladi. Avval tezlik/budjet/timeout chegaralari
+    (ValueError). resolver berilmasa DNS so'ralmaydi (bu bosqichda haqiqiy CLI
+    shunday): NotImplementedError. Resolver berilsa (hozircha faqat testlarda) —
+    ScopeGate (mahkamlash, ichki manzillar) va ActiveTransport quriladi; undan
+    keyin ham NotImplementedError: aktiv check'lar yo'q, so'rov yuborilmaydi."""
+    rate, budget, timeout = validate_limits(rate, budget, timeout)
     if resolver is None:
         raise NotImplementedError(
-            "aktiv transport hali tatbiq etilmagan: DNS so'ralmadi, so'rov yuborilmadi")
+            "aktiv check'lar hali yo'q: DNS so'ralmadi, so'rov yuborilmadi")
     gate = ScopeGate(scope, resolver, allow_private=allow_private)
     pinned = gate.start(target_host)
     for host, ip in sorted(pinned.items()):
         print(f"mahkamlandi: {host} -> {ip}")
-    raise NotImplementedError("aktiv transport hali tatbiq etilmagan: so'rov yuborilmadi")
+    ports = (80, 443) if port is None else (80, 443, port)
+    transport = ActiveTransport(gate, rate=rate, budget=budget, timeout=timeout,
+                                allowed_ports=ports)
+    print(f"transport: {transport.rate:g} so'rov/s, budjet {transport.budget}, "
+          f"timeout {transport.timeout:g} s")
+    raise NotImplementedError("aktiv check'lar hali yo'q: so'rov yuborilmadi")
 
 
 def run_active(args, resolver=None, confirm=None) -> int:
-    """`sergak active <url> --scope <host,...> [--allow-private] [--i-understand]`.
+    """`sergak active <url> --scope <host,...> [--allow-private] [--i-understand]
+    [--rate N] [--budget N] [--timeout S]`.
 
-    Chiqish kodi: 2 — scope/DNS/ichki manzil siyosati rad etdi; 3 — skan
-    bajarilmadi (rozilik yo'q yoki transport hali yo'q)."""
+    Chiqish kodi: 2 — scope/DNS/ichki manzil siyosati yoki chegaradan yuqori
+    sozlama rad etdi; 3 — skan bajarilmadi (rozilik yo'q yoki check'lar hali yo'q)."""
     active = sorted(c.check_id for c in available_checks() if c.phase == Phase.ACTIVE)
     print(f"sergak-active {__version__}: plagin topildi")
     print(f"aktiv check'lar: {', '.join(active)}")
@@ -101,8 +113,10 @@ def run_active(args, resolver=None, confirm=None) -> int:
                   f"'{CONSENT_WORD}' deb yozing yoki --i-understand bering.", file=sys.stderr)
             return NOT_STARTED_EXIT
         begin_scan(scope, target.host, resolver=resolver,
-                   allow_private=getattr(args, "allow_private", False))
-    except ScopeGateError as e:
+                   allow_private=getattr(args, "allow_private", False),
+                   rate=getattr(args, "rate", None), budget=getattr(args, "budget", None),
+                   timeout=getattr(args, "timeout", None), port=target.port)
+    except (ScopeGateError, ValueError) as e:
         print(f"Xato: {e}. Skan boshlanmadi.", file=sys.stderr)
         return REFUSED_EXIT
     except NotImplementedError as e:

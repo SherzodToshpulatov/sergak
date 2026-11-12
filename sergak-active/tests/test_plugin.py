@@ -65,9 +65,9 @@ def test_cli_hands_control_to_plugin(monkeypatch, capsys):
 
 
 def test_skeleton_modules_have_no_logic():
-    """scope.py endi haqiqiy (test_scope*.py); qolganlari hali skelet."""
-    from sergak_active import probes, rules, transport  # noqa: F401
-    assert sergak_active.__version__ == "0.2.0"
+    """scope.py va transport.py endi haqiqiy (test_scope*.py, test_transport*.py);
+    probe va qoidalar hali skelet."""
+    from sergak_active import probes, rules  # noqa: F401
+    assert sergak_active.__version__ == "0.3.0"
     assert rules.ACTIVE_RULES_VERSION is None
-    with pytest.raises(NotImplementedError):
-        transport.ActiveTransport().send(None)
+    assert not [n for n in vars(probes) if not n.startswith("__")]

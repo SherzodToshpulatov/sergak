@@ -254,6 +254,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="ichki manzillarga ruxsat (lokal sinov stendi uchun)")
     pa.add_argument("--i-understand", action="store_true",
                     help="aktiv skan ogohlantirishini tasdiqlash (so'ralmaydi)")
+    pa.add_argument("--rate", type=float, default=None,
+                    help="so'rov/s (standart va chegarani plagin belgilaydi)")
+    pa.add_argument("--budget", type=int, default=None, help="bir skandagi so'rovlar soni")
+    pa.add_argument("--timeout", type=float, default=None, help="har so'rov uchun, soniya")
     pa.set_defaults(func=_cmd_active)
 
     args = p.parse_args(argv)

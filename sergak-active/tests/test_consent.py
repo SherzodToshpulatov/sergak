@@ -49,7 +49,9 @@ def test_flag_starts_gate_then_not_implemented(capsys):
     out, err = capsys.readouterr()
     assert plugin.WARNING in err                                # bayroq bilan ham ko'rsatiladi
     assert "mahkamlandi: example.uz -> 93.184.216.34" in out
-    assert "transport hali tatbiq etilmagan" in err and "Rozilik berilmadi" not in err
+    assert "transport: 2 so'rov/s, budjet 150, timeout 10 s" in out
+    assert "aktiv check'lar hali yo'q: so'rov yuborilmadi" in err
+    assert "Rozilik berilmadi" not in err
     assert r.calls == ["example.uz"]
 
 
@@ -64,7 +66,7 @@ def test_begin_scan_raises_not_implemented():
     with pytest.raises(NotImplementedError, match="DNS so'ralmadi"):
         plugin.begin_scan(scope, "example.uz")                  # haqiqiy CLI: resolver yo'q
     r = ok_resolver()
-    with pytest.raises(NotImplementedError, match="transport"):
+    with pytest.raises(NotImplementedError, match="check'lar hali yo'q: so'rov yuborilmadi"):
         plugin.begin_scan(scope, "example.uz", resolver=r)
     assert r.calls == ["example.uz"]
 
@@ -151,8 +153,33 @@ def test_cli_with_flag_reaches_not_implemented_without_dns(capsys):
     assert main(ARGV + ["--i-understand"]) == 3
     out, err = capsys.readouterr()
     assert "scope: example.uz" in out and "mahkamlandi" not in out
-    assert "transport hali tatbiq etilmagan: DNS so'ralmadi" in err
+    assert "aktiv check'lar hali yo'q: DNS so'ralmadi, so'rov yuborilmadi" in err
     assert main(ARGV + ["--i-understand", "--allow-private"]) == 3
+    assert main(ARGV + ["--i-understand", "--rate", "5", "--budget", "500",
+                        "--timeout", "30"]) == 3
+
+
+@pytest.mark.parametrize("flags,why", [
+    (["--rate", "5.5"], "rate 5.5"), (["--rate", "0"], "rate 0"),
+    (["--budget", "501"], "budget 501"), (["--budget", "0"], "budget 0"),
+    (["--timeout", "31"], "timeout 31"),
+])
+def test_cli_limits_above_cap_are_refused_not_clamped(capsys, flags, why):
+    assert main(ARGV + ["--i-understand"] + flags) == 2
+    err = capsys.readouterr().err
+    assert why in err and "Skan boshlanmadi" in err
+
+
+def test_limits_are_checked_after_consent(capsys):
+    assert main(ARGV + ["--rate", "99"]) == 3                   # rozilik yo'q — avval shu
+    assert "Rozilik berilmadi" in capsys.readouterr().err
+
+
+def test_limits_reach_transport(capsys):
+    r = ok_resolver()
+    a = args(i_understand=True, rate=4.0, budget=20, timeout=5.0, url="http://example.uz:8080/")
+    assert plugin.run_active(a, resolver=r) == 3
+    assert "transport: 4 so'rov/s, budjet 20, timeout 5 s" in capsys.readouterr().out
 
 
 def test_cli_passes_flags_to_plugin(monkeypatch):
@@ -162,6 +189,7 @@ def test_cli_passes_flags_to_plugin(monkeypatch):
     assert main(ARGV) == 0
     assert [(a.allow_private, a.i_understand, a.scope) for a in seen] == \
         [(True, True, "example.uz"), (False, False, "example.uz")]
+    assert (seen[1].rate, seen[1].budget, seen[1].timeout) == (None, None, None)
 
 
 def test_cli_bad_scope_returns_2(capsys):

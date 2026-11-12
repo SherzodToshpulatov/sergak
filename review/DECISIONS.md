@@ -1163,6 +1163,52 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       kuzatuvi — transport ishi (keyingi bosqich). 2-bosqichning ikkita skelet testi
       yangilandi (`Scope().allows`, bayroqsiz xabar matni).
 
+86. **ActiveTransport: budjet, tezlik, mahkamlangan IP, redirect, jurnal — `sergak-active`
+    0.3.0 (2026-11-12).** Talab — muallifniki (AD-4, AD-5, AD-6 ning tatbiqi). Aktiv check
+    mantig'i yo'q; yadroga maydon qo'shilmagan.
+    - ✔ Haqiqiy CLI bu bosqichda tarmoqqa chiqmaydi (muallif qarori — check'siz, sababsiz
+      so'rov yuborilmaydi): rozilikdan keyin `--rate/--budget/--timeout` tekshiriladi va
+      "check'lar hali yo'q: so'rov yuborilmadi", kod 3; tizim resolver'i ulanmagan. Transport
+      faqat kutubxona sifatida sinaladi.
+    - ✔ Ulanish — stdlib (`http.client` + `ssl`), faqat `ScopeGate` mahkamlagan IP'ga
+      (`pinned_connect` IP-literaldan boshqasini qabul qilmaydi; modulda resolve kodi yo'q);
+      TLS SNI va sertifikat tekshiruvi host nomi bilan, `Host:` ham. TLS tekshiruvi doim
+      yoqiq (certifi); sertifikat xatosi — `tls_error`, tekshiruvsiz qayta urinish yo'q
+      (passivdan farqli: aktiv so'rov ishonchsiz ulanishga yuborilmaydi). Har so'rov yangi
+      ulanish, `Accept-Encoding: identity`.
+    - ✔ Faqat tanasiz GET/HEAD (`ALLOWED_METHODS`), erkin header yo'q. Chaqiruvchi xatosi
+      (boshqa usul, tana, sxema, chegaradan yuqori sozlama) — `ValueError`, jim kesilmaydi.
+    - ✔ Chegaralar `request()` ichida: tezlik 2/s (ko'pi 5; oldingi so'rov **tugaganidan**
+      ≥ 1/rate, soat injekt), parallellik 1 (`Lock`), budjet 150 (ko'pi 500), timeout 10 s
+      (ko'pi 30; ulanish va har o'qish, umumiy muddat o'qishlar orasida), tana 64 KB.
+      Budjetdan tarmoqqa ketgan har so'rov yechiladi — redirect qadamlari va 429/503 qayta
+      urinishlari ham; yuborilmagan urinishlar yechilmaydi.
+    - ✔ `Exchange.outcome`: `response` dan boshqasi `measured=False` — o'lchov xatosi,
+      topilma emas; transport `Finding` yaratmaydi. `fetch()` — qo'lda redirect, ko'pi 5
+      qadam, usul saqlanadi; scope'dan tashqari / http(s) bo'lmagan / ruxsatsiz portli
+      manzilga redirect kuzatilmaydi (`out_of_scope`, `port_policy`).
+    - ✔ 429/503: `Retry-After` (soniya yoki sana; yo'q — 30 s); > 120 s yoki ketma-ket
+      uchinchisi — `throttled`, skan to'xtaydi. WAF: kichik konservativ jadval
+      (`cf-mitigated: challenge`, Cloudflare challenge sahifasi, Sucuri, Incapsula incident,
+      `x-amzn-waf-action`) yoki ketma-ket 5 ta 403 — `blocked`. Oddiy sahifadagi
+      `_Incapsula_Resource` skripti yoki Cloudflare'siz 403 — belgi emas.
+    - ✔ To'liqlik `ActiveEvidence.budget` da (muallif qarori, yadro o'zgarmagan):
+      `complete` — hamma so'ralgan o'lchov bajarildimi (birorta `measured=False` natija —
+      `false`); `stop_reason` — `budget_exhausted` / `throttled` / `blocked` / `interrupted` /
+      `error` (skan to'xtagan) yoki `redirect_limit` (to'xtamagan), aks holda `null`.
+      `scope`: host'lar, wildcard'lar, mahkamlangan xarita, `allow_private`.
+    - ✔ Jurnal (`probes`): har urinish — yuborilmagani ham — `p0001…` id bilan: usul, URL,
+      host, IP, port, `sent`, `outcome`, status, baytlar, `truncated`, vaqt, xato. Javob
+      tanasi va header'lari yozilmaydi (AD-7 ruhida). `collecting(transport, sink)` — Ctrl+C
+      va xatoda ham `sink(evidence())`; faylga yozish orkestrator bilan keladi.
+    - ✔ Testlar tashqi tarmoqqa chiqmaydi: soxta connector/soat yoki `127.0.0.1` dagi
+      vaqtinchalik server (TLS — test paytida yasalgan sertifikat); `conftest` loopback
+      IP-literaldan boshqa har qanday ulanish va DNS'ni taqiqlaydi. Rebinding isboti:
+      `example.uz` → `127.0.0.1`, kuzatilgan `getaddrinfo`/`connect` faqat `127.0.0.1:<port>`.
+    - ✔ Yadro CLI: `active` ga `--rate`, `--budget`, `--timeout`. 3-bosqich plagin testlarida
+      "transport hali yo'q" matnlari yangilandi. `User-Agent` dagi `/scanner` sahifasi (AD-14)
+      hali yo'q — haqiqiy so'rov yuborilgunga qadar qo'shilishi kerak.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
