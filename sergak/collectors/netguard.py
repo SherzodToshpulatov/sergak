@@ -41,11 +41,16 @@ def check_port(url: str, allowed_ports) -> None:
             f"(ruxsat: {', '.join(map(str, sorted(allowed_ports)))})")
 
 
-def _is_forbidden(ip: ipaddress._BaseAddress) -> bool:
+def is_forbidden_ip(ip: ipaddress._BaseAddress) -> bool:
+    """Ichki/xususiy manzilmi. "Ichki tarmoq" ta'rifining yagona manbai: passiv
+    kollektorlar (check_url) ham, aktiv plaginning ScopeGate'i ham shuni chaqiradi."""
     return (
         ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
         or ip.is_multicast or ip.is_unspecified
     )
+
+
+_is_forbidden = is_forbidden_ip          # eski (ichki) nom
 
 
 def check_url(url: str) -> None:
@@ -62,5 +67,5 @@ def check_url(url: str) -> None:
         raise BlockedTarget(f"DNS topilmadi: {host}") from e
     for info in infos:
         ip = ipaddress.ip_address(info[4][0])
-        if _is_forbidden(ip):
+        if is_forbidden_ip(ip):
             raise BlockedTarget(f"ichki tarmoq manzili bloklandi: {host} -> {ip}")

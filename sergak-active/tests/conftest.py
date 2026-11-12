@@ -1,0 +1,61 @@
+"""sergak-active testlari tarmoqqa chiqmaydi: har qanday tashqi ulanish, DNS
+so'rovi yoki UDP yuborish testni yiqitadi (yadrodagi tests/conftest.py kabi).
+DNS — faqat soxta resolver orqali."""
+import ipaddress
+import socket
+
+import pytest
+
+
+def _is_local(host) -> bool:
+    if host in ("localhost", "", None):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    def refuse(what):
+        raise RuntimeError(f"test tarmoqqa chiqishga urindi: {what}")
+
+    real_connect, real_sendto = socket.socket.connect, socket.socket.sendto
+
+    def connect(self, addr):
+        if isinstance(addr, tuple) and not _is_local(addr[0]):
+            refuse(addr)
+        return real_connect(self, addr)
+
+    def sendto(self, data, *args):
+        if isinstance(args[-1], tuple) and not _is_local(args[-1][0]):
+            refuse(args[-1])
+        return real_sendto(self, data, *args)
+
+    monkeypatch.setattr(socket.socket, "connect", connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", connect)
+    monkeypatch.setattr(socket.socket, "sendto", sendto)
+    monkeypatch.setattr(socket, "getaddrinfo", lambda host, *a, **k: refuse(f"DNS {host}"))
+    monkeypatch.setattr(socket, "gethostbyname", lambda host: refuse(f"DNS {host}"))
+
+
+class FakeResolver:
+    """Soxta resolver: host -> manzillar ro'yxati yoki Exception. Chaqiruvlar yoziladi."""
+
+    def __init__(self, answers=None):
+        self.answers = dict(answers or {})
+        self.calls = []
+
+    def __call__(self, host):
+        self.calls.append(host)
+        answer = self.answers.get(host, [])
+        if isinstance(answer, Exception):
+            raise answer
+        return list(answer)
+
+
+@pytest.fixture
+def resolver():
+    return FakeResolver({"example.uz": ["93.184.216.34"], "www.example.uz": ["93.184.216.35"],
+                         "a.example.uz": ["93.184.216.36", "2606:2800:220:1::1"]})

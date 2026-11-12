@@ -60,13 +60,14 @@ def test_cli_hands_control_to_plugin(monkeypatch, capsys):
     out, err = capsys.readouterr()
     assert f"sergak-active {sergak_active.__version__}: plagin topildi" in out
     assert "active_placeholder" in out
-    assert "hali tatbiq etilmagan" in err and "pip install sergak-active" not in err
+    # bayroqsiz va terminalsiz: rozilik yo'q — skan boshlanmaydi (test_consent.py)
+    assert "Rozilik berilmadi" in err and "pip install sergak-active" not in err
 
 
 def test_skeleton_modules_have_no_logic():
-    from sergak_active import probes, rules, scope, transport  # noqa: F401
+    """scope.py endi haqiqiy (test_scope*.py); qolganlari hali skelet."""
+    from sergak_active import probes, rules, transport  # noqa: F401
+    assert sergak_active.__version__ == "0.2.0"
     assert rules.ACTIVE_RULES_VERSION is None
-    with pytest.raises(NotImplementedError):
-        scope.Scope().allows("https://t.example")
     with pytest.raises(NotImplementedError):
         transport.ActiveTransport().send(None)

@@ -247,7 +247,13 @@ def main(argv: list[str] | None = None) -> int:
 
     pa = sub.add_parser("active", help="aktiv skan (faqat ruxsat etilgan scope)")
     pa.add_argument("url")
-    pa.add_argument("--scope", required=True, help="ruxsat etilgan domen")
+    pa.add_argument("--scope", required=True,
+                    help="ruxsat etilgan host'lar, vergul bilan (aniq host yoki *.domen; "
+                         "www va subdomenlar avtomatik kirmaydi)")
+    pa.add_argument("--allow-private", action="store_true",
+                    help="ichki manzillarga ruxsat (lokal sinov stendi uchun)")
+    pa.add_argument("--i-understand", action="store_true",
+                    help="aktiv skan ogohlantirishini tasdiqlash (so'ralmaydi)")
     pa.set_defaults(func=_cmd_active)
 
     args = p.parse_args(argv)

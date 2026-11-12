@@ -1130,6 +1130,39 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     - ✔ Plagin API testlari yuguradigan muhitga (`.venv`) o'rnatilmaydi — u yerda
       `api/tests` ataylab yiqiladi. `sergak-active/tests` alohida muhitda (CI `active` job'i).
 
+85. **ScopeGate: scope, DNS mahkamlash, ichki manzillar, rozilik — `sergak-active` 0.2.0
+    (2026-11-12).** Talab — muallifniki (AD-2, AD-3, AD-4 ning tatbiqi). Tarmoqqa
+    chiqilmaydi: transport hali yo'q.
+    - ✔ `Scope.parse("a,b,*.c")`: vergul bilan ro'yxat (`--scope` bitta satr). Normalizatsiya
+      — `sergak.target.parse` ning o'zi. `example.uz` `www` ni o'z ichiga olmaydi;
+      `*.example.uz` — faqat bitta daraja, apex'siz. `ScopeError`: bo'sh ro'yxat/yozuv;
+      sxema, yo'l, port, login; `*` boshida bo'lmagan wildcard; public suffix ustidagi
+      wildcard (`*.uz`, `*.co.uz` — `publicsuffixlist`); IP ustidagi wildcard. Bitta
+      noto'g'ri yozuv butun scope'ni rad etadi.
+    - ✔ `ScopeGate(scope, resolver, allow_private=False)`: `resolver` majburiy, standart
+      resolver yo'q (modulda `socket`/DNS kodi yo'q — test bilan). `start()` — nishon scope'da
+      bo'lmasa `OutOfScope`; nishon va barcha aniq host'lar bir martadan resolve qilinadi.
+      `pin()` — birinchi murojaatda bir marta, keyin resolver chaqirilmaydi (DNS o'zgarsa ham
+      IP o'zgarmaydi); wildcard host'i — birinchi murojaatda. Mahkamlanadigan IP — javobdagi
+      birinchisi. Resolver xatosi yoki bo'sh javob — `ResolutionError`; aniq scope host'i
+      resolve bo'lmasa ham skan boshlanmaydi.
+    - ✔ Ichki manzil ta'rifi bitta: `netguard._is_forbidden` → ommaviy
+      `netguard.is_forbidden_ip` (eski nom — alias; `check_url` shuni chaqiradi, mantiq
+      o'zgarmagan — invariant, korpus va yangi `tests/test_netguard_public.py`). Yadro 0.5.0
+      da qoladi: 0.5.0 push qilinmagan, bu nom uning asl ta'rifiga kiradi. Javobdagi **barcha**
+      manzillar tekshiriladi; bittasi ichki va `--allow-private` yo'q — `PrivateAddressBlocked`.
+      IP-literal resolve qilinmaydi, lekin siyosatdan o'tadi.
+    - ✔ `run_active` tartibi: scope va nishon (tarmoqsiz) → ogohlantirish va rozilik
+      (`--i-understand` yoki terminalda `ha`; terminal bo'lmasa so'ralmaydi — rozilik yo'q) →
+      shundan keyingina `ScopeGate`. Rozilik saqlanmaydi; token/yozma ruxsat talab qilinmaydi.
+      Chiqish kodi: 2 — scope/DNS/ichki manzil rad etdi; 3 — rozilik yo'q yoki transport yo'q.
+      Haqiqiy CLI'da resolver berilmaydi: DNS so'ralmaydi (`NotImplementedError` → kod 3);
+      to'liq oqim testlarda soxta resolver bilan.
+    - ✔ Yadro CLI: `active` ga `--allow-private`, `--i-understand`; plaginsiz xabar va kod 3
+      o'zgarmagan. Scope'dan tashqari host'ni `not_measured` deb belgilash va redirect
+      kuzatuvi — transport ishi (keyingi bosqich). 2-bosqichning ikkita skelet testi
+      yangilandi (`Scope().allows`, bayroqsiz xabar matni).
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
