@@ -113,3 +113,31 @@ class FakeConnector:
 @pytest.fixture
 def clock():
     return FakeClock()
+
+
+GOOD_HEADERS = [("Content-Security-Policy", "default-src 'self'"),
+                ("Strict-Transport-Security", "max-age=31536000; includeSubDomains"),
+                ("X-Frame-Options", "DENY"), ("X-Content-Type-Options", "nosniff"),
+                ("Referrer-Policy", "strict-origin-when-cross-origin")]
+
+
+def without(headers, *names):
+    drop = {n.lower() for n in names}
+    return [(k, v) for k, v in headers if k.lower() not in drop]
+
+
+class Site:
+    """Soxta sayt (connector): (scheme, host) -> RawResponse | Exception.
+    Topilmagan variant — ConnectionRefusedError. Tarmoqqa chiqmaydi."""
+
+    def __init__(self, routes, clock=None):
+        self.routes = dict(routes)
+        self.calls = []
+        self.clock = clock
+
+    def __call__(self, **call):
+        self.calls.append(call)
+        item = self.routes.get((call["scheme"], call["host"]), ConnectionRefusedError("refused"))
+        if isinstance(item, BaseException):
+            raise item
+        return item

@@ -18,7 +18,7 @@ from sergak_api.queue import MemoryQueue  # noqa: E402
 
 
 def test_assert_passive_refuses():
-    with pytest.raises(PolicyViolation, match="active_placeholder"):
+    with pytest.raises(PolicyViolation, match="a0_1_header_consistency"):
         passive.assert_passive()
 
 

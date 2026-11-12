@@ -24,29 +24,30 @@ def test_entry_point_is_the_only_wiring():
     assert version("sergak") == sergak.__version__              # pin bajarilgan
 
 
-def test_placeholder_is_registered_by_loading_the_plugin():
+def test_active_check_is_registered_by_loading_the_plugin():
     checks = {c.check_id: c for c in registry.available_checks()}
-    assert checks["active_placeholder"].phase is Phase.ACTIVE
-    assert [c.check_id for c in checks.values() if c.phase is Phase.ACTIVE] == ["active_placeholder"]
+    assert checks["a0_1_header_consistency"].phase is Phase.ACTIVE
+    assert [c.check_id for c in checks.values() if c.phase is Phase.ACTIVE] == ["a0_1_header_consistency"]
     import sergak_active.checks as plugin
     assert registry.plugins() == {"active": plugin}
 
 
-def test_placeholder_measures_nothing():
-    f = registry._REGISTRY["active_placeholder"]().run(EVIDENCE)
+def test_active_check_is_not_evaluated_from_stored_evidence():
+    """Yadro dvigateli chaqirsa (transportsiz): o'lchanmadi — tarmoqqa chiqmaydi."""
+    f = registry._REGISTRY["a0_1_header_consistency"]().run(EVIDENCE)
     assert (f.status, f.quality, f.phase) == (Status.NOT_MEASURED, 0.0, Phase.ACTIVE)
-    assert f.issues == ["hali tatbiq etilmagan"] and f.probe_ids == []
+    assert "sergak active" in f.issues[0] and f.probe_ids == []
 
 
 def test_passive_engine_does_not_run_plugin():
     rep = Engine().analyze(EVIDENCE)
-    assert "active_placeholder" not in {f.check_id for f in rep.findings}
+    assert "a0_1_header_consistency" not in {f.check_id for f in rep.findings}
     assert all(f.phase is Phase.PASSIVE for f in rep.findings)
     assert rep.to_dict()["schema_version"] == 4
 
 
 def test_passive_guard_refuses_plugin():
-    with pytest.raises(PolicyViolation, match="active_placeholder"):
+    with pytest.raises(PolicyViolation, match="a0_1_header_consistency"):
         Engine().assert_passive_only()
 
 
@@ -59,15 +60,28 @@ def test_cli_hands_control_to_plugin(monkeypatch, capsys):
     assert [(a.url, a.scope) for a in seen] == [("https://t.example", "t.example")]
     out, err = capsys.readouterr()
     assert f"sergak-active {sergak_active.__version__}: plagin topildi" in out
-    assert "active_placeholder" in out
+    assert "a0_1_header_consistency" in out
     # bayroqsiz va terminalsiz: rozilik yo'q — skan boshlanmaydi (test_consent.py)
     assert "Rozilik berilmadi" in err and "pip install sergak-active" not in err
 
 
-def test_skeleton_modules_have_no_logic():
-    """scope.py va transport.py endi haqiqiy (test_scope*.py, test_transport*.py);
-    probe va qoidalar hali skelet."""
+def test_remaining_skeleton_modules_have_no_logic():
+    """scope, transport, checks/a0_1 — haqiqiy; probe va qoidalar hali skelet."""
     from sergak_active import probes, rules  # noqa: F401
-    assert sergak_active.__version__ == "0.3.0"
+    assert sergak_active.__version__ == "0.4.0"
     assert rules.ACTIVE_RULES_VERSION is None
     assert not [n for n in vars(probes) if not n.startswith("__")]
+
+
+@pytest.mark.parametrize("first", ["sergak_active.cli", "sergak_active.checks",
+                                   "sergak_active.checks.a0_1", "sergak_active.transport",
+                                   "sergak_active.resolver", "sergak_active.scope"])
+def test_modules_import_in_any_order(first):
+    """Har bir modul toza jarayonda birinchi bo'lib import qilinadi (aylanma import yo'q)."""
+    import subprocess
+    import sys
+    p = subprocess.run([sys.executable, "-c",
+                        f"import {first}; import sergak_active.checks as c; "
+                        f"import sergak_active.cli as cli; assert callable(c.run_active)"],
+                       capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr

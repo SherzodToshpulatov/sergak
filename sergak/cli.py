@@ -198,6 +198,32 @@ def _cmd_stats(args) -> int:
     return 0
 
 
+ACTIVE_DESCRIPTION = """\
+Aktiv skan: nishonga oz sonli tanasiz GET so'rovi yuboradi (payload yo'q) va host
+variantlari (apex/www, http/https) bir xil xavfsizlik header'larini berishini tekshiradi.
+Faqat lokal ishlaydi; sergak-active plagini kerak (pip install sergak-active)."""
+
+ACTIVE_EPILOG = """\
+scope sintaksisi:
+  --scope example.uz                    faqat example.uz (www.example.uz KIRMAYDI)
+  --scope example.uz,www.example.uz     ikkala host
+  --scope 'example.uz,*.example.uz'     example.uz va uning bir darajali subdomenlari
+
+misollar:
+  sergak active https://example.uz --scope example.uz,www.example.uz
+  sergak active https://example.uz --scope example.uz,www.example.uz --i-understand --json
+  sergak active http://127.0.0.1:8080 --scope 127.0.0.1 --allow-private --i-understand
+
+chiqish kodlari:
+  0  skan to'liq bajarildi (PASS ham, FAIL ham — natija)
+  2  rad etildi: scope, nishon, ichki manzil, DNS yoki chegaradan yuqori bayroq
+  3  rozilik yo'q, natija yo'q yoki plagin o'rnatilmagan
+  4  natija bor, lekin skan to'liq emas
+
+ETIKA: aktiv skan nishonga so'rov yuboradi. Faqat o'zingizga tegishli yoki yozma
+ruxsat berilgan saytlarni skanerlang. Skaner haqida: https://sergak.dev/scanner"""
+
+
 def _cmd_active(args) -> int:
     engine = Engine(allowed_phases={Phase.PASSIVE, Phase.ACTIVE})
     if not any(c.phase == Phase.ACTIVE for c in engine.checks()):
@@ -245,19 +271,28 @@ def main(argv: list[str] | None = None) -> int:
     ps.add_argument("--output", "-o", default=None, help="faylga yozish (standart: stdout)")
     ps.set_defaults(func=_cmd_stats)
 
-    pa = sub.add_parser("active", help="aktiv skan (faqat ruxsat etilgan scope)")
-    pa.add_argument("url")
-    pa.add_argument("--scope", required=True,
-                    help="ruxsat etilgan host'lar, vergul bilan (aniq host yoki *.domen; "
-                         "www va subdomenlar avtomatik kirmaydi)")
-    pa.add_argument("--allow-private", action="store_true",
-                    help="ichki manzillarga ruxsat (lokal sinov stendi uchun)")
+    pa = sub.add_parser(
+        "active", help="aktiv skan (faqat ruxsat etilgan scope; sergak-active plagini kerak)",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description=ACTIVE_DESCRIPTION, epilog=ACTIVE_EPILOG)
+    pa.add_argument("url", help="nishon, masalan https://example.uz (yo'l e'tiborga olinmaydi)")
+    pa.add_argument("--scope", required=True, metavar="HOSTLAR",
+                    help="so'rov yuborish mumkin bo'lgan host'lar, vergul bilan: aniq host "
+                         "(example.uz) yoki bir darajali wildcard (*.example.uz). www va "
+                         "subdomenlar avtomatik kirmaydi; nishon ham shu ro'yxatda bo'lishi shart")
     pa.add_argument("--i-understand", action="store_true",
-                    help="aktiv skan ogohlantirishini tasdiqlash (so'ralmaydi)")
-    pa.add_argument("--rate", type=float, default=None,
-                    help="so'rov/s (standart va chegarani plagin belgilaydi)")
-    pa.add_argument("--budget", type=int, default=None, help="bir skandagi so'rovlar soni")
-    pa.add_argument("--timeout", type=float, default=None, help="har so'rov uchun, soniya")
+                    help="ogohlantirishni o'qidim: sayt menga tegishli yoki ruxsat berilgan "
+                         "(bu bayroqsiz terminalda tasdiq so'raladi)")
+    pa.add_argument("--allow-private", action="store_true",
+                    help="ichki tarmoq manzillariga ruxsat (faqat o'z lokal sinov stendingiz uchun)")
+    pa.add_argument("--rate", type=float, default=None, metavar="N",
+                    help="soniyasiga so'rovlar (standart 2, ko'pi 5)")
+    pa.add_argument("--budget", type=int, default=None, metavar="N",
+                    help="bir skandagi so'rovlar soni (standart 150, ko'pi 500)")
+    pa.add_argument("--timeout", type=float, default=None, metavar="S",
+                    help="har so'rov uchun soniya (standart 10, ko'pi 30)")
+    pa.add_argument("--json", action="store_true",
+                    help="natijani JSON ko'rinishida chiqarish (stdout; xabarlar stderr'ga)")
     pa.set_defaults(func=_cmd_active)
 
     args = p.parse_args(argv)

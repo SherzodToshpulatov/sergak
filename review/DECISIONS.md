@@ -1228,6 +1228,40 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       rewrite'dan oldin beriladi deb kutiladi). Deploy'dan keyin tekshiriladi; SPA ochilsa —
       aniq rewrite (`frontend/README.md`). `sergak.dev` (www'siz) ham tekshiriladi.
 
+88. **A0.1 header izchilligi va uchidan-uchigacha CLI — `sergak-active` 0.4.0 (2026-11-12).**
+    Talab — muallifniki (AD-1, AD-8). Birinchi haqiqiy tarmoqqa chiquvchi check; faqat tanasiz
+    GET, `ActiveTransport` orqali.
+    - ✔ Variantlar (yo'l doim `/`): standart port — https/http × apex/www (4 GET); aniq port —
+      shu sxema/portda apex/www (2 GET); IP — www'siz. Redirect kuzatilmaydi (muallif qarori):
+      scope ichiga yo'naltiruvchi variant — `redirect`, solishtiruvga kirmaydi; scope'dan
+      tashqariga — `not_measured` (yakuniy sahifa ko'rinmaydi). 4xx/5xx — `error_page`
+      (sahifa emas, solishtirilmaydi, o'lchov xatosi ham emas).
+    - ✔ Qoida nusxalanmagan: har sahifa javobidan sintetik `Evidence` yasalib, registrdagi
+      yadro check'lari (`csp`, `hsts`, `xfo`, `xcto`, `referrer`) ning `run()` chaqiriladi;
+      solishtiriladigan narsa — yadro qaytargan `(status, q)`. Test: bir xil header'larda
+      baho passiv dvigatelniki bilan aynan bir xil; yadro qoidasi o'zgarsa natija ham
+      o'zgaradi. HTTP'da sahifa beruvchi variantda HSTS farqi — yadro qoidasi bo'yicha.
+    - ✔ Bitta `Finding` (`a0_1_header_consistency`, `phase=active`, `probe_ids` — variant
+      so'rovlari): `ok` (q=1) / `misconfigured` (q = mos header'lar ulushi) / `not_measured`
+      (2 ta sahifa qolmadi va bunga o'lchanmagan variant sabab) / `not_applicable` (hammasi
+      o'lchandi, bittadan ortiq variant sahifa bermaydi). Scope'da bo'lmagan variant
+      transportga yuborilmaydi va `budget.complete` ni buzmaydi.
+    - ✔ Check registrga `Phase.ACTIVE` bilan yozilgan, `active_placeholder` olib tashlangan
+      (server qo'riqlashi endi haqiqiy check'ni rad etadi). `run(evidence)` — `not_measured`:
+      aktiv check saqlangan dalildan baholanmaydi (`ActiveEvidence` da javob header'lari yo'q).
+    - ✔ CLI: scope/nishon → rozilik → bayroqlar → `ScopeGate.start` → transport → A0.1 →
+      jadval yoki `--json`. Tizim resolver'i — yadrodagi `ratelimit.resolve_ips` (IPv4 oldinda;
+      plaginda yangi soket kodi yo'q), faqat rozilikdan keyin chaqiriladi. Chiqish kodlari:
+      0 — to'liq (PASS/FAIL); 2 — rad etildi; 3 — rozilik yoki natija yo'q; 4 — natija bor,
+      to'liq emas; 130 — Ctrl+C (yig'ilgan natija chiqariladi, qisman natija baholanmaydi).
+      Xato xabarlari nima qilish kerakligini aytadi. Diskka hech narsa yozilmaydi.
+    - ✔ `--json`: `plugin_version`, `target`, `complete`, `stop_reason`, `variants`, `findings`
+      (yadro `finding_to_dict`), `active`. To'liq yadro `Report` emas (passiv dalil yo'q);
+      `variants[].headers` da faqat beshta xavfsizlik header'i.
+    - ✔ Yadroda faqat `sergak/cli.py`: `active` ning `--help` matni (scope sintaksisi, misollar,
+      chiqish kodlari, etika) va `--json`. Testlar: soxta sayt yoki `127.0.0.1` dagi
+      vaqtinchalik server; hech qanday tashqi saytga so'rov yuborilmagan.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

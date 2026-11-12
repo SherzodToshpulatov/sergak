@@ -4,13 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sergak-active"
-version = "0.3.0"
+version = "0.4.0"
 description = "Sergak aktiv faza plagini (faqat lokal CLI; server muhitiga o'rnatilmaydi)"
+readme = "README.md"
 requires-python = ">=3.10"
 # Aniq versiya: aktiv check'lar yadroning dalil tuzilmasiga (Evidence.active,
 # Finding.phase/probe_ids — sergak 0.5.0 dan) tayanadi. Yadro versiyasi
 # o'zgarsa, shu pin ham ataylab yangilanadi (tests/test_active_plugin_wiring.py).
 dependencies = ["sergak==0.5.0"]
+
+[project.urls]
+Homepage = "https://sergak.dev/scanner"
+Source = "https://github.com/SherzodToshpulatov/sergak"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

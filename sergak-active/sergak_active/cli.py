@@ -1,0 +1,267 @@
+"""`sergak active` — plagin tomoni (yadro boshqaruvni run_active ga beradi).
+
+Tartib:
+    1. scope tahlili va nishon scope ichidami (tarmoqsiz);
+    2. ogohlantirish va rozilik (--i-understand yoki terminalda "ha");
+    3. tezlik/budjet/timeout bayroqlari (chegaradan yuqori qiymat — rad etiladi);
+    4. ScopeGate.start: har bir host bir marta resolve qilinadi va mahkamlanadi,
+       ichki manzillar siyosati;
+    5. ActiveTransport orqali A0.1 (sergak_active.checks.a0_1);
+    6. natija: jadval yoki --json; to'liq bo'lmasa — aniq ko'rsatiladi.
+
+Chiqish kodi:
+    0 — skan to'liq bajarildi (PASS ham, FAIL ham — natija);
+    2 — rad etildi: scope, nishon, ichki manzil, DNS yoki chegaradan yuqori bayroq;
+    3 — rozilik yo'q yoki natija yo'q (hech narsa o'lchanmadi);
+    4 — natija bor, lekin skan to'liq emas;
+    130 — Ctrl+C (shu paytgacha yig'ilgan natija chiqariladi).
+"""
+from __future__ import annotations
+
+import json
+import sys
+from dataclasses import asdict
+
+from sergak import target as targets
+from sergak.checks.base import Phase, Status
+from sergak.engine import finding_to_dict
+from sergak.registry import available_checks
+
+from sergak_active import __version__
+from sergak_active.checks.a0_1 import (CHECK_ID, CORE_CHECK_IDS, ERROR_PAGE, PAGE, REDIRECT,
+                                       HeaderConsistencyCheck, _describe)
+from sergak_active.resolver import system_resolver
+from sergak_active.scope import (OutOfScope, PrivateAddressBlocked, ResolutionError, Scope,
+                                 ScopeError, ScopeGate, ScopeGateError)
+from sergak_active.transport import ActiveTransport, collecting, validate_limits
+
+EXIT_OK, EXIT_REFUSED, EXIT_NO_RESULT, EXIT_INCOMPLETE, EXIT_INTERRUPTED = 0, 2, 3, 4, 130
+
+WARNING = ("OGOHLANTIRISH: Aktiv skan nishonga so'rov yuboradi. Faqat o'zingizga tegishli "
+           "yoki ruxsat berilgan saytlarni skanerlang.")
+CONSENT_WORD = "ha"
+
+
+class Refused(Exception):
+    """Skan boshlanmaydi: foydalanuvchiga xabar va chiqish kodi 2."""
+
+
+def ask_on_terminal() -> bool:
+    """Interaktiv tasdiq. Terminal bo'lmasa (skript, CI, quvur) so'ralmaydi —
+    rozilik yo'q deb hisoblanadi: u yerda --i-understand aniq berilishi kerak."""
+    if not sys.stdin.isatty():
+        return False
+    try:
+        answer = input(f"Davom etish uchun '{CONSENT_WORD}' deb yozing: ")
+    except EOFError:
+        return False
+    return answer.strip().lower() == CONSENT_WORD
+
+
+def has_consent(args, confirm=None) -> bool:
+    """Ogohlantirish har safar chiqadi; rozilik — --i-understand yoki tasdiq.
+    Rozilik hech qayerga saqlanmaydi; token yoki yozma ruxsat talab qilinmaydi."""
+    print(WARNING, file=sys.stderr)
+    if getattr(args, "i_understand", False):
+        return True
+    return bool((confirm or ask_on_terminal)())
+
+
+def _hint(e: Exception) -> str:
+    """Xatodan keyin nima qilish kerakligi (begona foydalanuvchi uchun)."""
+    if isinstance(e, OutOfScope):
+        return ("Nishon host'ini --scope ga aniq yozing, masalan: "
+                "--scope example.uz,www.example.uz")
+    if isinstance(e, ScopeError):
+        return ("--scope — vergul bilan ajratilgan host'lar, sxema/yo'l/portsiz, masalan: "
+                "--scope example.uz,www.example.uz yoki --scope 'example.uz,*.example.uz'")
+    if isinstance(e, PrivateAddressBlocked):
+        return ("Bu ichki tarmoq manzili. O'zingizning lokal sinov stendingiz bo'lsa, "
+                "--allow-private qo'shing")
+    if isinstance(e, ResolutionError):
+        return ("Domen nomini va internet/DNS ulanishini tekshiring; mavjud bo'lmagan "
+                "host'ni (masalan, www) --scope dan olib tashlang")
+    if isinstance(e, ValueError):
+        return "Bayroq qiymatini chegaradan oshirmang (sergak active --help)"
+    return ""
+
+
+def prepare(args) -> tuple[Scope, object]:
+    """1-qadam (tarmoqsiz): scope va nishon. Xato — Refused."""
+    try:
+        scope = Scope.parse(args.scope)
+        try:
+            target = targets.parse(args.url)
+        except targets.InvalidTarget as e:
+            raise Refused(f"yaroqsiz nishon {args.url!r}: {e}. Manzilni https://example.uz "
+                          f"ko'rinishida yozing") from e
+        if not scope.in_scope(target.host):
+            raise OutOfScope(f"nishon scope ichida emas: {target.host} (scope: "
+                             f"{scope.describe()}). www va subdomenlar avtomatik kirmaydi")
+    except ScopeGateError as e:
+        raise Refused(f"{e}. {_hint(e)}") from e
+    return scope, target
+
+
+def build_transport(args, scope, target, *, resolver, connector=None, clock=None,
+                    ssl_context=None, info=print) -> ActiveTransport:
+    """3–4-qadam: bayroqlar, ScopeGate.start (DNS — faqat shu yerda), transport."""
+    try:
+        rate, budget, timeout = validate_limits(
+            getattr(args, "rate", None), getattr(args, "budget", None),
+            getattr(args, "timeout", None))
+        gate = ScopeGate(scope, resolver, allow_private=getattr(args, "allow_private", False))
+        pinned = gate.start(target.host)
+    except (ScopeGateError, ValueError) as e:
+        raise Refused(f"{e}. {_hint(e)}") from e
+    for host, ip in sorted(pinned.items()):
+        info(f"mahkamlandi: {host} -> {ip}")
+    ports = (80, 443) if target.port is None else (80, 443, target.port)
+    transport = ActiveTransport(gate, rate=rate, budget=budget, timeout=timeout,
+                                allowed_ports=ports, connector=connector, clock=clock,
+                                ssl_context=ssl_context)
+    info(f"transport: {transport.rate:g} so'rov/s, budjet {transport.budget}, "
+         f"timeout {transport.timeout:g} s")
+    return transport
+
+
+# --- chiqish -----------------------------------------------------------------
+
+STATE_LABEL = {PAGE: "sahifa", REDIRECT: "redirect", ERROR_PAGE: "sahifa emas"}
+VERDICT = {Status.OK: "PASS", Status.MISCONFIGURED: "FAIL", Status.MISSING: "FAIL",
+           Status.NOT_MEASURED: "O'LCHANMADI", Status.NOT_APPLICABLE: "TAALLUQLI EMAS"}
+
+
+def _variant_row(v) -> tuple[str, str, str, str]:
+    if v.state == PAGE:
+        result = f"{v.status} · " + ", ".join(
+            f"{c} {_describe(v.results[c])}" for c in CORE_CHECK_IDS)
+    elif v.state == REDIRECT:
+        result = f"{v.status} → {v.location} (scope ichida)"
+    elif v.state == ERROR_PAGE:
+        result = v.reason
+    elif v.location is not None:
+        result = f"{v.status} → {v.location} (scope'dan TASHQARI): kuzatilmadi"
+    else:
+        result = v.reason or "o'lchanmadi"
+    return STATE_LABEL.get(v.state, "o'lchanmadi"), "a0.1", v.url, result
+
+
+def completeness_line(budget: dict, variants) -> str:
+    line = f"So'rovlar: {budget['used']}/{budget['limit']} · "
+    if budget["complete"]:
+        return line + "TO'LIQ"
+    reason = budget["stop_reason"] or "ayrim so'rovlar o'lchanmadi (yuqoridagi jadvalga qarang)"
+    return line + f"TO'LIQ EMAS (sabab: {reason})"
+
+
+def render_table(target, scope, variants, finding, evidence) -> str:
+    lines = [f"sergak-active {__version__} · nishon {target.host} · scope {scope.describe()}", ""]
+    rows = [("HOLAT", "CHECK", "VARIANT", "NATIJA")] + [_variant_row(v) for v in variants]
+    widths = [max(len(r[i]) for r in rows) for i in range(3)]
+    for r in rows:
+        lines.append("  ".join(r[i].ljust(widths[i]) for i in range(3)) + "  " + r[3])
+    lines.append("")
+    verdict = VERDICT[finding.status]
+    summary = f"{verdict}  a0.1 header izchilligi"
+    if finding.status == Status.OK:
+        pages = sum(v.state == PAGE for v in variants)
+        summary += f": {pages} ta variant bir xil (q = 1)"
+    elif finding.status == Status.MISCONFIGURED:
+        differing = ", ".join(i.split(" ", 1)[0] for i in finding.issues)
+        summary += f": {differing} farq qiladi (q = {finding.quality:g})"
+    lines.append(summary)
+    for issue in finding.issues:
+        lines.append(f"  - {issue}")
+    if finding.status == Status.MISCONFIGURED and finding.recommendation:
+        lines.append(f"  Tavsiya: {finding.recommendation}")
+    lines.append(completeness_line(evidence.budget, variants))
+    return "\n".join(lines) + "\n"
+
+
+def render_json(target, variants, finding, evidence) -> str:
+    """Mashina uchun. Bu yadroning to'liq Report'i EMAS (passiv dalil yo'q):
+    findings — yadro finding_to_dict formati, active — ActiveEvidence."""
+    doc = {
+        "plugin_version": __version__,
+        "target": {"requested": target.requested, "host": target.host, "port": target.port},
+        "complete": evidence.budget["complete"],
+        "stop_reason": evidence.budget["stop_reason"],
+        "variants": [v.to_dict() for v in variants],
+        "findings": [finding_to_dict(finding)],
+        "active": asdict(evidence),
+    }
+    return json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
+
+
+def exit_code(finding, evidence) -> int:
+    if not finding.measured:
+        return EXIT_NO_RESULT
+    return EXIT_OK if evidence.budget["complete"] else EXIT_INCOMPLETE
+
+
+# --- kirish nuqtasi ----------------------------------------------------------
+
+def run_active(args, resolver=None, confirm=None, connector=None, clock=None,
+               ssl_context=None) -> int:
+    """`sergak active <url> --scope <host,...>` (bayroqlar: sergak active --help).
+    resolver/confirm/connector/clock/ssl_context — testlar uchun injeksiya;
+    berilmasa tizim resolver'i va standart (mahkamlangan IP'ga) ulanish."""
+    as_json = bool(getattr(args, "json", False))
+    info_stream = sys.stderr if as_json else sys.stdout      # --json: stdout faqat JSON
+
+    def info(text):
+        print(text, file=info_stream)
+
+    active = sorted(c.check_id for c in available_checks() if c.phase == Phase.ACTIVE)
+    info(f"sergak-active {__version__}: plagin topildi")
+    info(f"aktiv check'lar: {', '.join(active)}")
+    try:
+        scope, target = prepare(args)
+        info(f"scope: {scope.describe()}")
+        if not has_consent(args, confirm):
+            print("Rozilik berilmadi: skan boshlanmadi. Tasdiqlash uchun so'ralganda "
+                  f"'{CONSENT_WORD}' deb yozing yoki --i-understand bering.", file=sys.stderr)
+            return EXIT_NO_RESULT
+        transport = build_transport(args, scope, target, resolver=resolver or system_resolver,
+                                    connector=connector, clock=clock, ssl_context=ssl_context,
+                                    info=info)
+    except Refused as e:
+        print(f"Xato: {e}. Skan boshlanmadi.", file=sys.stderr)
+        return EXIT_REFUSED
+
+    check = HeaderConsistencyCheck()
+    variants: list = []
+    saved: list = []
+    interrupted = failure = None
+    try:
+        with collecting(transport, saved.append):       # Ctrl+C / xatoda ham dalil olinadi
+            finding = check.measure(transport, target, variants)
+    except KeyboardInterrupt:
+        interrupted = True
+    except Exception as e:  # noqa: BLE001  yig'ilgan natija chiqariladi, xato qayta ko'tariladi
+        failure = e
+    evidence = saved[-1]
+    if interrupted or failure is not None:
+        finding = check.evaluate(variants)
+        why = "foydalanuvchi to'xtatdi (Ctrl+C)" if interrupted else f"xato: {failure}"
+        if finding.measured:                             # qisman natija — baholanmaydi
+            ids = finding.probe_ids
+            finding = check.unmeasured(f"skan uzildi — {why}", observed=finding.observed)
+            finding.probe_ids = ids
+        else:
+            finding.issues.insert(0, f"skan uzildi — {why}")
+
+    sys.stdout.write(render_json(target, variants, finding, evidence) if as_json
+                     else "\n" + render_table(target, scope, variants, finding, evidence))
+    sys.stdout.flush()
+    if failure is not None:
+        raise failure
+    if interrupted:
+        print("To'xtatildi (Ctrl+C): yuqorida shu paytgacha yig'ilgan natija.", file=sys.stderr)
+        return EXIT_INTERRUPTED
+    if not finding.measured:
+        print("Natija yo'q: hech narsa solishtirilmadi (sabab yuqorida).", file=sys.stderr)
+    elif not evidence.budget["complete"]:
+        print("Diqqat: skan TO'LIQ EMAS — natija qisman.", file=sys.stderr)
+    return exit_code(finding, evidence)
