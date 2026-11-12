@@ -58,6 +58,11 @@ class Finding:
     recommendation: str = ""
     cwe: str = ""
     owasp: str = ""
+    # Topilma qaysi fazada olingan. Passiv (standart) JSON'ga yozilmaydi.
+    phase: Phase = Phase.PASSIVE
+    # Topilma tayangan probe'lar: evidence.active.probes[*]["id"] (indeks emas;
+    # so'rovlar jurnalidagi yozuv id'si bilan bir xil). Bo'sh — JSON'ga yozilmaydi.
+    probe_ids: list[str] = field(default_factory=list)
 
     @property
     def present(self) -> bool:
@@ -144,6 +149,7 @@ class Check(ABC):
             check_id=self.check_id, name=self.name, status=status, quality=q,
             observed=list(observed), issues=list(issues),
             recommendation=self.recommendation, cwe=self.cwe, owasp=self.owasp,
+            phase=self.phase,
         )
 
     def unmeasured(self, reason: str, observed=()) -> Finding:

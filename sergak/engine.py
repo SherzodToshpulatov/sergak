@@ -30,7 +30,13 @@ log = logging.getLogger(__name__)
 #   4 — rules-v2.1 (Sergak 0.4.0): asosiy o'lchov https://<host>/, alohida HTTP
 #       tekshiruvi; evidence.requested_url, evidence.http_probe,
 #       evidence.https_error (EVIDENCE_V4_KEYS); 0–3 ham o'qiladi, ularda null
-SCHEMA_VERSION = 4
+#   5 — aktiv faza (Sergak 0.5.0): evidence.active, findings[].phase,
+#       findings[].probe_ids. FAQAT aktiv mazmunli hisobot 5 bilan yoziladi;
+#       passiv hisobot 4 bo'lib qoladi va bayt darajasida o'zgarmaydi
+#       (standart qiymatlar yozilmaydi). 0–4 ham o'qiladi.
+SCHEMA_VERSION = 4            # passiv hisobotlar yoziladigan sxema
+ACTIVE_SCHEMA_VERSION = 5     # aktiv mazmunli hisobot; o'qiladigan eng yuqori sxema
+MAX_SCHEMA_VERSION = ACTIVE_SCHEMA_VERSION
 # Kelib chiqish maydonlari. engine_version — dalilni YIG'GAN dvigatel (qayta
 # baholashda asl hisobotdan o'zgarmay o'tadi); dalil yig'ilgan vaqt —
 # evidence.collected_at. Topilma va ballarni hisoblagan tomon:
@@ -46,6 +52,7 @@ SCHEMA_VERSION = 4
 # saqlangan), yo hammasi to'ldirilgan bo'lishi shart.
 PROVENANCE_KEYS = ("rules_version", "analyzer_version", "analyzed_at", "reanalyzed")
 EVIDENCE_V4_KEYS = ("requested_url", "http_probe", "https_error")
+FINDING_V5_KEYS = ("phase", "probe_ids")
 REPORT_KEYS = {"schema_version", "engine_version", "valid", "complete", "http_tls_verified",
                "tls_verified", "evidence", "findings", "scores", *PROVENANCE_KEYS}
 TOOLCHAIN_PACKAGES = ("publicsuffixlist", "certifi", "dnspython", "cryptography", "httpx")
@@ -114,18 +121,26 @@ class Report:
         yaroqli (valid o'zgarmaydi), lekin tahlilda alohida guruh."""
         return self.evidence.http_tls_verified
 
+    @property
+    def has_active_content(self) -> bool:
+        """Hisobotda aktiv faza mazmuni bor: sxema 5 bilan yoziladi."""
+        return self.evidence.active is not None or any(
+            f.phase != Phase.PASSIVE or f.probe_ids for f in self.findings)
+
     def to_dict(self) -> dict:
         """JSON uchun. valid, complete, http_tls_verified — hisoblanadigan xossalar,
-        tahlilchi dalilni qayta baholamasdan guruhlay olishi uchun aniq yoziladi."""
+        tahlilchi dalilni qayta baholamasdan guruhlay olishi uchun aniq yoziladi.
+        Passiv hisobot — sxema 4, aktiv maydonlarsiz (avvalgidek bayt-bayt)."""
         return {
-            "schema_version": SCHEMA_VERSION,
+            "schema_version": (ACTIVE_SCHEMA_VERSION if self.has_active_content
+                               else SCHEMA_VERSION),
             "engine_version": self.engine_version,
             "valid": self.valid,
             "complete": self.complete,
             "http_tls_verified": self.http_tls_verified,
             **{k: getattr(self, k) for k in PROVENANCE_KEYS},
             "evidence": self.evidence.to_dict(),
-            "findings": [{**asdict(f), "status": f.status.value} for f in self.findings],
+            "findings": [finding_to_dict(f) for f in self.findings],
             "scores": {name: asdict(s) for name, s in self.scores.items()},
         }
 
@@ -150,10 +165,10 @@ class Report:
         version = d.get("schema_version", 0)
         if not isinstance(version, int) or version < 0:
             raise SchemaError(f"yaroqsiz schema_version: {version!r}")
-        if version > SCHEMA_VERSION:
+        if version > MAX_SCHEMA_VERSION:
             raise UnsupportedSchema(
                 f"hisobot sxemasi {version}, bu Sergak {__version__} faqat sxema "
-                f"<= {SCHEMA_VERSION} ni o'qiydi: Sergak >= "
+                f"<= {MAX_SCHEMA_VERSION} ni o'qiydi: Sergak >= "
                 f"{d.get('engine_version') or '(noma`lum)'} kerak")
         check_keys(d, REPORT_KEYS, "report")
         provenance = {k: d.get(k) for k in PROVENANCE_KEYS}
@@ -168,11 +183,25 @@ class Report:
             extra = sorted(k for k in EVIDENCE_V4_KEYS if ev.get(k) is not None)
             if extra:
                 raise SchemaError(f"evidence: sxema {version} da {extra} kalitlari bo'lmaydi")
+        if version < ACTIVE_SCHEMA_VERSION:
+            if (d.get("evidence") or {}).get("active") is not None:
+                raise SchemaError(f"evidence: sxema {version} da ['active'] kaliti bo'lmaydi")
         findings = []
         for i, f in enumerate(d.get("findings", [])):
             f = dict(f)
             measured = f.pop("measured", True)
             check_keys(f, field_names(Finding), f"findings[{i}]")
+            if version < ACTIVE_SCHEMA_VERSION:
+                extra = sorted(k for k in FINDING_V5_KEYS if k in f)
+                if extra:
+                    raise SchemaError(
+                        f"findings[{i}]: sxema {version} da {extra} kalitlari bo'lmaydi")
+            if "phase" in f:
+                try:
+                    f["phase"] = Phase(f["phase"])
+                except ValueError:
+                    raise SchemaError(
+                        f"findings[{i}]: noma'lum phase: {f['phase']!r}") from None
             status = Status(f["status"])
             if not measured and status == Status.NOT_APPLICABLE:
                 status = Status.NOT_MEASURED
@@ -193,6 +222,19 @@ class Report:
                     log.warning("saqlangan %s=%r qayta hisoblangan qiymatdan farq qiladi "
                                 "(%r): %s", key, d[key], actual, report.evidence.url)
         return report
+
+
+def finding_to_dict(f: Finding) -> dict:
+    """Topilma JSON'i. Aktiv faza maydonlari faqat standartdan farq qilganda
+    yoziladi: passiv topilma avvalgi (sxema 4) ko'rinishida qoladi."""
+    d = {**asdict(f), "status": f.status.value}
+    if f.phase == Phase.PASSIVE:
+        del d["phase"]
+    else:
+        d["phase"] = f.phase.value
+    if not f.probe_ids:
+        del d["probe_ids"]
+    return d
 
 
 def check_provenance(p: dict, engine_version: str) -> None:

@@ -37,6 +37,20 @@ class RequestLog:
 
 
 @dataclass
+class ActiveEvidence:
+    """Aktiv faza dalili (sergak-active plagini to'ldiradi). Hozircha faqat
+    interfeys: maydonlarning ichki tuzilmasi aktiv bosqichlarda belgilanadi.
+    Passiv skanda Evidence.active = None va JSON'ga umuman yozilmaydi."""
+    # Ruxsat etilgan chegara (aniq host'lar va h.k.). None — to'ldirilmagan.
+    scope: dict | None = None
+    # Yuborilgan probe'lar jurnali. Har bir yozuvning "id" si so'rovlar
+    # jurnalidagi yozuv id'si bilan bir xil; Finding.probe_ids shunga havola qiladi.
+    probes: list[dict] = field(default_factory=list)
+    # So'rovlar budjeti (limit, sarflangan). None — to'ldirilmagan.
+    budget: dict | None = None
+
+
+@dataclass
 class Evidence:
     url: str
     final_url: str
@@ -80,6 +94,9 @@ class Evidence:
     # {"url", "result": refused | timeout | tls_error, "error"}. None — HTTPS
     # ishlagan yoki eski dalil. Sxema 4 dan.
     https_error: dict | None = None
+    # Aktiv faza dalili. None — passiv skan: to_dict() kalitni yozmaydi, shuning
+    # uchun passiv hisobotlar o'zgarmaydi (sxema 4). Sxema 5 dan.
+    active: ActiveEvidence | None = None
 
     def header_values(self, name: str) -> list[str]:
         """Berilgan header'ning barcha qiymatlari (registrga sezgir emas)."""
@@ -87,7 +104,10 @@ class Evidence:
         return [v for k, v in self.headers if k.lower() == n]
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        d = asdict(self)
+        if self.active is None:
+            del d["active"]
+        return d
 
     @classmethod
     def from_dict(cls, d: dict) -> "Evidence":
@@ -100,4 +120,10 @@ class Evidence:
             check_keys(r, field_names(RequestLog), f"evidence.requests[{i}]")
         d["headers"] = [tuple(h) for h in d.get("headers", [])]
         d["requests"] = [RequestLog(**r) for r in d.get("requests", [])]
+        active = d.get("active")
+        if active is not None:
+            if not isinstance(active, dict):
+                raise SchemaError(f"evidence.active: obyekt bo'lishi kerak: {active!r}")
+            check_keys(active, field_names(ActiveEvidence), "evidence.active")
+            d["active"] = ActiveEvidence(**active)
         return cls(**d)

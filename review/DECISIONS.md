@@ -1086,9 +1086,34 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     - Asos: eski o'quvchi aktiv hisobotni jim buzib o'qimasligi, balki tushunarli to'xtashi
       (invariant falsafasi).
 
+83. **Yadro: aktiv faza interfeysi, Sergak 0.5.0 (2026-11-12).** Talab — muallifniki;
+    AD-15 ning tatbiqi. Faqat interfeys: aktiv check mantig'i yo'q.
+    - ✔ `Evidence.active: ActiveEvidence | None` (`scope`, `probes`, `budget` — placeholder),
+      `Finding.phase` (standart `passive`), `Finding.probe_ids` (probe id'lari, indeks emas;
+      id so'rovlar jurnalidagi yozuv id'si bilan bir xil). `Check.finding()` fazani
+      check'dan oladi.
+    - ✔ Standart qiymat JSON'ga yozilmaydi: `active` — `None` bo'lsa, `phase` — passiv
+      bo'lsa, `probe_ids` — bo'sh bo'lsa. Passiv hisobot sxema 4 va `rules-v2.3.1` tegi
+      yadrosi chiqishi bilan bayt-bayt bir xil (`tests/test_active_interface.py`: `review/`,
+      `tests/data`, korpus). Aktiv mazmunli hisobot — sxema 5; sxema ≤ 4 faylda aktiv
+      kalitlar — `SchemaError`; sxema > 5 — `UnsupportedSchema`.
+    - ✔ `SCHEMA_VERSION = 4` (passiv yozuv; API shuni ko'rsatadi) o'zgarmagan,
+      `ACTIVE_SCHEMA_VERSION = MAX_SCHEMA_VERSION = 5`. `__version__` 0.4.3 → 0.5.0 (ommaviy
+      interfeys kengaydi); `RULES_VERSION` o'zgarmagan — paket versiyasi qoidalar
+      versiyasidan ajratilgan.
+    - ✔ Versiya o'zgargani uchun frontend fixture'lari qayta eksport qilindi (farq faqat
+      `engine_version`/`analyzer_version` satrlarida). `test_newer_schema_gives_clear_error`
+      endi `MAX_SCHEMA_VERSION + 1` ni tekshiradi (5 — o'qiladigan sxema).
+    - ✔ Registr va `Engine` o'zgarmagan: `Phase.ACTIVE` bor edi, filtr `Engine.checks()` da,
+      registr hammasini qaytaradi (`assert_passive_only()` aktiv plaginni ko'rishi uchun).
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
+
+Aktiv mazmunli hisobot — sxema 5 (83-band): qo'shimcha `evidence.active`
+(`{scope, probes, budget}`), `findings[].phase` (`"active"`), `findings[].probe_ids`.
+Passiv hisobotda bu kalitlar yo'q va quyidagi sxema 4 o'zgarmagan.
 
 ### Yuqori daraja
 

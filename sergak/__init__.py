@@ -1,5 +1,5 @@
 """Sergak — veb ilovalar xavfsizligini passiv audit qilish yadrosi."""
-__version__ = "0.4.3"
+__version__ = "0.5.0"
 
 # Aniqlash qoidalari (status/q) versiyasi — shu nomdagi git tegi (reliz
 # commit'ida qo'yiladi). API (/scan, /stats) va frontend (profile.json) shu

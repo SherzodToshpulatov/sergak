@@ -6,7 +6,8 @@ import pytest
 
 from sergak.checks.base import Status
 from sergak.cli import main
-from sergak.engine import PROVENANCE_KEYS, SCHEMA_VERSION, Engine, Report, UnsupportedSchema
+from sergak.engine import (MAX_SCHEMA_VERSION, PROVENANCE_KEYS, SCHEMA_VERSION, Engine, Report,
+                           UnsupportedSchema)
 from sergak.evidence import Evidence, RequestLog, SchemaError
 
 TLS = {"host": "t.uz", "port": 443, "verified": True, "verify_code": None,
@@ -199,12 +200,12 @@ def test_schema_version_written():
 
 def test_newer_schema_gives_clear_error():
     d = as_json(report())
-    d["schema_version"] = SCHEMA_VERSION + 1
+    d["schema_version"] = MAX_SCHEMA_VERSION + 1      # 5 — aktiv mazmun, o'qiladi
     d["engine_version"] = "0.3.0"
     with pytest.raises(UnsupportedSchema) as e:
         Report.from_dict(d)
     msg = str(e.value)
-    assert f"sxemasi {SCHEMA_VERSION + 1}" in msg and "Sergak >= 0.3.0 kerak" in msg
+    assert f"sxemasi {MAX_SCHEMA_VERSION + 1}" in msg and "Sergak >= 0.3.0 kerak" in msg
 
 
 @pytest.mark.parametrize("bad", ["1", -1, 1.5, None])
