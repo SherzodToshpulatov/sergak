@@ -11,5 +11,6 @@ tests
 api/tests
 scripts
 frontend
+sergak-active
 heroku.yml
 *.md

@@ -204,6 +204,13 @@ def _cmd_active(args) -> int:
         print("Aktiv skan uchun plagin o'rnatilmagan: pip install sergak-active",
               file=sys.stderr)
         return 3
+    # Boshqaruv plaginga: yadro uni nomi bilan import qilmaydi — "sergak.checks"
+    # entry point'i yuklagan obyektdan run_active olinadi.
+    from sergak.registry import plugins
+    for plugin in plugins().values():
+        run = getattr(plugin, "run_active", None)
+        if callable(run):
+            return run(args)
     print("Aktiv skan hali tatbiq etilmagan (2-bosqich).", file=sys.stderr)
     return 3
 

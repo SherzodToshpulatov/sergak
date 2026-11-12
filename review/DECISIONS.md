@@ -1107,6 +1107,29 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     - ✔ Registr va `Engine` o'zgarmagan: `Phase.ACTIVE` bor edi, filtr `Engine.checks()` da,
       registr hammasini qaytaradi (`assert_passive_only()` aktiv plaginni ko'rishi uchun).
 
+84. **`sergak-active` paketi skeleti va plagin ulanishi (2026-11-12).** Talab —
+    muallifniki. Faqat paket, ulanish va qo'riqlash: aktiv check mantig'i yo'q.
+    - ✔ `sergak-active/` (0.1.0), `sergak==0.5.0` ga aniq pin (aktiv interfeysli yadro;
+      pin `sergak.__version__` ga tengligi test bilan tekshiriladi). Yagona ulanish nuqtasi —
+      `[project.entry-points."sergak.checks"] active = "sergak_active.checks"`; ikkinchi
+      guruh yoki alohida CLI skripti yo'q. Yadro `sergak_active` ni nomi bilan import
+      qilmaydi (test: yadro kodida bu satr umuman yo'q).
+    - ✔ `sergak_active.checks`: bitta placeholder (`active_placeholder`, `Phase.ACTIVE`, har
+      doim `not_measured` — "hali tatbiq etilmagan") va `run_active(args)` (plagin versiyasi
+      va aktiv check'lar ro'yxati; tarmoqqa chiqmaydi; kod 3). `scope.py`, `transport.py`,
+      `probes/`, `rules/` — docstring va bo'sh interfeys.
+    - ✔ `sergak active`: aktiv check yo'q — avvalgi xabar va kod 3 (o'zgarmagan). Bor bo'lsa —
+      `registry.plugins()` (entry point yuklagan obyektlar) ichidan `run_active` chaqiriladi.
+    - ✔ Server qo'riqlashi o'zgarmagan (API lifespan, worker, supervisor, `check-image`
+      build va release'da); endi haqiqiy plagin bilan isbotlangan: CI `guard` job'i —
+      bir martalik muhit (yadro + API + plagin), `check-image` 1 qaytaradi, API va worker
+      `PolicyViolation` bilan ishga tushmaydi. Bu yetkaziladigan image emas: `image` job'i
+      o'zgarmagan, Dockerfile plaginni COPY qilmaydi, `.dockerignore` da ham bor.
+    - ✔ Yadro `pyproject.toml`: `include = ["sergak", "sergak.*"]`. Avvalgi `["sergak*"]`
+      bilan `sergak-active/` yadro wheel'iga kirib qolardi (build qilib tekshirilgan).
+    - ✔ Plagin API testlari yuguradigan muhitga (`.venv`) o'rnatilmaydi — u yerda
+      `api/tests` ataylab yiqiladi. `sergak-active/tests` alohida muhitda (CI `active` job'i).
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

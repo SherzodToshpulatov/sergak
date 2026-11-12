@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sergak-active"
+version = "0.1.0"
+description = "Sergak aktiv faza plagini (faqat lokal CLI; server muhitiga o'rnatilmaydi)"
+requires-python = ">=3.10"
+# Aniq versiya: aktiv check'lar yadroning dalil tuzilmasiga (Evidence.active,
+# Finding.phase/probe_ids — sergak 0.5.0 dan) tayanadi. Yadro versiyasi
+# o'zgarsa, shu pin ham ataylab yangilanadi (tests/test_active_plugin_wiring.py).
+dependencies = ["sergak==0.5.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+# Yadro bilan yagona ulanish nuqtasi: yadro bu guruhni yuklaydi
+# (sergak/registry.py) va sergak_active ni nomi bilan hech qachon import qilmaydi.
+[project.entry-points."sergak.checks"]
+active = "sergak_active.checks"
+
+[tool.setuptools.packages.find]
+include = ["sergak_active", "sergak_active.*"]

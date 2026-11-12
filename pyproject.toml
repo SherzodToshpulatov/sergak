@@ -21,4 +21,5 @@ sergak = "sergak.cli:main"
 # active = "sergak_active.checks"
 
 [tool.setuptools.packages.find]
-include = ["sergak*"]
+# Aniq: faqat sergak/ — qo'shni sergak-active/ (alohida paket) kirmaydi.
+include = ["sergak", "sergak.*"]

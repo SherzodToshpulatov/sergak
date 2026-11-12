@@ -12,6 +12,9 @@ from importlib.metadata import entry_points
 ENTRY_POINT_GROUP = "sergak.checks"
 
 _REGISTRY: dict[str, type] = {}
+# Entry point nomi -> yuklangan plagin obyekti (odatda modul). Yadro plaginni
+# faqat shu orqali ko'radi (masalan, CLI undan run_active ni oladi).
+_PLUGINS: dict[str, object] = {}
 _loaded = False
 
 
@@ -31,7 +34,14 @@ def _load():
     import sergak.checks.transport  # noqa: F401
     import sergak.checks.email  # noqa: F401
     for ep in entry_points(group=ENTRY_POINT_GROUP):
-        ep.load()  # plagin modulini import qilish @register ni ishga tushiradi
+        # plagin modulini import qilish @register ni ishga tushiradi
+        _PLUGINS[ep.name] = ep.load()
+
+
+def plugins() -> dict[str, object]:
+    """Entry points orqali yuklangan plaginlar: nom -> yuklangan obyekt."""
+    _load()
+    return dict(_PLUGINS)
 
 
 def available_checks() -> list:
