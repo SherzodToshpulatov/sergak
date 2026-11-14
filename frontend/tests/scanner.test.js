@@ -57,6 +57,20 @@ describe('/scanner statik sahifasi', () => {
     expect(transport).toMatch(/DEFAULT_BUDGET, MAX_BUDGET = 150, 500/);
     expect(transport).toContain('(+https://sergak.dev/scanner)');
     expect(html).toMatch(/ko'pi bilan 2 ta/);
+    // va'da qilingan so'rov turlari transport ruxsat bergan usullar bilan aynan bir xil
+    const allowed = transport.match(/ALLOWED_METHODS = frozenset\(\{([^}]*)\}\)/)[1]
+      .match(/[A-Z]+/g).sort();
+    expect(allowed).toEqual(['GET', 'HEAD', 'OPTIONS']);
+    const uz = html.slice(html.indexOf('<dt>Aktiv skan</dt>'), html.indexOf('</dl>'));
+    const en = html.slice(html.indexOf('<strong>Active scans</strong>'));
+    for (const block of [uz, en]) {
+      for (const method of allowed) expect(block).toContain(`<code>${method}</code>`);
+      expect(block).toContain('<code>Origin</code>');
+    }
+    expect(uz).toMatch(/Faqat tanasiz/);
+    expect(uz).toMatch(/hech qachon chaqirilmaydi/);
+    expect(en).toMatch(/Bodiless/);
+    expect(en).toMatch(/never invoked/);
     expect(html).toMatch(/150 ta\s+so'rov/);
   });
 

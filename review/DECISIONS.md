@@ -1350,6 +1350,62 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     - ✔ Versiya 0.5.0 → 0.5.1 (xatti-harakat tuzatishi; interfeys o'zgarmagan). A0 oilasi
       0.5.0 ning asl ta'rifiga kiradi (89-band).
 
+91. **A1.1 HTTP metodlari va A1.2 CORS — `sergak-active` 0.6.0 (2026-11-14).** Talab —
+    muallifniki (AD-1, AD-9, AD-10 ning tatbiqi). Sof mudofaaviy konfiguratsiya auditi: server
+    o'z sozlamasini qanday E'LON qilishi javob header'laridan o'qiladi; hech narsa sinab
+    ko'rilmaydi va ishlatilmaydi (OWASP ZAP / Nikto passiv qoidalari darajasi).
+    - ✔ **AD-1 kengayishi.** AD-1 da "A0 va A1 — tanasiz GET" deyilgan; A1.1 uchun bitta
+      tanasiz `OPTIONS` kerak. `ALLOWED_METHODS = {GET, HEAD, OPTIONS}`; tana hamon taqiqlangan.
+      `POST`, `PUT`, `DELETE`, `PATCH`, `TRACE`, `CONNECT` transportda `ValueError` — yuborishning
+      yo'li yo'q (test: har biri rad etiladi, jurnalga ham tushmaydi).
+    - ✔ **Yagona qo'shimcha sarlavha.** `request(..., origin=None)`: erkin header yo'q, faqat
+      `Origin`; qiymat aynan `sxema://host[:port]` (yo'l, query, login, bo'shliq, boshqaruv
+      belgilari — `ValueError`). Jurnal yozuviga `origin` qo'shiladi (`ActiveEvidence.probes` —
+      erkin lug'at, yadro o'zgarmagan). `fetch()` da `origin` yo'q.
+    - ✔ **Yig'uvchi.** Ikki so'rov A0 yo'llaridan **keyin**: `OPTIONS <v0>` va `GET <v0>` +
+      `Origin: https://probe.sergak.invalid` (`.invalid` — RFC 2606, hech qachon resolve
+      bo'lmaydi; unga so'rov ketmaydi). Redirect kuzatilmaydi. Oxirida turgani uchun A0
+      natijalariga ta'sir qilmaydi (test: A1 javoblari har xil bo'lganda A0 `survey` bir xil).
+      Budjet tugasa ikkalasi `not_measured`, `complete = false`. Eng ko'pi 53 so'rov.
+    - ✔ **A1.1 `a1_1_http_methods` (CWE-650).** `Allow` da `PUT`/`DELETE`/`PATCH`/`CONNECT`/
+      `TRACE` e'lon qilingan — nuqson (issues'da metodlar va CWE). `not_applicable`: 405/501,
+      boshqa 4xx/5xx, 3xx, `Allow` siz 2xx — o'qiydigan e'lon yo'q. `Access-Control-Allow-
+      Methods` hisobga olinmaydi (preflight javobi, haqiqiy qo'llab-quvvatlash e'loni emas).
+      E'lon — dalil emas: metod haqiqatan ishlashi tekshirilmaydi (bu A1 ning ochiq cheklovi).
+    - ✔ **A1.2 `a1_2_cors` (CWE-942).** Nuqson: ACAO sinov origin'ini aks ettiradi + ACAC
+      `true`, yoki ACAO `*` + ACAC `true`. Nuqson emas: ACAO yo'q, cheklangan, `*`
+      credentialssiz (ochiq API); credentialssiz aks ettirish — `observed` da kuzatuv. ACAC —
+      aynan `true` (Fetch standarti). Preflight, cookie yoki credentials yuborilmaydi.
+    - ✔ **"Yo'q" — xavfsiz.** Faqat aniq zaif konfiguratsiya qayd etiladi; o'lchov xatosi
+      (timeout, bloklash, budjet) — `not_measured`, nuqson emas. WAF `OPTIONS` ni bloklasa skan
+      baland ovozda to'xtaydi (`stop_reason = blocked`).
+    - ✔ **AD-9.** A1 natijalari — alohida nuqsonlar ro'yxati: jadvalda A0 xulosalari va
+      `T_cov(page)` dan keyin `NUQSONLAR (A1 — P/E/T va T_cov(page) ga kirmaydi)` bo'limi, har
+      satrda CWE (`NUQSON` / `TOZA` / `TAALLUQLI EMAS` / `O'LCHANMADI`); `--json` da A0
+      `findings` o'zgarmagan, A1 — `a1_findings` kalitida. `coverage` A1 ni ko'rmaydi (test: A1
+      nuqsoni bor/yo'q holatda `E`, `E_act`, `T_cov(page)`, `c_k` aynan bir xil; yadro
+      ballashiga faqat v0 ning passiv finding'lari boradi). Nuqson — `misconfigured`, q = 0;
+      `Finding.cwe` to'ldirilgan.
+    - ✔ **AD-10: ikki qoida manbai, ikki versiya.** A0 yadro qoidalariga tayanadi
+      (`rules-v2.x`); A1 — plaginning o'z qoidalari: `sergak_active/rules/` (xavfli metodlar
+      ro'yxati, CORS qoidasi, sinov origin'i, CWE'lar), `ACTIVE_RULES_VERSION =
+      "active-rules-v1"`. `--json` da ikkalasi alohida: `rules_version` (yadro) va
+      `active_rules_version` (plagin). Git tegini (`active-rules-v1`) muallif qo'yadi.
+    - ✔ Chiqish kodi yetti finding bo'yicha (A0 — 5, A1 — 2), qoida o'sha: hammasi
+      `not_measured` — 3; skan to'liq emas — 4; aks holda 0. Registrda 7 ta aktiv check.
+    - ✔ **Yadroda faqat matn**: `sergak/cli.py` dagi `ACTIVE_DESCRIPTION` (`sergak active
+      --help`) A0.1–A0.5 va A1 ni tasvirlaydi (avval faqat A0.1 ni aytardi). Mantiq, qoidalar,
+      `RULES_VERSION` va passiv hisobot o'zgarmagan (invariant va korpus yashil).
+    - ✔ **`/scanner` sahifasi** (o'zbekcha va inglizcha): "faqat tanasiz `GET`, `HEAD` va
+      `OPTIONS`; ba'zan qo'shimcha sarlavha (masalan, `Origin`) bilan; server e'lon qilgan
+      boshqa usullar chaqirilmaydi". Avvalgi "faqat `GET` va `HEAD`" A1 bilan noto'g'ri bo'lib
+      qolardi. Frontend testi sahifadagi usullarni transportning `ALLOWED_METHODS` i bilan
+      bog'laydi. ⚠ Sahifa deploy qilinmaguncha (push → Vercel) 0.6.0 bilan haqiqiy saytni
+      skanerlash eski va'daga zid — avval push/deploy.
+    - ✔ Testlar: soxta sayt yoki `127.0.0.1` stendi (stend `PUT`/`DELETE` ni e'lon qiladi va
+      qabul qila oladi — server faqat `GET` va bitta `OPTIONS` ko'rgani tekshirilgan). Tashqi
+      saytga so'rov yuborilmagan.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

@@ -1,6 +1,7 @@
-"""Sahifa yig'uvchi — A0.2–A0.5 ning YAGONA tarmoq qatlami (DECISIONS.md: AD-12).
+"""Sahifa yig'uvchi — A0.2–A0.5 va A1 ning YAGONA tarmoq qatlami (DECISIONS.md: AD-12).
 
-Barcha so'rovlar faqat ActiveTransport orqali: tanasiz GET, payload yo'q, scope,
+Barcha so'rovlar faqat ActiveTransport orqali: tanasiz GET (A1.1 uchun bitta
+OPTIONS), payload yo'q, scope,
 mahkamlangan IP, tezlik va budjet — transportniki. Bu modul Finding yaratmaydi:
 u o'lchaydi va yadro bahosini (core_rules) yozib qo'yadi; baholash — checks/a0_2…a0_5.
 
@@ -10,7 +11,11 @@ Tartib (navbatma-navbat, parallellik yo'q):
        sahifa ham shu yakuniy sahifaning origin'idan olinadi;
     2. xato sahifa — <origin>/sergak-<16 hex> ga bitta GET (redirect kuzatilmaydi);
     3. v0 HTML'idan ≤ 20 ichki yo'l (links.py); har yo'l uchun avval v0 origin'ida
-       GET (A0.2, A0.5), keyin http:// varianti (A0.4). Redirect kuzatilmaydi.
+       GET (A0.2, A0.5), keyin http:// varianti (A0.4). Redirect kuzatilmaydi;
+    4. A1 (A0 yo'llaridan KEYIN — A0 natijalariga ta'sir qilmaydi): v0 ga bitta
+       OPTIONS (A1.1: Allow sarlavhasidagi e'lon o'qiladi) va bitta GET +
+       Origin: <sinov origin'i> (A1.2: CORS javob sarlavhalari o'qiladi). Faqat
+       javob HEADER'lari o'qiladi; e'lon qilingan metodlar chaqirilmaydi.
 
 Holatlar (A0.1 dagi bilan bir xil nomlar):
     page         — 2xx: v0 bilan solishtiriladi;
@@ -36,6 +41,7 @@ from urllib.parse import urljoin
 from sergak_active.core_rules import (PAGE_CONTROL_IDS, assess_cookies, assess_headers,
                                       comparable, passive_findings)
 from sergak_active.links import extract_paths
+from sergak_active.rules import PROBE_ORIGIN, declared_methods
 from sergak_active.scope import ScopeError, normalize_host
 
 # Holatlar va redirect statuslari A0.1 bilan umumiy (checks/a0_1.py shu yerdan oladi;
@@ -109,6 +115,50 @@ class HttpProbe:
 
 
 @dataclass
+class OptionsProbe:
+    """v0 ga OPTIONS (A1.1). state: declared — Allow sarlavhasi bor; no_declaration —
+    javob bor, lekin o'qiydigan e'lon yo'q (405/501, boshqa 4xx, 3xx, Allow'siz 2xx)."""
+    url: str
+    state: str = NOT_MEASURED
+    status: int | None = None
+    reason: str | None = None
+    allow: list = field(default_factory=list)        # e'lon qilingan metodlar
+    probe_ids: list = field(default_factory=list)
+
+    @property
+    def measured(self) -> bool:
+        return self.state != NOT_MEASURED
+
+    def to_dict(self) -> dict:
+        return {"url": self.url, "state": self.state, "measured": self.measured,
+                "status": self.status, "reason": self.reason, "allow": list(self.allow),
+                "probe_ids": list(self.probe_ids)}
+
+
+@dataclass
+class CorsProbe:
+    """v0 ga GET + Origin (A1.2): javobdagi ACAO va ACAC qiymatlari."""
+    url: str
+    origin: str
+    state: str = NOT_MEASURED                # response | not_measured
+    status: int | None = None
+    reason: str | None = None
+    acao: list = field(default_factory=list)         # Access-Control-Allow-Origin
+    acac: list = field(default_factory=list)         # Access-Control-Allow-Credentials
+    probe_ids: list = field(default_factory=list)
+
+    @property
+    def measured(self) -> bool:
+        return self.state != NOT_MEASURED
+
+    def to_dict(self) -> dict:
+        return {"url": self.url, "origin": self.origin, "state": self.state,
+                "measured": self.measured, "status": self.status, "reason": self.reason,
+                "acao": list(self.acao), "acac": list(self.acac),
+                "probe_ids": list(self.probe_ids)}
+
+
+@dataclass
 class Survey:
     home: Page | None = None                 # v0 — yakuniy bosh sahifa
     chain: list = field(default_factory=list)        # v0 gacha bo'lgan redirect zanjiri
@@ -118,6 +168,8 @@ class Survey:
     http_skipped: str | None = None          # A0.4 taalluqli emasligi sababi
     links: int | None = None                 # v0 dan tanlangan yo'llar soni
     baseline_findings: list = field(default_factory=list)   # v0: yadro Finding'lari (E uchun)
+    options: OptionsProbe | None = None      # A1.1
+    cors: CorsProbe | None = None            # A1.2
 
     @property
     def variants(self) -> list:
@@ -134,7 +186,9 @@ class Survey:
                 "links": self.links,
                 "pages": [p.to_dict() for p in self.pages],
                 "http": [h.to_dict() for h in self.http],
-                "http_skipped": self.http_skipped}
+                "http_skipped": self.http_skipped,
+                "options": None if self.options is None else self.options.to_dict(),
+                "cors": None if self.cors is None else self.cors.to_dict()}
 
 
 def redirect_target(base: str, location: str):
@@ -242,6 +296,48 @@ def _measure_http(transport, url: str) -> HttpProbe:
     return probe
 
 
+DECLARED, NO_DECLARATION, RESPONSE = "declared", "no_declaration", "response"
+
+
+def _measure_options(transport, url: str) -> OptionsProbe:
+    """Bitta tanasiz OPTIONS. Faqat Allow sarlavhasi o'qiladi (Access-Control-Allow-
+    Methods emas — u preflight javobi, haqiqiy qo'llab-quvvatlash e'loni emas)."""
+    probe = OptionsProbe(url=url)
+    ex = transport.request("OPTIONS", url)
+    probe.probe_ids = list(ex.probe_ids)
+    probe.status = ex.status
+    if not ex.measured:
+        probe.reason = _unmeasured(ex)
+        return probe
+    probe.state = NO_DECLARATION
+    allow = [v for k, v in ex.headers if k.lower() == "allow"]
+    if ex.status in (405, 501):
+        probe.reason = f"HTTP {ex.status}: server OPTIONS ni qo'llamaydi"
+    elif not 200 <= ex.status < 300:
+        probe.reason = f"HTTP {ex.status}: OPTIONS javobi metodlar e'loni emas"
+    elif not allow:
+        probe.reason = f"HTTP {ex.status}: javobda Allow sarlavhasi yo'q"
+    else:
+        probe.state = DECLARED
+        probe.allow = declared_methods(allow)
+    return probe
+
+
+def _measure_cors(transport, url: str) -> CorsProbe:
+    """Bitta oddiy GET, faqat qo'shimcha Origin sarlavhasi bilan."""
+    probe = CorsProbe(url=url, origin=PROBE_ORIGIN)
+    ex = transport.request("GET", url, origin=PROBE_ORIGIN)
+    probe.probe_ids = list(ex.probe_ids)
+    probe.status = ex.status
+    if not ex.measured:
+        probe.reason = _unmeasured(ex)
+        return probe
+    probe.state = RESPONSE
+    probe.acao = [v for k, v in ex.headers if k.lower() == "access-control-allow-origin"]
+    probe.acac = [v for k, v in ex.headers if k.lower() == "access-control-allow-credentials"]
+    return probe
+
+
 def _origin(url: str) -> str:
     parts = urlsplit(url)
     return f"{parts.scheme}://{parts.netloc}"
@@ -288,6 +384,10 @@ def collect(transport, target, survey: Survey | None = None, token: str | None =
             p = urlsplit(url)
             name = f"[{p.hostname}]" if ":" in p.hostname else p.hostname
             s.http.append(_measure_http(transport, f"http://{name}{p.path or '/'}"))
+
+    # 4. A1: konfiguratsiya e'lonlari (faqat javob header'lari o'qiladi)
+    s.options = _measure_options(transport, home.url)
+    s.cors = _measure_cors(transport, home.url)
     return s
 
 

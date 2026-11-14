@@ -21,8 +21,10 @@ A0 oilasi shu sahifadagi himoya saytning boshqa joylarida ham saqlanadimi, shuni
 | **A0.4** ichki yo'llarda HTTPS | `http://` → `https://` yo'naltirish ichki yo'llarda ham ishlaydimi |
 | **A0.5** cookie bayroqlari | bitta cookie hamma sahifada bir xil bayroqlar (Secure, HttpOnly, SameSite) bilan o'rnatiladimi |
 
-- Faqat tanasiz `GET`. Payload yo'q, forma yuborilmaydi, JavaScript bajarilmaydi, havolalardagi
-  query va fragment olib tashlanadi.
+- Faqat tanasiz `GET` va (A1.1 uchun) bitta `OPTIONS`. Payload yo'q, forma yuborilmaydi,
+  JavaScript bajarilmaydi, havolalardagi query va fragment olib tashlanadi. Holat
+  o'zgartiruvchi usullar (`POST`, `PUT`, `DELETE`, `PATCH`, `TRACE`, `CONNECT`) dasturda
+  umuman yuborib bo'lmaydi.
 - A0.1: har variantga bitta so'rov (ko'pi 4 ta), yo'l doim `/`, redirect kuzatilmaydi.
 - A0.2–A0.5: bosh sahifa (redirect faqat scope ichida kuzatiladi; apex → `www` bo'lsa asos —
   `www` sahifasi), bitta xato sahifa (`/sergak-<16 hex>`) va bosh sahifa HTML'idagi `<a href>`
@@ -36,6 +38,23 @@ A0 oilasi shu sahifadagi himoya saytning boshqa joylarida ham saqlanadimi, shuni
   yo'naltirsa yoki o'lchab bo'lmasa — "o'lchanmadi" (bu xavfsizlik topilmasi emas) va skan
   "to'liq emas" deb belgilanadi. Budjet tugasa qolgan yo'llar ham "o'lchanmadi" bo'lib ko'rinadi.
 - Javob tanasi saqlanmaydi; cookie'lardan faqat **nomlari** ko'rsatiladi, qiymati hech qachon.
+
+**A1 — konfiguratsiya nuqsonlari.** Server o'z sozlamasini qanday e'lon qilishi o'qiladi;
+hech narsa sinab ko'rilmaydi va ishlatilmaydi. Natijalar alohida "NUQSONLAR" ro'yxatida, CWE
+raqami bilan; ular P/E/T va `T_cov(page)` ga **kirmaydi**.
+
+| check | nima o'qiladi | nuqson |
+|---|---|---|
+| **A1.1** HTTP metodlari (CWE-650) | bosh sahifaga bitta `OPTIONS`; javobdagi `Allow` sarlavhasi | `Allow` da `PUT`, `DELETE`, `PATCH`, `CONNECT` yoki `TRACE` e'lon qilingan. Bu metodlar **chaqirilmaydi** |
+| **A1.2** CORS siyosati (CWE-942) | bosh sahifaga bitta oddiy `GET`, qo'shimcha `Origin: https://probe.sergak.invalid` bilan; javobdagi `Access-Control-Allow-Origin` va `-Credentials` | sinov origin'i aks ettiriladi yoki `*` beriladi **va** `Access-Control-Allow-Credentials: true` |
+
+- "Yo'q" — xavfsiz: `OPTIONS` qo'llanmasa (405/501), javobda `Allow` bo'lmasa yoki redirect
+  bo'lsa — A1.1 "taalluqli emas". CORS sarlavhalari yo'q, cheklangan yoki credentialssiz `*`
+  (ochiq API) — A1.2 "toza".
+- `Access-Control-Allow-Methods` A1.1 da hisobga olinmaydi (u preflight javobi, haqiqiy
+  qo'llab-quvvatlash e'loni emas).
+- Ikki so'rov A0 yo'llaridan keyin yuboriladi va budjetdan sanaladi; budjet yetmasa —
+  "o'lchanmadi", skan "to'liq emas".
 
 **Ikki xil son.** Har check'ning `q` si *sahifa* bo'yicha: o'sha sahifada nechta nazorat bosh
 sahifa darajasida (A0.2 da — eng zaif sahifa). `c_k` esa *nazorat* bo'yicha: shu nazorat nechta
@@ -91,6 +110,8 @@ sahifa       a0.2   https://example.uz/about          200 · q = 1
 sahifa       a0.2   https://example.uz/login          200 · q = 0.71 · zaiflashgan: csp, clickjacking
 redirect     a0.4   http://example.uz/about           301 → https://example.uz/about (https)
 redirect     a0.4   http://example.uz/login           301 → https://example.uz/login (https)
+javob        a1.1   OPTIONS https://example.uz/       200 · Allow: GET, HEAD, PUT, DELETE
+javob        a1.2   GET+Origin https://example.uz/    200 · ACAO: yo'q; ACAC: yo'q
 
 PASS  a0.1 header izchilligi: 2 ta variant bir xil (q = 1)
 FAIL  a0.2 ichki sahifalar header'lari (q = 0.71)
@@ -100,7 +121,13 @@ PASS  a0.4 ichki yo'llarda HTTPS'ga yo'naltirish (q = 1)
 TAALLUQLI EMAS  a0.5 cookie bayroqlari izchilligi
 T_cov(page) = 0.11 · E = 92.3, E_act = 82.1 · ko'lam: faqat sahifa nazoratlari (TLS/DNS kirmaydi)
   c_k (nazorat bo'yicha, 3 ta variant): csp 0.667 (2/3), clickjacking 0.667 (2/3), xcto 1 (3/3), …
-So'rovlar: 10/150 · TO'LIQ
+
+NUQSONLAR (A1 — P/E/T va T_cov(page) ga kirmaydi)
+NUQSON  a1.1 e'lon qilingan HTTP metodlari [CWE-650]
+  - Allow sarlavhasida holat o'zgartiruvchi/xavfli metodlar e'lon qilingan: PUT, DELETE (CWE-650). Metodlar chaqirilmadi — faqat e'lon o'qildi
+TOZA  a1.2 CORS siyosati [CWE-942]
+
+So'rovlar: 12/150 · TO'LIQ
 ```
 
 ### `--scope`
@@ -128,12 +155,15 @@ keng wildcard qabul qilinmaydi.
 | `--timeout S` | har so'rov uchun soniya (standart 10, ko'pi 30) |
 | `--json` | natija JSON ko'rinishida stdout'ga (xabarlar stderr'ga) |
 
-`--json` tarkibi: `plugin_version`, `target`, `complete`, `stop_reason`, `variants` (A0.1:
+`--json` tarkibi: `plugin_version`, `rules_version` (yadro qoidalari — A0 shularga tayanadi),
+`active_rules_version` (plaginning o'z qoidalari — A1), `target`, `complete`, `stop_reason`, `variants` (A0.1:
 har variant holati va beshta xavfsizlik header'i), `survey` (bosh sahifa, xato sahifa, ichki
 sahifalar va `http://` variantlari: holat, yettita header, yadro bahosi, sahifa bo'yicha `q`,
 cookie nomlari), `coverage` (`label: "T_cov(page)"`, `scope: "page_controls"`, `E`, `E_act`,
-`t_cov_page`, har nazorat uchun `c`), `findings` (Sergak `Finding` formati, `phase: "active"`,
-`probe_ids`), `active` (scope, so'rovlar jurnali, budjet). Javob tanasi, cookie qiymatlari va
+`t_cov_page`, har nazorat uchun `c`), `findings` (A0; Sergak `Finding` formati,
+`phase: "active"`, `probe_ids`), `a1_findings` (A1 nuqsonlari — alohida, `cwe` bilan; `coverage`
+ga kirmaydi), `active` (scope, so'rovlar jurnali, budjet). `survey` da A1 uchun `options`
+(e'lon qilingan metodlar) va `cors` (ACAO/ACAC qiymatlari) ham bor. Javob tanasi, cookie qiymatlari va
 boshqa header'lar saqlanmaydi. Dastur diskka hech narsa yozmaydi.
 
 ### Chiqish kodlari
@@ -156,7 +186,8 @@ bloklash mumkin. Aloqa: contact@sergak.dev.
 - Yadroga faqat `sergak.checks` entry point'i orqali ulanadi; `sergak==<aniq versiya>` ga
   bog'langan.
 - Tarmoq kodi faqat `sergak_active/transport.py` da; so'rov yuboradigan joylar —
-  `checks/a0_1.py` va `survey.py` (A0.2–A0.5), faqat shu transport orqali. Yadro qoidalariga
+  `checks/a0_1.py` va `survey.py` (A0.2–A0.5, A1), faqat shu transport orqali. A1 qoidalari —
+  `rules/` (`active-rules-vX`, yadro `rules-v2.x` dan alohida versiyalanadi). Yadro qoidalariga
   kirish — `core_rules.py` (nusxa yo'q). Testlar tashqi tarmoqqa chiqmaydi
   (soxta connector yoki `127.0.0.1` dagi vaqtinchalik server).
 - Testlar alohida muhitda: `pip install -e . -e ./sergak-active && pytest sergak-active/tests`.

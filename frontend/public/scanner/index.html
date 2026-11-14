@@ -39,7 +39,10 @@
         <dt>Aktiv skan</dt>
         <dd>Faqat odam o'z kompyuterida qo'lda ishga tushirgan buyruq satri dasturidan
           (<code>sergak-active</code>) keladi; bizning serverimizdan yuborilmaydi. Faqat tanasiz
-          <code>GET</code> va <code>HEAD</code> so'rovlari, soniyasiga ko'pi bilan 2 ta (hech
+          <code>GET</code>, <code>HEAD</code> va <code>OPTIONS</code> so'rovlari; konfiguratsiyani
+          tekshirish uchun ba'zan qo'shimcha sarlavha (masalan, <code>Origin</code>) bilan.
+          Server e'lon qilgan boshqa usullar (<code>PUT</code>, <code>DELETE</code> va h.k.)
+          hech qachon chaqirilmaydi. Soniyasiga ko'pi bilan 2 ta (hech
           qachon 5 tadan oshmaydi), bir vaqtda bitta ulanish, bir skanda standart holda 150 ta
           so'rov (hech qachon 500 tadan oshmaydi). Server <code>429</code> yoki <code>503</code>
           qaytarsa — skaner kutadi, takrorlansa yoki himoya tizimi bloklasa — to'xtaydi.</dd>
@@ -86,8 +89,11 @@
         <li><strong>Passive scans</strong> (default): a few ordinary <code>GET</code> requests,
           a TLS handshake and public DNS lookups; at least 1 second between connections to a host.</li>
         <li><strong>Active scans</strong>: only from a command-line tool that a person runs on
-          their own machine, never from our servers. Bodiless <code>GET</code>/<code>HEAD</code>
-          only, 2 requests per second by default (hard cap 5), one connection at a time,
+          their own machine, never from our servers. Bodiless <code>GET</code>, <code>HEAD</code>
+          and <code>OPTIONS</code> only, sometimes with one extra header (e.g. <code>Origin</code>)
+          to read the server's configuration; methods a server advertises (<code>PUT</code>,
+          <code>DELETE</code>, …) are never invoked. 2 requests per second by default (hard
+          cap 5), one connection at a time,
           150 requests per scan by default (hard cap 500). The tool backs off on
           <code>429</code>/<code>503</code> and stops when blocked.</li>
         <li><strong>User-Agent</strong>: <code>Sergak/&lt;version&gt;</code> or

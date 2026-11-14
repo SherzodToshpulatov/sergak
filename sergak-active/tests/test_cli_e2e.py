@@ -77,13 +77,17 @@ def test_end_to_end_table(site, capsys):
     assert "PASS  a0.1 header izchilligi: 2 ta variant bir xil (q = 1)" in out
     assert "PASS  a0.3 xato sahifa header'lari (q = 1)" in out
     assert "T_cov(page) = 0" in out and "ko'lam: faqat sahifa nazoratlari" in out
-    assert "So'rovlar: 4/150 · TO'LIQ" in out
-    # server ko'rgani: faqat tanasiz GET; A0.1 — 2 ta ("/"), keyin v0 va xato sahifa;
+    assert "So'rovlar: 6/150 · TO'LIQ" in out
+    # server ko'rgani: A0.1 — 2 ta GET ("/"), keyin v0 va xato sahifa, oxirida A1.2 ning
+    # Origin'li GET'i (A1.1 ning OPTIONS'iga bu server 501 beradi — do_OPTIONS yo'q);
     # Host — host nomi, UA — shaffof
+    assert "TAALLUQLI EMAS  a1.1" in out and "HTTP 501: server OPTIONS ni qo'llamaydi" in out
+    assert "TOZA  a1.2 CORS siyosati [CWE-942]" in out
+    assert site.seen[4][:3] == ("GET", "example.uz", "/")
     assert [(m, h, p) for m, h, p, _ in site.seen[:3]] == [
         ("GET", "example.uz", "/"), ("GET", "www.example.uz", "/"), ("GET", "example.uz", "/")]
     method, host, path, _ = site.seen[3]
-    assert (method, host) == ("GET", "example.uz") and len(site.seen) == 4
+    assert (method, host) == ("GET", "example.uz") and len(site.seen) == 5
     assert path.startswith("/sergak-") and len(path) == len("/sergak-") + 16
     assert int(path[len("/sergak-"):], 16) >= 0                 # 16 hex, payload emas
     assert {ua for *_, ua in site.seen} == {tr.USER_AGENT}
@@ -103,7 +107,10 @@ def test_end_to_end_json_fail(site, capsys):
     assert (f["status"], f["quality"], f["phase"]) == ("misconfigured", 0.6, "active")
     assert [i.split(" ")[0] for i in f["issues"]] == ["csp", "xcto"]
     assert f["probe_ids"] == [p["id"] for p in doc["active"]["probes"]][:2] == ["p0001", "p0002"]
-    assert doc["complete"] is True and doc["active"]["budget"]["used"] == 4
+    assert doc["complete"] is True and doc["active"]["budget"]["used"] == 6
+    assert [p["method"] for p in doc["active"]["probes"]] == ["GET"] * 4 + ["OPTIONS", "GET"]
+    assert doc["active"]["probes"][5]["origin"] == "https://probe.sergak.invalid"
+    assert [f["status"] for f in doc["a1_findings"]] == ["not_applicable", "ok"]
     assert doc["coverage"]["scope"] == "page_controls"
     assert doc["active"]["scope"]["pinned"] == {"example.uz": "127.0.0.1",
                                                 "www.example.uz": "127.0.0.1"}
@@ -123,7 +130,7 @@ def test_end_to_end_redirect_and_missing_www(site, capsys):
     assert "TO'LIQ EMAS" in out and "skan TO'LIQ EMAS" in err
     assert "(scope'dan TASHQARI): kuzatilmadi" in out and "O'LCHANMADI  a0.1" in out
     assert "PASS  a0.3" in out
-    assert len(site.seen) == 4 and {h for _, h, _, _ in site.seen} == {"example.uz",
+    assert len(site.seen) == 5 and {h for _, h, _, _ in site.seen} == {"example.uz",
                                                                      "www.example.uz"}
 
 
@@ -141,4 +148,4 @@ def test_end_to_end_ip_target_like_help_example(site, capsys):
                  "--allow-private", "--i-understand"])
     out, _ = capsys.readouterr()
     assert code == 0 and "TAALLUQLI EMAS  a0.1" in out and site.resolved == []
-    assert len(site.seen) == 3
+    assert len(site.seen) == 4

@@ -8,6 +8,8 @@ Tartib:
        ichki manzillar siyosati;
     5. ActiveTransport orqali A0 oilasi: A0.1 (host variantlari — checks/a0_1),
        keyin sahifa yig'uvchi (survey.py) va undan A0.2–A0.5 + T_cov(page);
+       oxirida A1 (A1.1 HTTP metodlari, A1.2 CORS) — alohida NUQSONLAR ro'yxati,
+       P/E/T va T_cov(page) ga kirmaydi (AD-9);
     6. natija: jadval yoki --json; to'liq bo'lmasa — aniq ko'rsatiladi.
 
 Chiqish kodi:
@@ -23,7 +25,7 @@ import json
 import sys
 from dataclasses import asdict
 
-from sergak import target as targets
+from sergak import RULES_VERSION, target as targets
 from sergak.checks.base import Phase, Status
 from sergak.engine import finding_to_dict
 from sergak.registry import available_checks
@@ -35,7 +37,10 @@ from sergak_active.checks.a0_2 import InnerPageHeadersCheck
 from sergak_active.checks.a0_3 import ErrorPageHeadersCheck
 from sergak_active.checks.a0_4 import DeepHttpsRedirectCheck
 from sergak_active.checks.a0_5 import CookieConsistencyCheck
+from sergak_active.checks.a1_1 import HttpMethodsCheck
+from sergak_active.checks.a1_2 import CorsCheck
 from sergak_active.core_rules import PAGE_CONTROL_IDS
+from sergak_active.rules import ACTIVE_RULES_VERSION
 from sergak_active.resolver import system_resolver
 from sergak_active.survey import REDIRECT_HTTPS, Survey, collect
 from sergak_active.scope import (OutOfScope, PrivateAddressBlocked, ResolutionError, Scope,
@@ -140,7 +145,14 @@ VERDICT = {Status.OK: "PASS", Status.MISCONFIGURED: "FAIL", Status.MISSING: "FAI
 # Sahifa yig'uvchidan baholanadigan check'lar (A0.1 — alohida: host variantlari).
 SURVEY_CHECKS = (InnerPageHeadersCheck, ErrorPageHeadersCheck, DeepHttpsRedirectCheck,
                  CookieConsistencyCheck)
-TITLES = {"a0_1_header_consistency": "a0.1 header izchilligi",
+# A1 — konfiguratsiya nuqsonlari: alohida ro'yxat, P/E/T va T_cov(page) ga kirmaydi (AD-9).
+DEFECT_CHECKS = (HttpMethodsCheck, CorsCheck)
+DEFECT_VERDICT = {**VERDICT, Status.OK: "TOZA", Status.MISCONFIGURED: "NUQSON",
+                  Status.MISSING: "NUQSON"}
+DEFECTS_HEADING = "NUQSONLAR (A1 — P/E/T va T_cov(page) ga kirmaydi)"
+TITLES = {"a1_1_http_methods": "a1.1 e'lon qilingan HTTP metodlari",
+          "a1_2_cors": "a1.2 CORS siyosati",
+          "a0_1_header_consistency": "a0.1 header izchilligi",
           "a0_2_inner_page_headers": "a0.2 ichki sahifalar header'lari",
           "a0_3_error_page_headers": "a0.3 xato sahifa header'lari",
           "a0_4_deep_https_redirect": "a0.4 ichki yo'llarda HTTPS'ga yo'naltirish",
@@ -212,7 +224,36 @@ def _survey_rows(survey) -> list[tuple[str, str, str, str]]:
         else:
             rows.append(("o'lchanmadi" if not h.measured else "http", "a0.4", h.url,
                          h.reason or "o'lchanmadi"))
+    o = survey.options
+    if o is not None:
+        if not o.measured:
+            rows.append(("o'lchanmadi", "a1.1", f"OPTIONS {o.url}", o.reason or "o'lchanmadi"))
+        elif o.allow:
+            rows.append(("javob", "a1.1", f"OPTIONS {o.url}",
+                         f"{o.status} · Allow: {', '.join(o.allow)}"))
+        else:
+            rows.append(("javob", "a1.1", f"OPTIONS {o.url}", o.reason))
+    c = survey.cors
+    if c is not None:
+        if not c.measured:
+            rows.append(("o'lchanmadi", "a1.2", f"GET+Origin {c.url}", c.reason or "o'lchanmadi"))
+        else:
+            none = "yo'q"
+            rows.append(("javob", "a1.2", f"GET+Origin {c.url}",
+                         f"{c.status} · ACAO: {', '.join(c.acao) or none}; "
+                         f"ACAC: {', '.join(c.acac) or none}"))
     return rows
+
+
+def defect_lines(defects) -> list[str]:
+    """A1 nuqsonlari — A0 izchillik natijalaridan ajratilgan, har satrda CWE."""
+    lines = [DEFECTS_HEADING]
+    for f in defects:
+        lines.append(f"{DEFECT_VERDICT[f.status]}  {TITLES[f.check_id]} [{f.cwe}]")
+        lines.extend(f"  - {issue}" for issue in f.issues)
+        if f.status in (Status.MISCONFIGURED, Status.MISSING) and f.recommendation:
+            lines.append(f"  Tavsiya: {f.recommendation}")
+    return lines
 
 
 def completeness_line(budget: dict, variants) -> str:
@@ -252,7 +293,7 @@ def coverage_lines(cov: dict) -> list[str]:
             f"  c_k (nazorat bo'yicha, {cov['variants']} ta variant): {c}"]
 
 
-def render_table(target, scope, variants, survey, findings, cov, evidence) -> str:
+def render_table(target, scope, variants, survey, findings, defects, cov, evidence) -> str:
     lines = [f"sergak-active {__version__} · nishon {target.host} · scope {scope.describe()}", ""]
     rows = ([("HOLAT", "CHECK", "VARIANT", "NATIJA")] + [_variant_row(v) for v in variants]
             + _survey_rows(survey))
@@ -263,16 +304,24 @@ def render_table(target, scope, variants, survey, findings, cov, evidence) -> st
     for finding in findings:
         lines.extend(_summary(finding, variants))
     lines.extend(coverage_lines(cov))
+    lines.append("")
+    lines.extend(defect_lines(defects))
+    lines.append("")
     lines.append(completeness_line(evidence.budget, variants))
     return "\n".join(lines) + "\n"
 
 
-def render_json(target, variants, survey, findings, cov, evidence) -> str:
+def render_json(target, variants, survey, findings, defects, cov, evidence) -> str:
     """Mashina uchun. Bu yadroning to'liq Report'i EMAS (passiv dalil yo'q):
-    findings — yadro finding_to_dict formati, active — ActiveEvidence.
-    coverage — T_cov(page): scope = "page_controls" (passiv T emas)."""
+    findings — A0 (yadro finding_to_dict formati), a1_findings — A1 nuqsonlari
+    (alohida: P/E/T va coverage ga kirmaydi), active — ActiveEvidence.
+    coverage — T_cov(page): scope = "page_controls" (passiv T emas).
+    Ikki qoida manbai, ikki versiya: rules_version — yadro qoidalari (A0 shularga
+    tayanadi), active_rules_version — plaginning o'z qoidalari (A1)."""
     doc = {
         "plugin_version": __version__,
+        "rules_version": RULES_VERSION,
+        "active_rules_version": ACTIVE_RULES_VERSION,
         "target": {"requested": target.requested, "host": target.host, "port": target.port},
         "complete": evidence.budget["complete"],
         "stop_reason": evidence.budget["stop_reason"],
@@ -280,6 +329,7 @@ def render_json(target, variants, survey, findings, cov, evidence) -> str:
         "survey": survey.to_dict(),
         "coverage": cov,
         "findings": [finding_to_dict(f) for f in findings],
+        "a1_findings": [finding_to_dict(f) for f in defects],
         "active": asdict(evidence),
     }
     return json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
@@ -339,31 +389,36 @@ def run_active(args, resolver=None, confirm=None, connector=None, clock=None,
         failure = e
     evidence = saved[-1]
     checks = [check() for check in SURVEY_CHECKS]
+    defect_checks = [check() for check in DEFECT_CHECKS]
     findings = [a0_1.evaluate(variants)] + [check.evaluate(survey) for check in checks]
+    defects = [check.evaluate(survey) for check in defect_checks]     # coverage ga berilmaydi
     cov = coverage.for_survey(survey)
     if interrupted or failure is not None:
         why = "foydalanuvchi to'xtatdi (Ctrl+C)" if interrupted else f"xato: {failure}"
-        for i, (check, finding) in enumerate(zip([a0_1] + checks, findings)):
-            if finding.measured:                         # qisman natija — baholanmaydi
-                partial = check.unmeasured(f"skan uzildi — {why}", observed=finding.observed)
-                partial.probe_ids = finding.probe_ids
-                findings[i] = partial
-            else:
-                finding.issues.insert(0, f"skan uzildi — {why}")
+        for group, group_checks in ((findings, [a0_1] + checks), (defects, defect_checks)):
+            for i, (check, finding) in enumerate(zip(group_checks, group)):
+                if finding.measured:                     # qisman natija — baholanmaydi
+                    partial = check.unmeasured(f"skan uzildi — {why}",
+                                               observed=finding.observed)
+                    partial.probe_ids = finding.probe_ids
+                    group[i] = partial
+                else:
+                    finding.issues.insert(0, f"skan uzildi — {why}")
         cov = {**cov, "E": None, "E_act": None, "t_cov_page": None, "c": {},
                "reason": f"skan uzildi — {why}"}
 
-    sys.stdout.write(render_json(target, variants, survey, findings, cov, evidence) if as_json
-                     else "\n" + render_table(target, scope, variants, survey, findings, cov,
-                                              evidence))
+    sys.stdout.write(render_json(target, variants, survey, findings, defects, cov, evidence)
+                     if as_json else
+                     "\n" + render_table(target, scope, variants, survey, findings, defects, cov,
+                                         evidence))
     sys.stdout.flush()
     if failure is not None:
         raise failure
     if interrupted:
         print("To'xtatildi (Ctrl+C): yuqorida shu paytgacha yig'ilgan natija.", file=sys.stderr)
         return EXIT_INTERRUPTED
-    if not any(f.measured for f in findings):
+    if not any(f.measured for f in findings + defects):
         print("Natija yo'q: hech narsa solishtirilmadi (sabab yuqorida).", file=sys.stderr)
     elif not evidence.budget["complete"]:
         print("Diqqat: skan TO'LIQ EMAS — natija qisman.", file=sys.stderr)
-    return exit_code(findings, evidence)
+    return exit_code(findings + defects, evidence)

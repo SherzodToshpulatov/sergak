@@ -7,7 +7,11 @@ tarmoqqa chiqilmaydi (conftest).
 
 Sayt: bosh sahifa 5 ta ichki sahifaga havola beradi; /login da CSP va
 X-Frame-Options yo'q va sessiya cookie'si Secure'siz. Qolgan sahifalar va 404
-bosh sahifa bilan bir xil. Stend HTTP'da (nostandart port): A0.4 taalluqli emas."""
+bosh sahifa bilan bir xil. Stend HTTP'da (nostandart port): A0.4 taalluqli emas.
+
+A1: OPTIONS javobida Allow: GET, HEAD, OPTIONS, PUT, DELETE (A1.1 nuqsoni) va bosh
+sahifa Origin'ni credentials bilan aks ettiradi (A1.2 nuqsoni). Server PUT/DELETE va
+boshqa usullarni ham qabul qila oladi — test ular HECH QACHON kelmaganini tekshiradi."""
 import http.server
 import json
 import socketserver
@@ -52,6 +56,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             status, headers, body = PLAIN
         else:
             status, headers, body = NOT_FOUND
+        origin = self.headers.get("Origin")
+        if origin and self.path == "/":                      # zaif CORS: ixtiyoriy origin + credentials
+            headers = headers + [("Access-Control-Allow-Origin", origin),
+                                 ("Access-Control-Allow-Credentials", "true")]
         self.send_response(status)
         for k, v in headers:
             self.send_header(k, v)
@@ -60,9 +68,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def do_POST(self):                       # stend hech qachon POST ko'rmasligi kerak
-        self.server.seen.append(("POST", "", self.path, None, None))
+    def do_OPTIONS(self):
+        host = self.headers.get("Host", "").split(":")[0]
+        self.server.seen.append((self.command, host, self.path, self.headers.get("User-Agent"),
+                                 self.headers.get("Content-Length")))
+        self.send_response(204)
+        self.send_header("Allow", "GET, HEAD, OPTIONS, PUT, DELETE")
+        self.send_header("Content-Length", "0")
+        self.send_header("Connection", "close")
+        self.end_headers()
+
+    def _state_changing(self):               # stend bularni hech qachon ko'rmasligi kerak
+        self.server.seen.append((self.command, "", self.path, None, None))
         self.send_error(405)
+
+    do_POST = do_PUT = do_DELETE = do_PATCH = do_TRACE = do_CONNECT = _state_changing
 
 
 class Server(socketserver.ThreadingTCPServer):
@@ -111,15 +131,30 @@ def test_stand_table(stand, capsys):
     assert "T_cov(page) = " in out and "ko'lam: faqat sahifa nazoratlari (TLS/DNS kirmaydi)" in out
     assert "c_k (nazorat bo'yicha, 6 ta variant): csp 0.833 (5/6), clickjacking 0.833 (5/6), " \
            "xcto 1 (6/6), referrer 1 (6/6), permissions 1 (6/6), coop 1 (6/6), hsts 1 (6/6)" in out
-    assert "So'rovlar: 9/150 · TO'LIQ" in out                        # 2 + v0 + xato + 5
+    assert "So'rovlar: 11/150 · TO'LIQ" in out                       # 2 + v0 + xato + 5 + A1×2
     assert "SECRETVALUE" not in out and "MAXFIY-TANA" not in out
 
-    # server ko'rgani: faqat tanasiz GET, shaffof UA, payload'siz yo'llar
-    assert {m for m, *_ in stand.seen} == {"GET"} and len(stand.seen) == 9
+    # A1 — alohida NUQSONLAR bo'limida (A0 xulosalari va T_cov(page) dan keyin), CWE bilan
+    lines = out.splitlines()
+    heading = lines.index("NUQSONLAR (A1 — P/E/T va T_cov(page) ga kirmaydi)")
+    assert heading > next(i for i, l in enumerate(lines) if l.startswith("T_cov(page)"))
+    assert lines[heading + 1] == "NUQSON  a1.1 e'lon qilingan HTTP metodlari [CWE-650]"
+    assert "e'lon qilingan: PUT, DELETE (CWE-650). Metodlar chaqirilmadi" in lines[heading + 2]
+    assert "NUQSON  a1.2 CORS siyosati [CWE-942]" in lines[heading + 4:]
+    assert "ixtiyoriy origin aks ettiriladi va Access-Control-Allow-Credentials: true" in out
+    row = next(l for l in lines if " a1.1 " in l and l.startswith("javob"))
+    assert "204 · Allow: GET, HEAD, OPTIONS, PUT, DELETE" in row
+
+    # server ko'rgani: faqat tanasiz GET va BITTA OPTIONS; e'lon qilingan PUT/DELETE
+    # chaqirilmagan; shaffof UA, payload'siz yo'llar
+    methods = [m for m, *_ in stand.seen]
+    assert len(stand.seen) == 11 and methods == ["GET"] * 9 + ["OPTIONS", "GET"]
+    assert not {"PUT", "DELETE", "PATCH", "POST", "TRACE", "CONNECT"} & set(methods)
     assert {ua for *_, ua, _ in stand.seen} == {tr.USER_AGENT}
     assert {n for *_, n in stand.seen} == {None}                     # so'rov tanasi yo'q
-    inner = [p for _, h, p, *_ in stand.seen[4:]]
+    inner = [p for _, h, p, *_ in stand.seen[4:9]]
     assert inner == ["/a", "/b", "/login", "/c", "/d"]               # query/fragment/statik yo'q
+    assert [(h, p) for _, h, p, *_ in stand.seen[9:]] == [("example.uz", "/")] * 2   # A1 — v0 ga
     assert stand.seen[2][1:3] == ("example.uz", "/") and stand.seen[3][2].startswith("/sergak-")
     assert f"{base}/b" in out and "utm" not in out and "evil.example" not in out
 
@@ -145,5 +180,20 @@ def test_stand_json(stand, capsys):
         "name", "result", "issues"}
     journal = {p["id"] for p in doc["active"]["probes"]}
     assert all(set(f.get("probe_ids", [])) <= journal for f in doc["findings"])
-    assert doc["complete"] is True and doc["active"]["budget"]["used"] == 9
-    assert all(p["method"] == "GET" for p in doc["active"]["probes"])
+    assert doc["complete"] is True and doc["active"]["budget"]["used"] == 11
+    assert [p["method"] for p in doc["active"]["probes"]] == ["GET"] * 9 + ["OPTIONS", "GET"]
+    # A1 — alohida kalitda; A0 findings va coverage o'zgarmagan (AD-9)
+    assert [f["check_id"] for f in doc["findings"]] == [
+        "a0_1_header_consistency", "a0_2_inner_page_headers", "a0_3_error_page_headers",
+        "a0_4_deep_https_redirect", "a0_5_cookie_consistency"]
+    assert [(f["check_id"], f["status"], f["quality"], f["cwe"], f["phase"])
+            for f in doc["a1_findings"]] == [
+        ("a1_1_http_methods", "misconfigured", 0.0, "CWE-650", "active"),
+        ("a1_2_cors", "misconfigured", 0.0, "CWE-942", "active")]
+    assert all(set(f["probe_ids"]) <= journal for f in doc["a1_findings"])
+    assert doc["survey"]["options"]["allow"] == ["GET", "HEAD", "OPTIONS", "PUT", "DELETE"]
+    assert doc["survey"]["cors"]["acao"] == ["https://probe.sergak.invalid"]
+    assert (doc["rules_version"], doc["active_rules_version"]) == ("rules-v2.3.1",
+                                                                  "active-rules-v1")
+    assert "a1" not in json.dumps(cov) and set(cov["c"]) == {
+        "csp", "clickjacking", "xcto", "referrer", "permissions", "coop", "hsts"}

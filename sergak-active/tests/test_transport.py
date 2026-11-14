@@ -39,21 +39,65 @@ def redirect(location, status=302):
 
 # --- chaqiruvchi xatolari: darhol ValueError --------------------------------
 
-@pytest.mark.parametrize("method", ["POST", "PUT", "DELETE", "PATCH", "OPTIONS", "TRACE",
-                                    "CONNECT", "", None, "GET /x"])
-def test_only_get_and_head(clock, method):
+@pytest.mark.parametrize("method", ["POST", "PUT", "DELETE", "PATCH", "TRACE", "CONNECT",
+                                    "put", "Delete", "PROPFIND", "", None, "GET /x"])
+def test_only_get_head_and_options(clock, method):
+    """Holat o'zgartiruvchi/xavfli usullar transportda RAD ETILADI: A1.1 ularni faqat
+    Allow sarlavhasidan o'qiydi, yuborishning yo'li yo'q."""
     t, conn = make(clock)
     with pytest.raises(ValueError, match="ruxsat etilmagan"):
         t.request(method, "https://example.uz/")
+    with pytest.raises(ValueError):
+        t.fetch(method, "https://example.uz/")
     assert conn.calls == [] and t.probes == [] and t.used == 0
-    assert tr.ALLOWED_METHODS == {"GET", "HEAD"}
+    assert tr.ALLOWED_METHODS == {"GET", "HEAD", "OPTIONS"}
 
 
-def test_get_and_head_are_sent(clock):
+def test_get_head_and_options_are_sent(clock):
     t, conn = make(clock)
     assert t.request("get", "https://example.uz/").measured
     assert t.head("https://example.uz/").measured
-    assert [c["method"] for c in conn.calls] == ["GET", "HEAD"]
+    assert t.request("options", "https://example.uz/").measured
+    assert [c["method"] for c in conn.calls] == ["GET", "HEAD", "OPTIONS"]
+    assert [p["method"] for p in t.probes] == ["GET", "HEAD", "OPTIONS"] and t.used == 3
+    with pytest.raises(ValueError, match="tanasi"):            # OPTIONS ham tanasiz
+        t.request("OPTIONS", "https://example.uz/", body=b"x")
+    assert len(conn.calls) == 3
+
+
+def test_origin_is_the_only_extra_header(clock):
+    t, conn = make(clock)
+    ex = t.request("GET", "https://example.uz/", origin="https://probe.sergak.invalid")
+    assert ex.measured
+    assert dict(conn.calls[0]["headers"])["Origin"] == "https://probe.sergak.invalid"
+    assert [k for k, _ in conn.calls[0]["headers"]] == ["Host", "User-Agent", "Accept",
+                                                       "Accept-Encoding", "Connection", "Origin"]
+    assert t.probes[0]["origin"] == "https://probe.sergak.invalid"       # jurnalda
+    t.request("GET", "https://example.uz/")                             # Origin'siz: o'zgarmagan
+    assert "Origin" not in dict(conn.calls[1]["headers"]) and "origin" not in t.probes[1]
+    assert set(inspect.signature(t.request).parameters) == {"method", "url", "body", "origin"}
+    assert "origin" not in inspect.signature(t.fetch).parameters
+
+
+@pytest.mark.parametrize("origin", [
+    "probe.sergak.invalid", "https://probe.sergak.invalid/", "https://probe.sergak.invalid/x",
+    "https://probe.sergak.invalid?a=1", "https://u:p@probe.sergak.invalid", "ftp://x.invalid",
+    "null", "*", "", "https://", "https://a.invalid\r\nX-Injected: 1", "https://a.invalid b",
+    "https://a.invalid\tb", "HTTPS://A.INVALID", "https://a.invalid:99999", 5, b"https://a.invalid"])
+def test_bad_origin_is_refused(clock, origin):
+    t, conn = make(clock)
+    with pytest.raises(ValueError, match="Origin"):
+        t.request("GET", "https://example.uz/", origin=origin)
+    assert conn.calls == [] and t.probes == []
+
+
+def test_origin_with_port_and_unsent_request_is_logged(clock):
+    t, conn = make(clock, budget=1)
+    t.request("GET", "https://example.uz/", origin="http://probe.sergak.invalid:8080")
+    ex = t.request("GET", "https://example.uz/", origin="https://probe.sergak.invalid")
+    assert ex.outcome == "budget_exhausted" and len(conn.calls) == 1
+    assert [p.get("origin") for p in t.probes] == ["http://probe.sergak.invalid:8080",
+                                                   "https://probe.sergak.invalid"]
 
 
 def test_body_and_bad_urls_are_refused(clock):
@@ -116,7 +160,7 @@ def test_connects_to_pinned_ip_with_host_name_for_sni_and_host_header(clock):
 
 
 def test_user_agent():
-    assert tr.USER_AGENT == "Sergak-Active/0.5.1 (+https://sergak.dev/scanner)"
+    assert tr.USER_AGENT == "Sergak-Active/0.6.0 (+https://sergak.dev/scanner)"
 
 
 def test_never_resolves_again_even_if_dns_changes(clock):

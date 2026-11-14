@@ -199,8 +199,13 @@ def _cmd_stats(args) -> int:
 
 
 ACTIVE_DESCRIPTION = """\
-Aktiv skan: nishonga oz sonli tanasiz GET so'rovi yuboradi (payload yo'q) va host
-variantlari (apex/www, http/https) bir xil xavfsizlik header'larini berishini tekshiradi.
+Aktiv skan: nishonga oz sonli tanasiz GET so'rovi va bitta OPTIONS yuboradi (payload
+yo'q, forma yuborilmaydi) va faqat javob header'larini o'qiydi.
+  A0.1-A0.5  izchillik: host variantlari (apex/www, http/https), ichki sahifalar va
+             xato sahifa bosh sahifadagi xavfsizlik header'larini saqlaydimi; ichki
+             yo'llar HTTPS'ga yo'naltiradimi; cookie bayroqlari hamma sahifada bir xilmi
+  A1.1-A1.2  konfiguratsiya nuqsonlari: server e'lon qilgan HTTP metodlari (Allow) va
+             CORS siyosati; e'lon qilingan metodlar chaqirilmaydi
 Faqat lokal ishlaydi; sergak-active plagini kerak (pip install sergak-active)."""
 
 ACTIVE_EPILOG = """\

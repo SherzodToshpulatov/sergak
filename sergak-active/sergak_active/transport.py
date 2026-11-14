@@ -7,7 +7,10 @@ Kafolatlar (hammasi request() ichida, chetlab o'tadigan yo'l yo'q):
     resolve qilinmaydi (bu modulda host nomi bilan resolve chaqiruvi yo'q) —
     TLS SNI va Host header esa host nomi bilan;
   * har so'rovdan oldin host scope'dan va port siyosatidan o'tadi;
-  * faqat GET va HEAD, tanasiz (ALLOWED_METHODS — keyingi bosqich kengaytiradi);
+  * faqat GET, HEAD va OPTIONS, tanasiz (ALLOWED_METHODS); holat o'zgartiruvchi
+    usullar (POST, PUT, DELETE, PATCH, TRACE, CONNECT) hech qachon yuborilmaydi;
+  * erkin header yo'q: yagona ixtiyoriy sarlavha — Origin (request(origin=...),
+    CORS siyosatini o'qish uchun), qiymati sxema://host[:port] shaklida tekshiriladi;
   * tezlik (standart 2 so'rov/s, ko'pi 5), parallellik 1, budjet (standart 150,
     ko'pi 500 — tarmoqqa ketgan HAR so'rov sanaladi: redirect qadamlari va
     429/503 dan keyingi qayta urinishlar ham), timeout (10 s, ko'pi 30),
@@ -47,7 +50,7 @@ from sergak_active.scope import OutOfScope, ScopeError, ScopeGate, ScopeGateErro
 
 USER_AGENT = f"Sergak-Active/{__version__} (+https://sergak.dev/scanner)"
 
-ALLOWED_METHODS = frozenset({"GET", "HEAD"})       # keyingi bosqich kengaytiradi
+ALLOWED_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})    # tanasiz; boshqasi — ValueError
 SCHEME_PORTS = {"http": 80, "https": 443}
 
 DEFAULT_RATE, MAX_RATE = 2.0, 5.0                  # so'rov/s
@@ -145,7 +148,7 @@ def pinned_connect(*, ip: str, port: int, host: str, scheme: str, method: str, t
         conn.endheaders()
         resp = conn.getresponse()
         body, truncated = b"", False
-        if method != "HEAD":
+        if method != "HEAD":                                 # OPTIONS javobi tanasi ham ≤ 64 KB
             while True:
                 if time.monotonic() > deadline:
                     raise TimeoutError(f"umumiy muddat tugadi ({timeout:g} s)")
@@ -340,15 +343,18 @@ class ActiveTransport:
 
     # -- so'rov --------------------------------------------------------------
 
-    def request(self, method: str, url: str, *, body=None) -> Exchange:
+    def request(self, method: str, url: str, *, body=None, origin=None) -> Exchange:
         """Bitta so'rov, redirect kuzatilmaydi. 429/503 da Retry-After kutilib
         qayta yuboriladi (har urinish budjetdan). Natija — Exchange; o'lchov
-        muammosi istisno emas (outcome). Chaqiruvchi xatosi — ValueError."""
+        muammosi istisno emas (outcome). Chaqiruvchi xatosi — ValueError.
+        `origin` — yagona ixtiyoriy sarlavha (Origin: sxema://host[:port]); jurnalga
+        yoziladi. Boshqa header berib bo'lmaydi."""
         method, target = self._validate(method, url, body)
+        origin = self._validate_origin(origin)
         with self._lock:
             ids: list[str] = []
             while True:
-                ex = self._attempt(method, target, ids)
+                ex = self._attempt(method, target, ids, origin)
                 if ex is not None:
                     if not ex.measured:
                         self._incomplete = True
@@ -397,8 +403,30 @@ class ActiveTransport:
                              f"{', '.join(sorted(ALLOWED_METHODS))}")
         if body is not None:
             raise ValueError("so'rov tanasi ruxsat etilmagan: bu bosqichda faqat tanasiz "
-                             "GET/HEAD")
+                             "GET/HEAD/OPTIONS")
         return method.upper(), self._parse(url)
+
+    @staticmethod
+    def _validate_origin(origin) -> str | None:
+        """Origin qiymati: aynan sxema://host[:port] (yo'l, query, login, bo'shliq va
+        boshqaruv belgilarisiz) — sarlavhaga boshqa narsa qo'shib bo'lmaydi."""
+        if origin is None:
+            return None
+        bad = ValueError(f"yaroqsiz Origin {origin!r}: sxema://host[:port] bo'lishi kerak")
+        if not isinstance(origin, str) or not origin.isascii() or not origin.isprintable() \
+                or " " in origin:
+            raise bad
+        parts = urlsplit(origin)
+        try:
+            port = parts.port
+        except ValueError:
+            raise bad from None
+        if (parts.scheme not in SCHEME_PORTS or not parts.hostname or parts.username
+                or parts.password or parts.path or parts.query or parts.fragment):
+            raise bad
+        if origin != f"{parts.scheme}://{parts.hostname}" + (f":{port}" if port else ""):
+            raise bad
+        return origin
 
     @staticmethod
     def _parse(url) -> _Target:
@@ -433,8 +461,9 @@ class ActiveTransport:
         self.probes.append(entry)
         return entry
 
-    def _unsent(self, method, t, ids, outcome, error, ip=None) -> Exchange:
-        entry = self._log(method, t, outcome=outcome, error=error, ip=ip)
+    def _unsent(self, method, t, ids, outcome, error, ip=None, origin=None) -> Exchange:
+        extra = {} if origin is None else {"origin": origin}
+        entry = self._log(method, t, outcome=outcome, error=error, ip=ip, **extra)
         ids.append(entry["id"])
         return Exchange(entry["id"], tuple(ids), method, t.url, outcome, ip=ip, error=error)
 
@@ -445,40 +474,48 @@ class ActiveTransport:
             self._incomplete = True
             return self._unsent(method, t, [], outcome, error)
 
-    def _attempt(self, method: str, t: _Target, ids: list) -> Exchange | None:
+    def _attempt(self, method: str, t: _Target, ids: list, origin=None) -> Exchange | None:
         """Bitta urinish. None — 429/503 dan keyin kutildi, qayta urinish kerak."""
         if self.stopped is not None:
             outcome = BUDGET_EXHAUSTED if self.stopped == BUDGET_EXHAUSTED else STOPPED
             return self._unsent(method, t, ids, outcome,
-                                f"skan to'xtagan ({self.stopped}): so'rov yuborilmadi")
+                                f"skan to'xtagan ({self.stopped}): so'rov yuborilmadi",
+                                origin=origin)
         if not self.gate.in_scope(t.host):
             return self._unsent(method, t, ids, OUT_OF_SCOPE,
-                                f"host scope ichida emas: {t.host} — so'rov yuborilmadi")
+                                f"host scope ichida emas: {t.host} — so'rov yuborilmadi",
+                                origin=origin)
         if t.port not in self.allowed_ports:
             return self._unsent(
                 method, t, ids, PORT_POLICY,
                 f"port {t.port} ruxsat etilmagan (ruxsat: "
-                f"{', '.join(map(str, sorted(self.allowed_ports)))}) — so'rov yuborilmadi")
+                f"{', '.join(map(str, sorted(self.allowed_ports)))}) — so'rov yuborilmadi",
+                origin=origin)
         try:
             ip = self.gate.pin(t.host).ip            # mahkamlangan; qayta resolve yo'q
         except OutOfScope as e:
-            return self._unsent(method, t, ids, OUT_OF_SCOPE, str(e))
+            return self._unsent(method, t, ids, OUT_OF_SCOPE, str(e), origin=origin)
         except ScopeGateError as e:                  # yangi (wildcard) host: DNS / ichki manzil
-            return self._unsent(method, t, ids, ERROR, f"{type(e).__name__}: {e}")
+            return self._unsent(method, t, ids, ERROR, f"{type(e).__name__}: {e}",
+                                origin=origin)
         if self.used >= self.budget:
             self.halt(BUDGET_EXHAUSTED)
             return self._unsent(method, t, ids, BUDGET_EXHAUSTED,
-                                f"budjet tugadi ({self.budget} so'rov): so'rov yuborilmadi", ip)
+                                f"budjet tugadi ({self.budget} so'rov): so'rov yuborilmadi", ip,
+                                origin=origin)
         if self._last_end is not None:               # tezlik: oldingi so'rov TUGAGANIDAN keyin
             wait = self._last_end + 1.0 / self.rate - self._clock.monotonic()
             if wait > 0:
                 self._clock.sleep(wait)
 
         self.used += 1
-        entry = self._log(method, t, ip=ip, sent=True)
+        entry = self._log(method, t, ip=ip, sent=True,
+                          **({} if origin is None else {"origin": origin}))
         ids.append(entry["id"])
         headers = [("Host", t.host_header), ("User-Agent", USER_AGENT), ("Accept", "*/*"),
                    ("Accept-Encoding", "identity"), ("Connection", "close")]
+        if origin is not None:
+            headers.append(("Origin", origin))
         started = self._clock.monotonic()
 
         def finish(outcome, error=None):
