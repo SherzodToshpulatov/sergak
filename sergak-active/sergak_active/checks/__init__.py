@@ -1,15 +1,19 @@
 """Aktiv check'lar — "sergak.checks" entry point'i shu modulni yuklaydi.
 
-Import paytida check'lar yadro registriga @register orqali yoziladi (hozircha
-A0.1 — a0_1.py). run_active — `sergak active` buyrug'i boshqaruvni shu
+Import paytida check'lar yadro registriga @register orqali yoziladi (A0 oilasi:
+a0_1.py … a0_5.py). run_active — `sergak active` buyrug'i boshqaruvni shu
 funksiyaga beradi: yadro uni yuklangan plagin modulidan nomi bo'yicha oladi.
 Tatbiq — sergak_active.cli (chaqiruv paytida import qilinadi: cli shu paketdagi
 check'larni import qiladi, aylanma import bo'lmasligi uchun)."""
 from __future__ import annotations
 
 from sergak_active.checks import a0_1  # noqa: F401  @register: a0_1_header_consistency
+from sergak_active.checks import a0_2  # noqa: F401  a0_2_inner_page_headers
+from sergak_active.checks import a0_3  # noqa: F401  a0_3_error_page_headers
+from sergak_active.checks import a0_4  # noqa: F401  a0_4_deep_https_redirect
+from sergak_active.checks import a0_5  # noqa: F401  a0_5_cookie_consistency
 
-__all__ = ["run_active", "a0_1"]
+__all__ = ["run_active", "a0_1", "a0_2", "a0_3", "a0_4", "a0_5"]
 
 
 def run_active(args, **kwargs) -> int:

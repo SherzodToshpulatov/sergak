@@ -1,5 +1,9 @@
-"""`sergak active` oqimi: scope -> rozilik -> bayroqlar -> ScopeGate -> A0.1 -> chiqish.
-Soxta resolver, soxta sayt (connector) va soxta soat — tarmoqsiz."""
+"""`sergak active` oqimi: scope -> rozilik -> bayroqlar -> ScopeGate -> A0 oilasi -> chiqish.
+Soxta resolver, soxta sayt (connector) va soxta soat — tarmoqsiz.
+
+Soxta sayt havolasiz sahifa beradi: A0.1 ning 4 ta so'rovidan keyin sahifa yig'uvchi
+yana 2 ta yuboradi (bosh sahifa v0 va xato sahifa) — jami 6. A0.2–A0.5 ning o'z
+testlari — test_a0_family.py."""
 import argparse
 import io
 import json
@@ -72,7 +76,7 @@ def test_confirmation_starts_scan(capsys):
     resolver, site = FakeResolver(ANSWERS), Site(SITE)
     code = cli.run_active(args(i_understand=False), resolver=resolver, confirm=lambda: True,
                           connector=site, clock=FakeClock())
-    assert code == 0 and len(site.calls) == 4
+    assert code == 0 and len(site.calls) == 6               # 4 (A0.1) + v0 + xato sahifa
     assert cli.WARNING in capsys.readouterr().err
 
 
@@ -115,9 +119,10 @@ def test_full_scan_pass_table(capsys):
     assert rows[2].split()[:3] == ["redirect", "a0.1", "http://example.uz/"]
     assert "301 → https://example.uz/ (scope ichida)" in rows[2]
     assert "PASS  a0.1 header izchilligi: 2 ta variant bir xil (q = 1)" in out
-    assert "So'rovlar: 4/150 · TO'LIQ" in out and "TO'LIQ EMAS" not in out
+    assert "So'rovlar: 6/150 · TO'LIQ" in out and "TO'LIQ EMAS" not in out
     assert sorted(resolver.calls) == ["example.uz", "www.example.uz"]    # har biri bir marta
-    assert [c["ip"] for c in site.calls] == ["93.184.216.34", "93.184.216.35"] * 2
+    assert [c["ip"] for c in site.calls] == ["93.184.216.34", "93.184.216.35"] * 2 + [
+        "93.184.216.34"] * 2                                    # v0 va xato sahifa — nishon host'i
     assert cli.WARNING in err
 
 
@@ -130,7 +135,7 @@ def test_full_scan_fail_table(capsys):
     assert "csp ok, hsts yo'q, xfo yo'q, xcto ok, referrer ok" in out
     assert "FAIL  a0.1 header izchilligi: hsts, xfo farq qiladi (q = 0.6)" in out
     assert "  - hsts farq qiladi: https://example.uz/ — ok; https://www.example.uz/ — yo'q" in out
-    assert "Tavsiya:" in out and "So'rovlar: 4/150 · TO'LIQ" in out
+    assert "Tavsiya:" in out and "So'rovlar: 6/150 · TO'LIQ" in out
 
 
 def test_redirect_outside_scope_is_marked_in_table(capsys):
@@ -148,11 +153,15 @@ def test_variant_out_of_scope_row_and_no_result_code(capsys):
     routes = {("https", "example.uz"): page(), ("http", "example.uz"): redirect("https://example.uz/")}
     code, _, site = scan(routes, scope="example.uz")
     out, err = capsys.readouterr()
-    assert code == 3                                            # solishtiradigan narsa qolmadi
+    # A0.1 da solishtiradigan narsa qolmadi, lekin boshqa check'lar natija berdi (A0.3) va
+    # scope'da bo'lmagan variant to'liqlikni buzmaydi: kod 0
+    assert code == 0
     assert "scope'da emas: o'lchash uchun --scope ga www.example.uz ni qo'shing" in out
     assert "O'LCHANMADI  a0.1 header izchilligi" in out
-    assert "So'rovlar: 2/150 · TO'LIQ" in out and "TO'LIQ EMAS" not in out
-    assert "Natija yo'q" in err and len(site.calls) == 2
+    assert "PASS  a0.3 xato sahifa header'lari" in out
+    assert "So'rovlar: 4/150 · TO'LIQ" in out and "TO'LIQ EMAS" not in out
+    assert "Natija yo'q" not in err and len(site.calls) == 4
+    assert {c["host"] for c in site.calls} == {"example.uz"}    # www ga so'rov ketmagan
 
 
 def test_incomplete_scan_is_shown_and_returns_4(capsys):
@@ -161,7 +170,7 @@ def test_incomplete_scan_is_shown_and_returns_4(capsys):
     out, err = capsys.readouterr()
     assert code == 4
     assert "PASS  a0.1" in out                                  # natija bor
-    assert "So'rovlar: 4/150 · TO'LIQ EMAS (sabab: ayrim so'rovlar o'lchanmadi" in out
+    assert "So'rovlar: 6/150 · TO'LIQ EMAS (sabab: ayrim so'rovlar o'lchanmadi" in out
     assert "o'lchanmadi  a0.1   http://example.uz/" in out and "timeout" in out
     assert "skan TO'LIQ EMAS" in err
 
@@ -186,7 +195,7 @@ def test_ip_target_single_variant_is_not_applicable(capsys):
     routes = {("http", "93.184.216.34"): page()}
     code, resolver, site = scan(routes, url="http://93.184.216.34:8080", scope="93.184.216.34")
     out = capsys.readouterr().out
-    assert code == 0 and resolver.calls == [] and len(site.calls) == 1
+    assert code == 0 and resolver.calls == [] and len(site.calls) == 3
     assert site.calls[0]["port"] == 8080
     assert "TAALLUQLI EMAS  a0.1 header izchilligi" in out
 
@@ -200,15 +209,18 @@ def test_json_output_schema(capsys):
     doc = json.loads(out)                                       # stdout — faqat JSON
     assert code == 0 and "plagin topildi" in err and "mahkamlandi" in err
     assert list(doc) == ["plugin_version", "target", "complete", "stop_reason", "variants",
-                         "findings", "active"]
+                         "survey", "coverage", "findings", "active"]
     assert doc["plugin_version"] == __version__
     assert doc["target"] == {"requested": "https://example.uz/a?b=1", "host": "example.uz",
                              "port": None}
     assert (doc["complete"], doc["stop_reason"]) == (True, None)
 
     # findings — yadro Finding formati (sxema 5): yadro o'zi o'qiy oladi
-    (f,) = doc["findings"]
-    assert set(f) <= field_names(Finding)
+    assert [x["check_id"] for x in doc["findings"]] == [
+        "a0_1_header_consistency", "a0_2_inner_page_headers", "a0_3_error_page_headers",
+        "a0_4_deep_https_redirect", "a0_5_cookie_consistency"]
+    assert all(set(x) <= field_names(Finding) and x["phase"] == "active" for x in doc["findings"])
+    f = doc["findings"][0]
     assert (f["check_id"], f["status"], f["quality"], f["phase"]) == (
         "a0_1_header_consistency", "misconfigured", 0.8, "active")
     assert f["probe_ids"] == ["p0001", "p0002", "p0003", "p0004"]
@@ -219,8 +231,10 @@ def test_json_output_schema(capsys):
     active = Evidence.from_dict({"url": "x", "final_url": "x", "status_code": 200, "headers": [],
                                  "active": doc["active"]}).active
     assert isinstance(active, ActiveEvidence)
-    assert [p["id"] for p in active.probes] == f["probe_ids"]
-    assert active.budget == {"limit": 150, "used": 4, "rate": 2.0, "timeout": 10.0,
+    assert [p["id"] for p in active.probes][:4] == f["probe_ids"]
+    journal = {p["id"] for p in active.probes}
+    assert all(set(x.get("probe_ids", [])) <= journal for x in doc["findings"])
+    assert active.budget == {"limit": 150, "used": 6, "rate": 2.0, "timeout": 10.0,
                              "complete": True, "stop_reason": None}
     assert active.scope["pinned"] == {"example.uz": "93.184.216.34",
                                       "www.example.uz": "93.184.216.35"}
@@ -326,7 +340,7 @@ def test_limits_reach_transport(capsys):
     code, _, _ = scan(rate=4.0, budget=20, timeout=5.0)
     out = capsys.readouterr().out
     assert code == 0 and "transport: 4 so'rov/s, budjet 20, timeout 5 s" in out
-    assert "So'rovlar: 4/20" in out
+    assert "So'rovlar: 6/20" in out
 
 
 # --- yadro CLI orqali (`sergak active`) --------------------------------------

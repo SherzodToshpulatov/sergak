@@ -1262,6 +1262,77 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       chiqish kodlari, etika) va `--json`. Testlar: soxta sayt yoki `127.0.0.1` dagi
       vaqtinchalik server; hech qanday tashqi saytga so'rov yuborilmagan.
 
+89. **A0 oilasi: A0.2–A0.5 va `T_cov(page)` — `sergak-active` 0.5.0 (2026-11-14).** Talab —
+    muallifniki (AD-8, AD-12 ning tatbiqi). Qayta tiklangan: asl ish push qilinmagan va tizim
+    qayta o'rnatilganda yo'qolgan; spetsifikatsiya muallifdan, aniqlanmagan joylardagi
+    tanlovlar pastda ⚠ bilan. Yadro (`sergak/`), `rules-v2.x` va passiv hisobot o'zgarmagan.
+    - ✔ Tuzilma: `survey.py` — A0.2–A0.5 ning yagona tarmoq qatlami (faqat `ActiveTransport`,
+      tanasiz GET); `links.py` — HTML'dan yo'llar (tarmoqsiz); `core_rules.py` — yadro
+      qoidalariga yagona kirish (`assess_headers` A0.1 dan shu yerga ko'chgan, xatti-harakati
+      o'zgarmagan); `coverage.py` — `c_k` va `T_cov(page)`; `checks/a0_2…a0_5.py` — baholash.
+    - ✔ Yig'uvchi tartibi: (1) bosh sahifa v0 — ildizga `fetch`, redirect scope ichida
+      kuzatiladi, v0 — **yakuniy** sahifa (apex → `www` bo'lsa `www`; ichki yo'llar, xato sahifa
+      va `http://` variantlari shu origin'dan — alohida test, `sergak.dev` self-scan holati);
+      (2) xato sahifa `/sergak-<16 hex>` — 1 GET; (3) har yo'l: avval v0 origin'ida GET
+      (A0.2, A0.5), keyin `http://` (A0.4). Navbatma-navbat. A0.5 yangi so'rov yubormaydi.
+    - ✔ Havolalar (AD-12): faqat `<a href>` va birinchi `<base href>`; JS bajarilmaydi, forma
+      o'qilmaydi; same-origin (sxema, host, port) + scope; query va fragment olib tashlanadi;
+      statik kengaytmalar o'tkaziladi; ≤ 20; HTML'ning birinchi 64 KB i.
+    - ✔ **Ikki nazorat to'plami (ataylab).** A0.1 — 0.4.0 dagi beshta header check'i (`csp`,
+      `hsts`, `xfo`, `xcto`, `referrer`), o'zgarmagan. A0.2/A0.3/`T_cov(page)` — sergak-v2
+      profilining sahifa javobidan o'lchanadigan **yettita** nazorati (`csp`, `clickjacking`,
+      `xcto`, `referrer`, `permissions`, `coop`, `hsts`): `c_k` profil nazoratiga ko'paytiriladi,
+      shuning uchun to'plam profilniki bo'lishi kerak (`xfo` profilda `clickjacking` ichida).
+    - ✔ **Faqat zaiflashish nuqson**: `q_k(v) < q_k(v0)`. Ichki sahifa kuchliroq bo'lsa —
+      `observed` da "kuchliroq" deb yoziladi, FAIL emas (bosh sahifaning zaifligi — passiv skan
+      topilmasi; ikki marta sanalmaydi). Bir tomonda `not_measured`/`not_applicable` bo'lgan
+      nazorat solishtirilmaydi.
+    - ✔ A0.2 `a0_2_inner_page_headers`; A0.3 `a0_3_error_page_headers` (redirect —
+      `not_applicable`: alohida xato sahifa yo'q; 200 qaytaruvchi "soft 404" ham solishtiriladi);
+      A0.4 `a0_4_deep_https_redirect` (scope ichidagi `https://` ga redirect — yo'naltiradi;
+      2xx — nuqson; scope'dan tashqariga — `not_measured`; v0 HTTPS emas yoki nostandart port —
+      `not_applicable`, so'rov yuborilmaydi); A0.5 `a0_5_cookie_consistency` (yadro
+      `CookieCheck` + `parse_set_cookie`, har cookie satri alohida; < 2 cookie-sahifa —
+      `not_applicable`).
+    - ✔ **Finding `q` va `c_k` — ikki alohida son.** Finding `q` — *sahifa* bo'yicha: o'sha
+      sahifada solishtirilgan nazoratlardan v0 darajasidagilari ulushi (A0.2 da — eng zaif
+      sahifa; har sahifaning o'z `q` si `observed` va `survey.pages[].q` da). `c_k` — *nazorat*
+      bo'yicha: o'lchangan variantlardan (ichki sahifalar + xato sahifa) `q_k(v) ≥ q_k(v0)`
+      bo'lganlari ulushi; varianti yo'q nazorat uchun `c_k = 1`. Stend: 5 ichki sahifa + xato
+      sahifa, `/login` da CSP va X-Frame-Options yo'q → finding `q = 0.71` (7 dan 5),
+      `c_csp = c_clickjacking = 0.833` (6 dan 5).
+    - ✔ **`T_cov(page)`**: `E = score_effectiveness(findings(v0), SERGAK_V2).E`, `E_act` — xuddi
+      shu yadro funksiyasi, har finding'da `quality = q_k · c_k` (`dataclasses.replace`);
+      `T_cov(page) = (E − E_act) / E`, `E = 0` — `null`. E hisobi nusxalanmagan (test: yadro
+      funksiyasi ikki marta chaqiriladi). **Ko'lam — faqat sahifa nazoratlari**: v0 javobidan
+      yasalgan dalilda TLS/DNS check'lari yadroda o'zi `not_measured` bo'ladi va maxrajga
+      kirmaydi. Shuning uchun ko'rsatkich har doim `T_cov(page)` deb yoziladi (shunchaki `T_cov`
+      emas), `--json` da `coverage.scope = "page_controls"`. Mavjud `T = (P − E) / P`
+      o'zgarmagan: u yadroda, plagin uni hisoblamaydi va hisobotga yozmaydi.
+    - ✔ To'liqlik: `ActiveTransport.mark_incomplete()` — so'rov javob olgan, lekin o'lchov
+      bajarilmagan holat uchun (scope'dan tashqariga redirect: yakuniy sahifa ko'rinmadi).
+      Budjet tugasa yoki skan to'xtasa qolgan yo'llar jim tashlab ketilmaydi: har biri
+      transportga beriladi, u yubormaydi va jurnalga yozadi — yo'l `not_measured`,
+      `complete = false`. Budjetni chetlab o'tadigan yo'l yo'q.
+    - ✔ Saqlanadigan narsa: holat, status, yettita header, yadro bahosi, cookie **nomlari**.
+      Javob tanasi va cookie qiymati hech qayerga yozilmaydi (yadro `CookieCheck.observed` xom
+      satrni qaytaradi — u olinmaydi; test: qiymat finding, `survey` va `--json` da yo'q).
+    - ✔ CLI: jadvalga `v0`, `a0.2`, `a0.3`, `a0.4` qatorlari, beshta xulosa satri va
+      `T_cov(page)` + `c_k` qatori; `--json` ga `survey` va `coverage`. Chiqish kodi beshta
+      finding bo'yicha: hammasi `not_measured` — 3; birortasi natija bergan va skan to'liq — 0;
+      to'liq emas — 4. Standart oqimda eng ko'pi 4 + ≤ 6 + 1 + 20 × 2 = 51 so'rov (budjet 150).
+    - ⚠ Spetsifikatsiyada aytilmagan, tiklashda tanlangan (muallif tasdiqlagan): ichki sahifa
+      GET'i redirectni kuzatmaydi (A0.1 kabi; scope ichiga redirect va 4xx/5xx solishtiruvga
+      kirmaydi); A0.4 `q` — o'lchangan yo'llardan yo'naltiradiganlari ulushi, `http → http`
+      redirect kuzatilmaydi va `not_measured`; A0.5 cookie **nomi** bo'yicha solishtiradi, v0
+      ham cookie-sahifa, umumiy nom bo'lmasa `not_applicable`; `cookies` va `https_redirect`
+      uchun `c_k = 1`; `T_cov(page)` 2 xonagacha (yadro `E` ni 0.1 gacha yaxlitlaydi).
+    - ⚠ Sahifa bo'yicha `q` ning maxraji — solishtirilgan barcha nazoratlar (odatda 7), v0 da
+      yo'q bo'lganlari ham ("v0 darajasida"). Asl stend chiqishida `/login` uchun 0.75 esda
+      qolgan; bu ta'rifda 0.71 chiqadi — asl maxraj aniqlanmadi, muallif bilan solishtiriladi.
+    - ✔ Testlar: soxta sayt yoki `127.0.0.1` dagi vaqtinchalik stend; tashqi saytga so'rov
+      yuborilmagan. `sergak-active/tests` alohida muhitda (plagin `.venv` ga o'rnatilmaydi).
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

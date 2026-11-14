@@ -6,13 +6,14 @@ Tartib:
     3. tezlik/budjet/timeout bayroqlari (chegaradan yuqori qiymat — rad etiladi);
     4. ScopeGate.start: har bir host bir marta resolve qilinadi va mahkamlanadi,
        ichki manzillar siyosati;
-    5. ActiveTransport orqali A0.1 (sergak_active.checks.a0_1);
+    5. ActiveTransport orqali A0 oilasi: A0.1 (host variantlari — checks/a0_1),
+       keyin sahifa yig'uvchi (survey.py) va undan A0.2–A0.5 + T_cov(page);
     6. natija: jadval yoki --json; to'liq bo'lmasa — aniq ko'rsatiladi.
 
 Chiqish kodi:
-    0 — skan to'liq bajarildi (PASS ham, FAIL ham — natija);
+    0 — skan to'liq bajarildi (PASS ham, FAIL ham, "taalluqli emas" ham — natija);
     2 — rad etildi: scope, nishon, ichki manzil, DNS yoki chegaradan yuqori bayroq;
-    3 — rozilik yo'q yoki natija yo'q (hech narsa o'lchanmadi);
+    3 — rozilik yo'q yoki natija yo'q (BARCHA check'lar o'lchanmadi);
     4 — natija bor, lekin skan to'liq emas;
     130 — Ctrl+C (shu paytgacha yig'ilgan natija chiqariladi).
 """
@@ -27,10 +28,16 @@ from sergak.checks.base import Phase, Status
 from sergak.engine import finding_to_dict
 from sergak.registry import available_checks
 
-from sergak_active import __version__
-from sergak_active.checks.a0_1 import (CHECK_ID, CORE_CHECK_IDS, ERROR_PAGE, PAGE, REDIRECT,
+from sergak_active import __version__, coverage
+from sergak_active.checks.a0_1 import (CORE_CHECK_IDS, ERROR_PAGE, PAGE, REDIRECT,
                                        HeaderConsistencyCheck, _describe)
+from sergak_active.checks.a0_2 import InnerPageHeadersCheck
+from sergak_active.checks.a0_3 import ErrorPageHeadersCheck
+from sergak_active.checks.a0_4 import DeepHttpsRedirectCheck
+from sergak_active.checks.a0_5 import CookieConsistencyCheck
+from sergak_active.core_rules import PAGE_CONTROL_IDS
 from sergak_active.resolver import system_resolver
+from sergak_active.survey import REDIRECT_HTTPS, Survey, collect
 from sergak_active.scope import (OutOfScope, PrivateAddressBlocked, ResolutionError, Scope,
                                  ScopeError, ScopeGate, ScopeGateError)
 from sergak_active.transport import ActiveTransport, collecting, validate_limits
@@ -130,6 +137,14 @@ def build_transport(args, scope, target, *, resolver, connector=None, clock=None
 STATE_LABEL = {PAGE: "sahifa", REDIRECT: "redirect", ERROR_PAGE: "sahifa emas"}
 VERDICT = {Status.OK: "PASS", Status.MISCONFIGURED: "FAIL", Status.MISSING: "FAIL",
            Status.NOT_MEASURED: "O'LCHANMADI", Status.NOT_APPLICABLE: "TAALLUQLI EMAS"}
+# Sahifa yig'uvchidan baholanadigan check'lar (A0.1 — alohida: host variantlari).
+SURVEY_CHECKS = (InnerPageHeadersCheck, ErrorPageHeadersCheck, DeepHttpsRedirectCheck,
+                 CookieConsistencyCheck)
+TITLES = {"a0_1_header_consistency": "a0.1 header izchilligi",
+          "a0_2_inner_page_headers": "a0.2 ichki sahifalar header'lari",
+          "a0_3_error_page_headers": "a0.3 xato sahifa header'lari",
+          "a0_4_deep_https_redirect": "a0.4 ichki yo'llarda HTTPS'ga yo'naltirish",
+          "a0_5_cookie_consistency": "a0.5 cookie bayroqlari izchilligi"}
 
 
 def _variant_row(v) -> tuple[str, str, str, str]:
@@ -147,6 +162,59 @@ def _variant_row(v) -> tuple[str, str, str, str]:
     return STATE_LABEL.get(v.state, "o'lchanmadi"), "a0.1", v.url, result
 
 
+def _controls(page) -> str:
+    return ", ".join(f"{c} {_describe(page.results[c])}" for c in PAGE_CONTROL_IDS)
+
+
+def _compared(page) -> str:
+    """Sahifa bo'yicha q (v0 darajasidagi nazoratlar ulushi) — c_k emas."""
+    text = f"{page.status} · q = {round(page.q, 2):g}"
+    if page.weakened:
+        text += f" · zaiflashgan: {', '.join(page.weakened)}"
+    if page.stronger:
+        text += f" · kuchliroq: {', '.join(page.stronger)}"
+    return text
+
+
+def _survey_rows(survey) -> list[tuple[str, str, str, str]]:
+    rows = []
+    home = survey.home
+    if home is None:
+        return rows
+    if home.state == PAGE:
+        rows.append(("sahifa", "v0", home.url, f"{home.status} · {_controls(home)}"))
+    else:
+        rows.append((STATE_LABEL.get(home.state, "o'lchanmadi"), "v0", home.url,
+                     home.reason or "o'lchanmadi"))
+    e = survey.error
+    if e is not None:
+        if e.state == ERROR_PAGE:
+            rows.append(("xato sahifa", "a0.3", e.url, _compared(e)))
+        elif e.state == REDIRECT:
+            rows.append(("redirect", "a0.3", e.url, f"{e.status} → {e.location}"))
+        else:
+            rows.append(("o'lchanmadi", "a0.3", e.url, e.reason or "o'lchanmadi"))
+    for p in survey.pages:
+        if p.state == PAGE:
+            rows.append(("sahifa", "a0.2", p.url, _compared(p)))
+        elif p.state == REDIRECT:
+            rows.append(("redirect", "a0.2", p.url, f"{p.status} → {p.location} (scope ichida)"))
+        elif p.state == ERROR_PAGE:
+            rows.append(("sahifa emas", "a0.2", p.url, p.reason))
+        elif p.location is not None:
+            rows.append(("o'lchanmadi", "a0.2", p.url,
+                         f"{p.status} → {p.location} (scope'dan TASHQARI): kuzatilmadi"))
+        else:
+            rows.append(("o'lchanmadi", "a0.2", p.url, p.reason or "o'lchanmadi"))
+    for h in survey.http:
+        if h.state == REDIRECT_HTTPS:
+            rows.append(("redirect", "a0.4", h.url, f"{h.status} → {h.location} (https)"))
+        else:
+            rows.append(("o'lchanmadi" if not h.measured else "http", "a0.4", h.url,
+                         h.reason or "o'lchanmadi"))
+    return rows
+
+
 def completeness_line(budget: dict, variants) -> str:
     line = f"So'rovlar: {budget['used']}/{budget['limit']} · "
     if budget["complete"]:
@@ -155,47 +223,73 @@ def completeness_line(budget: dict, variants) -> str:
     return line + f"TO'LIQ EMAS (sabab: {reason})"
 
 
-def render_table(target, scope, variants, finding, evidence) -> str:
+def _summary(finding, variants) -> list[str]:
+    summary = f"{VERDICT[finding.status]}  {TITLES[finding.check_id]}"
+    if finding.check_id == "a0_1_header_consistency":
+        if finding.status == Status.OK:
+            pages = sum(v.state == PAGE for v in variants)
+            summary += f": {pages} ta variant bir xil (q = 1)"
+        elif finding.status == Status.MISCONFIGURED:
+            differing = ", ".join(i.split(" ", 1)[0] for i in finding.issues)
+            summary += f": {differing} farq qiladi (q = {finding.quality:g})"
+    elif finding.present or finding.status == Status.MISSING:
+        summary += f" (q = {finding.quality:g})"
+    lines = [summary] + [f"  - {issue}" for issue in finding.issues]
+    if finding.status in (Status.MISCONFIGURED, Status.MISSING) and finding.recommendation:
+        lines.append(f"  Tavsiya: {finding.recommendation}")
+    return lines
+
+
+def coverage_lines(cov: dict) -> list[str]:
+    """T_cov(page) — har doim ko'lami bilan: bu sahifa nazoratlari, passiv T emas."""
+    if cov["t_cov_page"] is None:
+        return [f"{cov['label']}: hisoblanmadi ({cov['reason']}) · ko'lam: faqat sahifa "
+                f"nazoratlari"]
+    c = ", ".join(f"{k} {v['c']:g} ({v['consistent']}/{v['measured']})"
+                  for k, v in cov["c"].items())
+    return [f"{cov['label']} = {cov['t_cov_page']:g} · E = {cov['E']:g}, E_act = "
+            f"{cov['E_act']:g} · ko'lam: faqat sahifa nazoratlari (TLS/DNS kirmaydi)",
+            f"  c_k (nazorat bo'yicha, {cov['variants']} ta variant): {c}"]
+
+
+def render_table(target, scope, variants, survey, findings, cov, evidence) -> str:
     lines = [f"sergak-active {__version__} · nishon {target.host} · scope {scope.describe()}", ""]
-    rows = [("HOLAT", "CHECK", "VARIANT", "NATIJA")] + [_variant_row(v) for v in variants]
+    rows = ([("HOLAT", "CHECK", "VARIANT", "NATIJA")] + [_variant_row(v) for v in variants]
+            + _survey_rows(survey))
     widths = [max(len(r[i]) for r in rows) for i in range(3)]
     for r in rows:
         lines.append("  ".join(r[i].ljust(widths[i]) for i in range(3)) + "  " + r[3])
     lines.append("")
-    verdict = VERDICT[finding.status]
-    summary = f"{verdict}  a0.1 header izchilligi"
-    if finding.status == Status.OK:
-        pages = sum(v.state == PAGE for v in variants)
-        summary += f": {pages} ta variant bir xil (q = 1)"
-    elif finding.status == Status.MISCONFIGURED:
-        differing = ", ".join(i.split(" ", 1)[0] for i in finding.issues)
-        summary += f": {differing} farq qiladi (q = {finding.quality:g})"
-    lines.append(summary)
-    for issue in finding.issues:
-        lines.append(f"  - {issue}")
-    if finding.status == Status.MISCONFIGURED and finding.recommendation:
-        lines.append(f"  Tavsiya: {finding.recommendation}")
+    for finding in findings:
+        lines.extend(_summary(finding, variants))
+    lines.extend(coverage_lines(cov))
     lines.append(completeness_line(evidence.budget, variants))
     return "\n".join(lines) + "\n"
 
 
-def render_json(target, variants, finding, evidence) -> str:
+def render_json(target, variants, survey, findings, cov, evidence) -> str:
     """Mashina uchun. Bu yadroning to'liq Report'i EMAS (passiv dalil yo'q):
-    findings — yadro finding_to_dict formati, active — ActiveEvidence."""
+    findings — yadro finding_to_dict formati, active — ActiveEvidence.
+    coverage — T_cov(page): scope = "page_controls" (passiv T emas)."""
     doc = {
         "plugin_version": __version__,
         "target": {"requested": target.requested, "host": target.host, "port": target.port},
         "complete": evidence.budget["complete"],
         "stop_reason": evidence.budget["stop_reason"],
         "variants": [v.to_dict() for v in variants],
-        "findings": [finding_to_dict(finding)],
+        "survey": survey.to_dict(),
+        "coverage": cov,
+        "findings": [finding_to_dict(f) for f in findings],
         "active": asdict(evidence),
     }
     return json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
 
 
-def exit_code(finding, evidence) -> int:
-    if not finding.measured:
+def exit_code(findings, evidence) -> int:
+    """not_applicable ≠ not_measured: "taalluqli emas" — o'lchangan natija (kod 0),
+    "o'lchanmadi" — natija yo'q. Hammasi o'lchanmagan bo'lsagina 3; birortasi
+    natija bergan, lekin skan to'liq bo'lmasa — 4."""
+    if not any(f.measured for f in findings):
         return EXIT_NO_RESULT
     return EXIT_OK if evidence.budget["complete"] else EXIT_INCOMPLETE
 
@@ -230,38 +324,46 @@ def run_active(args, resolver=None, confirm=None, connector=None, clock=None,
         print(f"Xato: {e}. Skan boshlanmadi.", file=sys.stderr)
         return EXIT_REFUSED
 
-    check = HeaderConsistencyCheck()
+    a0_1 = HeaderConsistencyCheck()
     variants: list = []
+    survey = Survey()
     saved: list = []
     interrupted = failure = None
     try:
         with collecting(transport, saved.append):       # Ctrl+C / xatoda ham dalil olinadi
-            finding = check.measure(transport, target, variants)
+            a0_1.measure(transport, target, variants)
+            collect(transport, target, survey)
     except KeyboardInterrupt:
         interrupted = True
     except Exception as e:  # noqa: BLE001  yig'ilgan natija chiqariladi, xato qayta ko'tariladi
         failure = e
     evidence = saved[-1]
+    checks = [check() for check in SURVEY_CHECKS]
+    findings = [a0_1.evaluate(variants)] + [check.evaluate(survey) for check in checks]
+    cov = coverage.for_survey(survey)
     if interrupted or failure is not None:
-        finding = check.evaluate(variants)
         why = "foydalanuvchi to'xtatdi (Ctrl+C)" if interrupted else f"xato: {failure}"
-        if finding.measured:                             # qisman natija — baholanmaydi
-            ids = finding.probe_ids
-            finding = check.unmeasured(f"skan uzildi — {why}", observed=finding.observed)
-            finding.probe_ids = ids
-        else:
-            finding.issues.insert(0, f"skan uzildi — {why}")
+        for i, (check, finding) in enumerate(zip([a0_1] + checks, findings)):
+            if finding.measured:                         # qisman natija — baholanmaydi
+                partial = check.unmeasured(f"skan uzildi — {why}", observed=finding.observed)
+                partial.probe_ids = finding.probe_ids
+                findings[i] = partial
+            else:
+                finding.issues.insert(0, f"skan uzildi — {why}")
+        cov = {**cov, "E": None, "E_act": None, "t_cov_page": None, "c": {},
+               "reason": f"skan uzildi — {why}"}
 
-    sys.stdout.write(render_json(target, variants, finding, evidence) if as_json
-                     else "\n" + render_table(target, scope, variants, finding, evidence))
+    sys.stdout.write(render_json(target, variants, survey, findings, cov, evidence) if as_json
+                     else "\n" + render_table(target, scope, variants, survey, findings, cov,
+                                              evidence))
     sys.stdout.flush()
     if failure is not None:
         raise failure
     if interrupted:
         print("To'xtatildi (Ctrl+C): yuqorida shu paytgacha yig'ilgan natija.", file=sys.stderr)
         return EXIT_INTERRUPTED
-    if not finding.measured:
+    if not any(f.measured for f in findings):
         print("Natija yo'q: hech narsa solishtirilmadi (sabab yuqorida).", file=sys.stderr)
     elif not evidence.budget["complete"]:
         print("Diqqat: skan TO'LIQ EMAS — natija qisman.", file=sys.stderr)
-    return exit_code(finding, evidence)
+    return exit_code(findings, evidence)

@@ -272,12 +272,29 @@ def test_core_rule_change_is_followed(clock, monkeypatch):
     assert f.status == Status.MISCONFIGURED and variants[1].results["hsts"] == ["misconfigured", 0.5]
 
 
+def _imported_modules(src):
+    import ast
+    names = set()
+    for node in ast.walk(ast.parse(src)):
+        if isinstance(node, ast.Import):
+            names |= {a.name for a in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            names.add(node.module)
+    return names
+
+
 def test_module_has_no_header_parsing_of_its_own():
-    src = inspect.getsource(a0_1)
-    for token in ("max-age", "nosniff", "unsafe-inline", "sameorigin", "import re", "parse_csp",
-                  "socket", "http.client", "Status.MISSING"):
-        assert token not in src, token
-    assert "check.run(evidence)" in src
+    from sergak_active import core_rules
+    for module in (a0_1, core_rules):
+        src = inspect.getsource(module)
+        for token in ("max-age", "nosniff", "unsafe-inline", "sameorigin", "parse_csp",
+                      "socket", "http.client", "Status.MISSING"):
+            assert token not in src, (module.__name__, token)
+        assert "re" not in _imported_modules(src), module.__name__      # regex yo'q
+    # baho — yadro check'ining run() i (core_rules.py), a0_1 uni shu yerdan oladi
+    assert "check.run(evidence)" in inspect.getsource(core_rules.assess_headers)
+    assert a0_1.assess_headers is core_rules.assess_headers
+    assert a0_1.core_checks is core_rules.core_checks
 
 
 def test_missing_core_check_is_loud(monkeypatch):

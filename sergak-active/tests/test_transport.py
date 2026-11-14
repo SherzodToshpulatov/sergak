@@ -116,7 +116,7 @@ def test_connects_to_pinned_ip_with_host_name_for_sni_and_host_header(clock):
 
 
 def test_user_agent():
-    assert tr.USER_AGENT == "Sergak-Active/0.4.0 (+https://sergak.dev/scanner)"
+    assert tr.USER_AGENT == "Sergak-Active/0.5.0 (+https://sergak.dev/scanner)"
 
 
 def test_never_resolves_again_even_if_dns_changes(clock):

@@ -332,6 +332,12 @@ class ActiveTransport:
             self.stopped = reason
         self._incomplete = True
 
+    def mark_incomplete(self) -> None:
+        """Check so'ralgan o'lchovni bajara olmadi, garchi so'rovning o'zi javob
+        olgan bo'lsa ham (masalan, javob scope'dan TASHQARIGA yo'naltiradi:
+        yakuniy sahifa ko'rinmadi). Skan to'xtamaydi, lekin hisobot to'liq emas."""
+        self._incomplete = True
+
     # -- so'rov --------------------------------------------------------------
 
     def request(self, method: str, url: str, *, body=None) -> Exchange:

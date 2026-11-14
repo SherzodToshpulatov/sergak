@@ -1,7 +1,7 @@
 """Uchidan-uchigacha: `sergak active` -> 127.0.0.1 dagi vaqtinchalik sayt.
 
 Haqiqiy yo'l to'liq: yadro CLI -> plagin -> ScopeGate -> ActiveTransport ->
-standart connector (haqiqiy soket) -> A0.1 -> jadval / --json. Faqat tizim
+standart connector (haqiqiy soket) -> A0 oilasi -> jadval / --json. Faqat tizim
 resolver'i almashtirilgan (example.uz, www.example.uz -> 127.0.0.1): tashqi
 tarmoqqa chiqilmaydi (conftest: loopback IP-literaldan boshqa hammasi taqiqlangan)."""
 import http.server
@@ -73,12 +73,19 @@ def test_end_to_end_table(site, capsys):
     assert main(argv(site)) == 0
     out, err = capsys.readouterr()
     assert "mahkamlandi: example.uz -> 127.0.0.1" in out
-    assert f"sahifa  a0.1   http://example.uz:{site.port}/" in out
+    assert f"sahifa       a0.1   http://example.uz:{site.port}/" in out
     assert "PASS  a0.1 header izchilligi: 2 ta variant bir xil (q = 1)" in out
-    assert "So'rovlar: 2/150 · TO'LIQ" in out
-    # server ko'rgani: 2 ta tanasiz GET, yo'l "/", Host — host nomi, UA — shaffof
-    assert [(m, h, p) for m, h, p, _ in site.seen] == [("GET", "example.uz", "/"),
-                                                      ("GET", "www.example.uz", "/")]
+    assert "PASS  a0.3 xato sahifa header'lari (q = 1)" in out
+    assert "T_cov(page) = 0" in out and "ko'lam: faqat sahifa nazoratlari" in out
+    assert "So'rovlar: 4/150 · TO'LIQ" in out
+    # server ko'rgani: faqat tanasiz GET; A0.1 — 2 ta ("/"), keyin v0 va xato sahifa;
+    # Host — host nomi, UA — shaffof
+    assert [(m, h, p) for m, h, p, _ in site.seen[:3]] == [
+        ("GET", "example.uz", "/"), ("GET", "www.example.uz", "/"), ("GET", "example.uz", "/")]
+    method, host, path, _ = site.seen[3]
+    assert (method, host) == ("GET", "example.uz") and len(site.seen) == 4
+    assert path.startswith("/sergak-") and len(path) == len("/sergak-") + 16
+    assert int(path[len("/sergak-"):], 16) >= 0                 # 16 hex, payload emas
     assert {ua for *_, ua in site.seen} == {tr.USER_AGENT}
     assert tr.USER_AGENT.endswith("(+https://sergak.dev/scanner)")
     assert sorted(site.resolved) == ["example.uz", "www.example.uz"]     # har biri bir marta
@@ -95,8 +102,9 @@ def test_end_to_end_json_fail(site, capsys):
     f = doc["findings"][0]
     assert (f["status"], f["quality"], f["phase"]) == ("misconfigured", 0.6, "active")
     assert [i.split(" ")[0] for i in f["issues"]] == ["csp", "xcto"]
-    assert f["probe_ids"] == [p["id"] for p in doc["active"]["probes"]] == ["p0001", "p0002"]
-    assert doc["complete"] is True and doc["active"]["budget"]["used"] == 2
+    assert f["probe_ids"] == [p["id"] for p in doc["active"]["probes"]][:2] == ["p0001", "p0002"]
+    assert doc["complete"] is True and doc["active"]["budget"]["used"] == 4
+    assert doc["coverage"]["scope"] == "page_controls"
     assert doc["active"]["scope"]["pinned"] == {"example.uz": "127.0.0.1",
                                                 "www.example.uz": "127.0.0.1"}
     probe = doc["active"]["probes"][0]
@@ -106,13 +114,15 @@ def test_end_to_end_json_fail(site, capsys):
 
 
 def test_end_to_end_redirect_and_missing_www(site, capsys):
-    """www boshqa (scope'dan tashqari) saytga yo'naltiradi: kuzatilmaydi, natija yo'q."""
+    """www boshqa (scope'dan tashqari) saytga yo'naltiradi: kuzatilmaydi; A0.1 o'lchanmadi,
+    qolgan check'lar apex sahifasidan natija beradi."""
     site.sites = {"example.uz": (200, GOOD_HEADERS, b"<html>"),
                   "www.example.uz": (302, [("Location", "http://evil.example/")], b"")}
-    assert main(argv(site)) == 3
+    assert main(argv(site)) == 0
     out, _ = capsys.readouterr()
     assert "(scope'dan TASHQARI): kuzatilmadi" in out and "O'LCHANMADI  a0.1" in out
-    assert len(site.seen) == 2 and {h for _, h, _, _ in site.seen} == {"example.uz",
+    assert "PASS  a0.3" in out
+    assert len(site.seen) == 4 and {h for _, h, _, _ in site.seen} == {"example.uz",
                                                                      "www.example.uz"}
 
 
@@ -130,4 +140,4 @@ def test_end_to_end_ip_target_like_help_example(site, capsys):
                  "--allow-private", "--i-understand"])
     out, _ = capsys.readouterr()
     assert code == 0 and "TAALLUQLI EMAS  a0.1" in out and site.resolved == []
-    assert len(site.seen) == 1
+    assert len(site.seen) == 3

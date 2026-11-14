@@ -27,23 +27,26 @@ Natija — bitta Finding (phase=ACTIVE, probe_ids — variant so'rovlari):
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlsplit
 
 from sergak.checks.base import Check, Finding, Phase
 from sergak.evidence import Evidence
-from sergak.registry import available_checks, register
+from sergak.registry import register
 
-from sergak_active.scope import ScopeError, normalize_host
+# Yadro qoidalariga kirish — core_rules.py (A0 oilasi uchun umumiy): har "page"
+# variant uchun yadro check'i ishga tushiriladi (check.run(evidence)), nusxa yo'q.
+from sergak_active.core_rules import A0_1_CHECK_IDS, assess_headers, core_checks  # noqa: F401
+from sergak_active.core_rules import describe as _describe
+from sergak_active.survey import (ERROR_PAGE, NOT_MEASURED, PAGE, REDIRECT,  # noqa: F401
+                                  REDIRECT_STATUSES)
+from sergak_active.survey import redirect_target as _redirect_target
 
 CHECK_ID = "a0_1_header_consistency"
 # Yadro check'lari (rules-v2.x): qoidalar shu yerdan olinadi, nusxalanmaydi.
-CORE_CHECK_IDS = ("csp", "hsts", "xfo", "xcto", "referrer")
+CORE_CHECK_IDS = A0_1_CHECK_IDS
 # Hisobotga (variants[].headers) yoziladigan header'lar — faqat shu beshtasi.
 SECURITY_HEADERS = ("Content-Security-Policy", "Strict-Transport-Security", "X-Frame-Options",
                     "X-Content-Type-Options", "Referrer-Policy")
-
-PAGE, REDIRECT, ERROR_PAGE, NOT_MEASURED = "page", "redirect", "error_page", "not_measured"
-REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
 
 
 @dataclass
@@ -92,40 +95,6 @@ def variant_urls(target) -> list[tuple[str, str]]:
     return [(f"{scheme}://{netloc(h)}/", h) for scheme in ("https", "http") for h in hosts]
 
 
-def core_checks() -> dict:
-    """Yadroning passiv header check'lari (registrdan). Birortasi topilmasa — xato:
-    jim holda boshqa qoida bilan baholanmaydi."""
-    found = {c.check_id: c for c in available_checks()
-             if c.phase == Phase.PASSIVE and c.check_id in CORE_CHECK_IDS}
-    missing = [i for i in CORE_CHECK_IDS if i not in found]
-    if missing:
-        raise RuntimeError(f"yadro check'lari topilmadi: {missing} — sergak versiyasi mos emas")
-    return {i: found[i] for i in CORE_CHECK_IDS}
-
-
-def assess_headers(url: str, status: int, headers) -> dict:
-    """Bitta sahifa javobini yadro qoidalari bilan baholaydi: {check_id: [status, q]}."""
-    evidence = Evidence(url=url, final_url=url, status_code=status,
-                        headers=[(str(k), str(v)) for k, v in headers])
-    out = {}
-    for check_id, check in core_checks().items():
-        f = check.run(evidence)
-        out[check_id] = [f.status.value, f.quality]
-    return out
-
-
-def _redirect_target(base: str, location: str):
-    """(to'liq URL, host) yoki (to'liq URL, None) — http(s) emas / hostsiz manzil."""
-    full = urljoin(base, location.strip())
-    parts = urlsplit(full)
-    if parts.scheme.lower() not in ("http", "https"):
-        return full, None
-    try:
-        return full, normalize_host(parts.hostname or "")
-    except ScopeError:
-        return full, None
-
-
 def measure_variant(transport, url: str, host: str) -> Variant:
     v = Variant(url=url, host=host)
     if not transport.gate.in_scope(host):
@@ -160,12 +129,6 @@ def measure_variant(transport, url: str, host: str) -> Variant:
             v.headers.setdefault(wanted[name.lower()], []).append(value)
     v.results = assess_headers(ex.url, ex.status, ex.headers)
     return v
-
-
-def _describe(result) -> str:
-    status, q = result
-    return {"ok": "ok", "missing": "yo'q", "not_applicable": "taalluqli emas",
-            "not_measured": "o'lchanmadi"}.get(status, f"zaif (q={q:g})")
 
 
 @register
