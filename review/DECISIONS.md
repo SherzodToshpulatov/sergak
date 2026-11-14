@@ -1327,9 +1327,9 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       redirect kuzatilmaydi va `not_measured`; A0.5 cookie **nomi** bo'yicha solishtiradi, v0
       ham cookie-sahifa, umumiy nom bo'lmasa `not_applicable`; `cookies` va `https_redirect`
       uchun `c_k = 1`; `T_cov(page)` 2 xonagacha (yadro `E` ni 0.1 gacha yaxlitlaydi).
-    - ⚠ Sahifa bo'yicha `q` ning maxraji — solishtirilgan barcha nazoratlar (odatda 7), v0 da
-      yo'q bo'lganlari ham ("v0 darajasida"). Asl stend chiqishida `/login` uchun 0.75 esda
-      qolgan; bu ta'rifda 0.71 chiqadi — asl maxraj aniqlanmadi, muallif bilan solishtiriladi.
+    - ✔ A0.2 finding `q` = solishtirilgan yetti profil-nazoratdan v0 darajasida bo'lganlari
+      ulushi (doimiy maxraj, sahifalar bo'yicha taqqoslanadi). `c_k` dan alohida: finding `q`
+      per-sahifa, `c_k` per-nazorat. Stendda `/login` — 5/7 = 0.71 (muallif tasdiqlagan).
     - ✔ Testlar: soxta sayt yoki `127.0.0.1` dagi vaqtinchalik stend; tashqi saytga so'rov
       yuborilmagan. `sergak-active/tests` alohida muhitda (plagin `.venv` ga o'rnatilmaydi).
 
