@@ -70,7 +70,7 @@ def test_cli_hands_control_to_plugin(monkeypatch, capsys):
 def test_remaining_skeleton_modules_have_no_logic():
     """scope, transport, checks/a0_1 — haqiqiy; probe va qoidalar hali skelet."""
     from sergak_active import probes, rules  # noqa: F401
-    assert sergak_active.__version__ == "0.5.0"
+    assert sergak_active.__version__ == "0.5.1"
     assert rules.ACTIVE_RULES_VERSION is None
     assert not [n for n in vars(probes) if not n.startswith("__")]
 

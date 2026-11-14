@@ -1333,6 +1333,23 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     - ✔ Testlar: soxta sayt yoki `127.0.0.1` dagi vaqtinchalik stend; tashqi saytga so'rov
       yuborilmagan. `sergak-active/tests` alohida muhitda (plagin `.venv` ga o'rnatilmaydi).
 
+90. **A0.1 izchillik tuzatishi va `not_applicable` chiqish kodi — `sergak-active` 0.5.1
+    (2026-11-14).** Talab — muallifniki. Qayta tiklangan (asl tuzatish push qilinmagan edi).
+    - ✔ Nuqson: A0.1 varianti scope'dan **tashqariga** redirect qilganda `not_measured` bo'lardi,
+      lekin `budget.complete` `true` qolardi (so'rovning o'zi javob olgani uchun) — A0.2–A0.5
+      da esa xuddi shu holat skanni "to'liq emas" qiladi. Endi A0.1 ham
+      `transport.mark_incomplete()` ni chaqiradi: `complete = false`, chiqish kodi 4.
+      A0.1 finding'i o'zgarmagan (test: bir xil holatda status/q o'sha-o'sha).
+    - ✔ To'liqlikni **buzmaydigan** holatlar alohida test bilan qotirilgan: scope'da bo'lmagan
+      variant (umuman yuborilmaydi — foydalanuvchi belgilagan chegara) va scope **ichidagi**
+      redirect (o'lchangan natija).
+    - ✔ `not_applicable` ≠ `not_measured`: hamma check `not_applicable` — kod 0 (skan bajarildi,
+      saytga taalluqli narsa yo'q; 3 emas); hammasi `not_measured` — 3; aralash va skan to'liq
+      emas — 4. Kod 0.5.0 da shunday edi (`exit_code` `Finding.measured` ga tayanadi) — bu
+      yerda faqat testlar va izoh qo'shildi.
+    - ✔ Versiya 0.5.0 → 0.5.1 (xatti-harakat tuzatishi; interfeys o'zgarmagan). A0 oilasi
+      0.5.0 ning asl ta'rifiga kiradi (89-band).
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

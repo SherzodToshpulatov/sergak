@@ -12,6 +12,11 @@ KUZATILMAYDI. Variant holati:
     not_measured — scope'da emas, scope'dan TASHQARIGA redirect (yakuniy sahifa
                    ko'rinmaydi) yoki o'lchov xatosi (timeout, TLS, bloklash, budjet).
 
+To'liqlik (budget.complete): scope'dan tashqariga redirect va o'lchov xatosi skanni
+"to'liq emas" qiladi (so'ralgan o'lchov bajarilmadi). Scope'da bo'lmagan variant
+umuman yuborilmaydi — bu foydalanuvchi belgilagan chegara, to'liqlikni buzmaydi;
+scope ichidagi redirect ham o'lchangan natija.
+
 Baholash: bu modulda header tahlili YO'Q. Har "page" variant javobidan sintetik
 Evidence yasaladi va yadroning o'z passiv check'lari (csp, hsts, xfo, xcto,
 referrer — registrdan) ishga tushiriladi; solishtiriladigan narsa — yadro
@@ -116,6 +121,10 @@ def measure_variant(transport, url: str, host: str) -> Variant:
         else:
             v.reason = (f"redirect → tashqari ({v.location}): scope'dan tashqari manzil "
                         f"kuzatilmaydi, yakuniy sahifa ko'rinmadi")
+            # So'rov javob oldi, lekin so'ralgan o'lchov (variant sahifasi) bajarilmadi:
+            # skan to'liq emas — A0.2–A0.5 dagi bilan bir xil. Scope'da bo'lmagan
+            # (umuman yuborilmaydigan) variant va scope ICHIDAGI redirect bunga kirmaydi.
+            transport.mark_incomplete()
         return v
     if not 200 <= ex.status < 300:
         v.state = ERROR_PAGE

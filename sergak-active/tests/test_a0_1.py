@@ -150,6 +150,35 @@ def test_redirect_out_of_scope_is_not_measured(clock, location):
     # solishtirishga bitta sahifa qoldi va bunga o'lchanmagan variant sabab
     assert f.status == Status.NOT_MEASURED and not f.measured
     assert "redirect → tashqari" in f.issues[0]
+    # so'rov javob oldi, lekin o'lchov bajarilmadi: skan to'liq emas (A0.2–A0.5 kabi)
+    assert t.evidence().budget["complete"] is False and t.stopped is None
+    assert t.evidence().budget["stop_reason"] is None           # to'xtamagan
+
+
+def test_redirect_out_of_scope_marks_incomplete_but_keeps_finding(clock):
+    """A0.1 izchillik tuzatishi: scope'dan tashqariga redirect budget.complete ni
+    False qiladi, lekin A0.1 finding'i o'zgarmaydi (2 ta sahifa solishtirilgan)."""
+    routes = {**CANONICAL, WWW_H: redirect("https://evil.uz/")}
+    f, variants, t, site = run(clock, routes)
+    assert variants[3].state == "not_measured" and variants[3].location_in_scope is False
+    assert (f.status, f.quality, f.issues) == (Status.OK, 1.0, [])   # finding o'sha-o'sha
+    assert t.evidence().budget["complete"] is False
+    assert len(site.calls) == 4 and {c["host"] for c in site.calls} == {"example.uz",
+                                                                      "www.example.uz"}
+    same, _, t2, _ = run(clock, CANONICAL)                      # tashqi redirect'siz: to'liq
+    assert (same.status, same.quality) == (f.status, f.quality)
+    assert t2.evidence().budget["complete"] is True
+
+
+def test_redirect_inside_scope_does_not_break_completeness(clock):
+    """Scope ICHIDAGI redirect — o'lchangan natija: to'liqlikni buzmaydi."""
+    routes = {**CANONICAL, WWW_S: redirect("https://example.uz/"),
+              WWW_H: redirect("//www.example.uz/x"), APEX_H: redirect("/boshqa")}
+    f, variants, t, _ = run(clock, routes)
+    assert [v.state for v in variants] == ["page", "redirect", "redirect", "redirect"]
+    assert all(v.location_in_scope for v in variants[1:])
+    assert t.evidence().budget["complete"] is True
+    assert f.status == Status.NOT_APPLICABLE                    # bitta sahifa — o'lchangan
 
 
 def test_only_one_page_everything_measured_is_not_applicable(clock):

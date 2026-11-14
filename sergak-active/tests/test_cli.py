@@ -145,7 +145,9 @@ def test_redirect_outside_scope_is_marked_in_table(capsys):
     row = next(l for l in out.splitlines() if "http://www.example.uz/" in l and "a0.1" in l)
     assert row.startswith("o'lchanmadi")
     assert "301 → https://evil.example/ (scope'dan TASHQARI): kuzatilmadi" in row
-    assert "PASS" in out and code == 0                          # 2 ta sahifa solishtirildi
+    assert "PASS  a0.1" in out                                  # 2 ta sahifa solishtirildi
+    # yakuniy sahifa ko'rinmadi: natija bor, lekin skan to'liq emas — kod 4
+    assert code == 4 and "TO'LIQ EMAS (sabab: ayrim so'rovlar o'lchanmadi" in out
     assert all(c["host"].endswith("example.uz") for c in site.calls)
 
 
@@ -198,6 +200,49 @@ def test_ip_target_single_variant_is_not_applicable(capsys):
     assert code == 0 and resolver.calls == [] and len(site.calls) == 3
     assert site.calls[0]["port"] == 8080
     assert "TAALLUQLI EMAS  a0.1 header izchilligi" in out
+
+
+# --- chiqish kodi: not_applicable ≠ not_measured ------------------------------
+
+def _finding(status):
+    check = cli.HeaderConsistencyCheck()
+    return {"ok": lambda: check.finding(present=True, quality=1.0),
+            "fail": lambda: check.finding(present=True, quality=0.5),
+            "na": lambda: check.finding(present=False, applicable=False),
+            "nm": lambda: check.unmeasured("sinov")}[status]()
+
+
+@pytest.mark.parametrize("statuses,complete,expected", [
+    (["na"] * 5, True, 0),                 # hammasi taalluqli emas — o'lchangan natija: 0 (3 EMAS)
+    (["nm"] * 5, False, 3),                # hammasi o'lchanmadi — natija yo'q
+    (["nm"] * 5, True, 3),
+    (["ok", "nm", "na", "na", "na"], False, 4),    # aralash, to'liq emas
+    (["na", "nm", "nm", "nm", "nm"], False, 4),    # bitta "taalluqli emas" ham — natija
+    (["ok", "fail", "na", "na", "na"], True, 0),   # FAIL ham natija
+    (["ok", "nm", "na", "na", "na"], True, 0),     # scope'da bo'lmagan variant: to'liqlik buzilmagan
+])
+def test_exit_code_distinguishes_not_applicable_from_not_measured(statuses, complete, expected):
+    evidence = ActiveEvidence(budget={"complete": complete})
+    assert cli.exit_code([_finding(s) for s in statuses], evidence) == expected
+
+
+def test_all_checks_not_applicable_returns_0(capsys):
+    """Hamma check not_applicable: skan bajarildi, saytga taalluqli narsa yo'q — kod 0."""
+    routes = {("http", "93.184.216.34"): RawResponse(500, [], b"xato")}
+    code, _, site = scan(routes, url="http://93.184.216.34:8080", scope="93.184.216.34")
+    out, err = capsys.readouterr()
+    assert code == 0 and "Natija yo'q" not in err
+    assert out.count("TAALLUQLI EMAS  a0.") == 5 and "O'LCHANMADI  a0." not in out
+    assert "PASS" not in out and "FAIL" not in out
+    assert "TO'LIQ" in out and "TO'LIQ EMAS" not in out and len(site.calls) == 2
+
+
+def test_all_checks_not_measured_returns_3(capsys):
+    code, _, site = scan({})                                    # hech bir host javob bermaydi
+    out, err = capsys.readouterr()
+    assert code == 3 and "Natija yo'q" in err
+    assert out.count("O'LCHANMADI  a0.") == 5 and "TAALLUQLI EMAS" not in out
+    assert "TO'LIQ EMAS" in out
 
 
 # --- --json ------------------------------------------------------------------

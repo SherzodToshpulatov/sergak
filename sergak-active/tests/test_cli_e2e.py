@@ -115,11 +115,12 @@ def test_end_to_end_json_fail(site, capsys):
 
 def test_end_to_end_redirect_and_missing_www(site, capsys):
     """www boshqa (scope'dan tashqari) saytga yo'naltiradi: kuzatilmaydi; A0.1 o'lchanmadi,
-    qolgan check'lar apex sahifasidan natija beradi."""
+    qolgan check'lar apex sahifasidan natija beradi — natija bor, skan to'liq emas (kod 4)."""
     site.sites = {"example.uz": (200, GOOD_HEADERS, b"<html>"),
                   "www.example.uz": (302, [("Location", "http://evil.example/")], b"")}
-    assert main(argv(site)) == 0
-    out, _ = capsys.readouterr()
+    assert main(argv(site)) == 4
+    out, err = capsys.readouterr()
+    assert "TO'LIQ EMAS" in out and "skan TO'LIQ EMAS" in err
     assert "(scope'dan TASHQARI): kuzatilmadi" in out and "O'LCHANMADI  a0.1" in out
     assert "PASS  a0.3" in out
     assert len(site.seen) == 4 and {h for _, h, _, _ in site.seen} == {"example.uz",
