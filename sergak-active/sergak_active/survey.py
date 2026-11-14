@@ -15,7 +15,16 @@ Tartib (navbatma-navbat, parallellik yo'q):
     4. A1 (A0 yo'llaridan KEYIN — A0 natijalariga ta'sir qilmaydi): v0 ga bitta
        OPTIONS (A1.1: Allow sarlavhasidagi e'lon o'qiladi) va bitta GET +
        Origin: <sinov origin'i> (A1.2: CORS javob sarlavhalari o'qiladi). Faqat
-       javob HEADER'lari o'qiladi; e'lon qilingan metodlar chaqirilmaydi.
+       javob HEADER'lari o'qiladi; e'lon qilingan metodlar chaqirilmaydi;
+    5. A1.5 — bitta GET <origin>/%ff (noto'g'ri URL kodlash, payload emas): xato
+       javobida stack trace / debug imzosi bormi;
+    6. A1.4 — 3-qadamdagi MAVJUD yo'llarning ajdod kataloglari (≤ 10, yangi yo'l
+       o'ylab topilmaydi); allaqachon so'ralgan yo'lga qayta so'rov yuborilmaydi;
+    7. A1.3 — qat'iy ro'yxatdagi ≤ 15 yo'l (rules.EXPOSED_FILES), har biriga bitta GET.
+5–7-qadamlarda javob tanasining faqat BOSHIDA imzo qidiriladi va tana shu zahoti
+tashlanadi: saqlanadigani — yo'l, status, hajm, imzo NOMI va mos/mos emas (AD-7).
+A1.3/A1.4 so'rovlari forbidden_ok bilan yuboriladi: taqiqlangan fayl/katalog uchun
+403 — to'g'ri javob, blok emas (WAF imzosi baribir blok deb taniladi).
 
 Holatlar (A0.1 dagi bilan bir xil nomlar):
     page         — 2xx: v0 bilan solishtiriladi;
@@ -41,7 +50,10 @@ from urllib.parse import urljoin
 from sergak_active.core_rules import (PAGE_CONTROL_IDS, assess_cookies, assess_headers,
                                       comparable, passive_findings)
 from sergak_active.links import extract_paths
-from sergak_active.rules import PROBE_ORIGIN, declared_methods
+from sergak_active.rules import (ERROR_PATH, ERROR_SIGNATURES, EXPOSED_FILES,
+                                 LISTING_SIGNATURES, POSITIVE_FILES, PROBE_ORIGIN,
+                                 declared_methods, file_signature_matches, first_signature,
+                                 parent_directories)
 from sergak_active.scope import ScopeError, normalize_host
 
 # Holatlar va redirect statuslari A0.1 bilan umumiy (checks/a0_1.py shu yerdan oladi;
@@ -76,6 +88,8 @@ class Page:
     q: float | None = None
     weakened: list = field(default_factory=list)
     stronger: list = field(default_factory=list)
+    # Avto-ro'yxat imzosining NOMI (A1.4) yoki None; tana saqlanmaydi.
+    listing: str | None = None
 
     @property
     def measured(self) -> bool:
@@ -91,7 +105,8 @@ class Page:
                 "location": self.location, "location_in_scope": self.location_in_scope,
                 "probe_ids": list(self.probe_ids), "headers": self.headers,
                 "results": self.results, "cookies": self.cookies, "q": self.q,
-                "weakened": list(self.weakened), "stronger": list(self.stronger)}
+                "weakened": list(self.weakened), "stronger": list(self.stronger),
+                "listing": self.listing}
 
 
 @dataclass
@@ -159,6 +174,36 @@ class CorsProbe:
 
 
 @dataclass
+class BodyProbe:
+    """Javob tanasining boshidagi imzo tekshiruvi natijasi (A1.3, A1.4, A1.5).
+    Tana va mos kelgan matn SAQLANMAYDI: faqat status, hajm, imzo nomi, mos/mos emas."""
+    url: str
+    state: str = NOT_MEASURED                # response | not_measured
+    status: int | None = None
+    size: int | None = None                  # o'qilgan tana hajmi, bayt (≤ 64 KB)
+    signature: str | None = None             # imzo NOMI (A1.3: kutilgan; A1.4/A1.5: topilgan)
+    matched: bool = False
+    positive: bool = False                   # A1.3: bor bo'lishi yaxshi belgi (security.txt)
+    reused: bool = False                     # A1.4: yangi so'rov yuborilmagan (A0 javobi)
+    reason: str | None = None
+    probe_ids: list = field(default_factory=list)
+
+    @property
+    def measured(self) -> bool:
+        return self.state != NOT_MEASURED
+
+    @property
+    def path(self) -> str:
+        return urlsplit(self.url).path or "/"
+
+    def to_dict(self) -> dict:
+        return {"url": self.url, "state": self.state, "measured": self.measured,
+                "status": self.status, "size": self.size, "signature": self.signature,
+                "matched": self.matched, "positive": self.positive, "reused": self.reused,
+                "reason": self.reason, "probe_ids": list(self.probe_ids)}
+
+
+@dataclass
 class Survey:
     home: Page | None = None                 # v0 — yakuniy bosh sahifa
     chain: list = field(default_factory=list)        # v0 gacha bo'lgan redirect zanjiri
@@ -170,6 +215,9 @@ class Survey:
     baseline_findings: list = field(default_factory=list)   # v0: yadro Finding'lari (E uchun)
     options: OptionsProbe | None = None      # A1.1
     cors: CorsProbe | None = None            # A1.2
+    verbose_error: BodyProbe | None = None   # A1.5
+    dirs: list | None = None                 # A1.4: BodyProbe (None — bosqichga yetilmagan)
+    files: list | None = None                # A1.3: BodyProbe
 
     @property
     def variants(self) -> list:
@@ -188,7 +236,11 @@ class Survey:
                 "http": [h.to_dict() for h in self.http],
                 "http_skipped": self.http_skipped,
                 "options": None if self.options is None else self.options.to_dict(),
-                "cors": None if self.cors is None else self.cors.to_dict()}
+                "cors": None if self.cors is None else self.cors.to_dict(),
+                "verbose_error": (None if self.verbose_error is None
+                                  else self.verbose_error.to_dict()),
+                "dirs": None if self.dirs is None else [d.to_dict() for d in self.dirs],
+                "files": None if self.files is None else [f.to_dict() for f in self.files]}
 
 
 def redirect_target(base: str, location: str):
@@ -212,6 +264,8 @@ def _assess(page: Page, ex) -> None:
             page.headers.setdefault(wanted[name.lower()], []).append(value)
     page.results = assess_headers(ex.url, ex.status, ex.headers, PAGE_CONTROL_IDS)
     page.cookies = assess_cookies(ex.url, ex.headers)
+    if 200 <= ex.status < 300:               # A1.4 uchun: imzo nomi, tana saqlanmaydi
+        page.listing = first_signature(ex.body, LISTING_SIGNATURES)
 
 
 def compare_to_home(page: Page, home: Page) -> None:
@@ -338,6 +392,66 @@ def _measure_cors(transport, url: str) -> CorsProbe:
     return probe
 
 
+def _body_probe(transport, url: str, *, forbidden_ok: bool = False):
+    """Bitta tanasiz GET (redirect kuzatilmaydi) -> (BodyProbe, Exchange | None).
+    Exchange faqat chaqiruvchi imzoni tekshirishi uchun qaytariladi va saqlanmaydi."""
+    probe = BodyProbe(url=url)
+    ex = transport.request("GET", url, forbidden_ok=forbidden_ok)
+    probe.probe_ids = list(ex.probe_ids)
+    probe.status = ex.status
+    if not ex.measured:
+        probe.reason = _unmeasured(ex)
+        return probe, None
+    probe.state = RESPONSE
+    probe.size = len(ex.body)
+    return probe, ex
+
+
+def _measure_verbose_error(transport, origin: str) -> BodyProbe:
+    probe, ex = _body_probe(transport, origin + ERROR_PATH)
+    if ex is not None:
+        probe.signature = first_signature(ex.body, ERROR_SIGNATURES)
+        probe.matched = probe.signature is not None
+    return probe
+
+
+def _measure_dirs(transport, s: Survey) -> list:
+    """A0.2 yo'llarining ajdod kataloglari. Allaqachon so'ralgan yo'l (ichki sahifa)
+    qayta so'ralmaydi — imzo o'sha javobda tekshirilgan (Page.listing)."""
+    fetched = {p.url: p for p in s.pages}
+    out = []
+    for url in parent_directories([p.url for p in s.pages]):
+        page = fetched.get(url)
+        if page is not None:
+            probe = BodyProbe(url=url, reused=True, status=page.status,
+                              probe_ids=list(page.probe_ids))
+            if page.measured:
+                probe.state = RESPONSE
+                probe.signature, probe.matched = page.listing, page.listing is not None
+            else:
+                probe.reason = page.reason
+            out.append(probe)
+            continue
+        probe, ex = _body_probe(transport, url, forbidden_ok=True)
+        if ex is not None and 200 <= ex.status < 300:
+            probe.signature = first_signature(ex.body, LISTING_SIGNATURES)
+            probe.matched = probe.signature is not None
+        out.append(probe)
+    return out
+
+
+def _measure_files(transport, origin: str) -> list:
+    out = []
+    for table, positive in ((EXPOSED_FILES, False), (POSITIVE_FILES, True)):
+        for path, name, pattern, html_ok in table:
+            probe, ex = _body_probe(transport, origin + path, forbidden_ok=True)
+            probe.signature, probe.positive = name, positive
+            if ex is not None:
+                probe.matched = file_signature_matches(pattern, html_ok, ex.status, ex.body)
+            out.append(probe)
+    return out
+
+
 def _origin(url: str) -> str:
     parts = urlsplit(url)
     return f"{parts.scheme}://{parts.netloc}"
@@ -388,6 +502,11 @@ def collect(transport, target, survey: Survey | None = None, token: str | None =
     # 4. A1: konfiguratsiya e'lonlari (faqat javob header'lari o'qiladi)
     s.options = _measure_options(transport, home.url)
     s.cors = _measure_cors(transport, home.url)
+
+    # 5–7. A1.5, A1.4, A1.3: tana boshidagi imzo; tana saqlanmaydi
+    s.verbose_error = _measure_verbose_error(transport, origin)
+    s.dirs = _measure_dirs(transport, s)
+    s.files = _measure_files(transport, origin)
     return s
 
 

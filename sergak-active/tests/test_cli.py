@@ -2,7 +2,9 @@
 Soxta resolver, soxta sayt (connector) va soxta soat — tarmoqsiz.
 
 Soxta sayt havolasiz sahifa beradi: A0.1 ning 4 ta so'rovidan keyin sahifa yig'uvchi
-yana 4 ta yuboradi (bosh sahifa v0, xato sahifa, A1.1 OPTIONS, A1.2 GET+Origin) — jami 8. A0.2–A0.5 ning o'z
+yana 20 ta yuboradi: bosh sahifa v0, xato sahifa, A1.1 OPTIONS, A1.2 GET+Origin, A1.5 /%ff
+va A1.3 ning 15 ta yo'li (A1.4 — ota katalog yo'q) — jami 24. Soxta sayt har yo'lga 200 +
+HTML qaytaradi ("soft 404"): fayl imzolari HTML'ga mos kelmaydi, A1.3 toza chiqishi kerak. A0.2–A0.5 ning o'z
 testlari — test_a0_family.py."""
 import argparse
 import io
@@ -76,7 +78,7 @@ def test_confirmation_starts_scan(capsys):
     resolver, site = FakeResolver(ANSWERS), Site(SITE)
     code = cli.run_active(args(i_understand=False), resolver=resolver, confirm=lambda: True,
                           connector=site, clock=FakeClock())
-    assert code == 0 and len(site.calls) == 8               # 4 (A0.1) + v0 + xato sahifa + A1×2
+    assert code == 0 and len(site.calls) == 24              # 4 (A0.1) + v0 + xato sahifa + A1 (18)
     assert cli.WARNING in capsys.readouterr().err
 
 
@@ -119,11 +121,14 @@ def test_full_scan_pass_table(capsys):
     assert rows[2].split()[:3] == ["redirect", "a0.1", "http://example.uz/"]
     assert "301 → https://example.uz/ (scope ichida)" in rows[2]
     assert "PASS  a0.1 header izchilligi: 2 ta variant bir xil (q = 1)" in out
-    assert "So'rovlar: 8/150 · TO'LIQ" in out and "TO'LIQ EMAS" not in out
+    assert "So'rovlar: 24/150 · TO'LIQ" in out and "TO'LIQ EMAS" not in out
     assert sorted(resolver.calls) == ["example.uz", "www.example.uz"]    # har biri bir marta
     assert [c["ip"] for c in site.calls] == ["93.184.216.34", "93.184.216.35"] * 2 + [
-        "93.184.216.34"] * 4                         # v0, xato sahifa, A1×2 — nishon host'i
-    assert [c["method"] for c in site.calls] == ["GET"] * 6 + ["OPTIONS", "GET"]
+        "93.184.216.34"] * 20                        # v0, xato sahifa, A1 — nishon host'i
+    assert [c["method"] for c in site.calls] == ["GET"] * 6 + ["OPTIONS"] + ["GET"] * 17
+    # har yo'lga 200 + HTML qaytaradigan sayt: soxta "ochiq fayl" topilmasi yo'q
+    assert "TOZA  a1.3 ochiq qolgan xizmat fayllari [CWE-538]" in out and "OCHIQ" not in out
+    assert "TOZA  a1.5 batafsil xato xabarlari [CWE-209]" in out
     assert cli.WARNING in err
 
 
@@ -136,7 +141,7 @@ def test_full_scan_fail_table(capsys):
     assert "csp ok, hsts yo'q, xfo yo'q, xcto ok, referrer ok" in out
     assert "FAIL  a0.1 header izchilligi: hsts, xfo farq qiladi (q = 0.6)" in out
     assert "  - hsts farq qiladi: https://example.uz/ — ok; https://www.example.uz/ — yo'q" in out
-    assert "Tavsiya:" in out and "So'rovlar: 8/150 · TO'LIQ" in out
+    assert "Tavsiya:" in out and "So'rovlar: 24/150 · TO'LIQ" in out
 
 
 def test_redirect_outside_scope_is_marked_in_table(capsys):
@@ -162,8 +167,8 @@ def test_variant_out_of_scope_row_and_no_result_code(capsys):
     assert "scope'da emas: o'lchash uchun --scope ga www.example.uz ni qo'shing" in out
     assert "O'LCHANMADI  a0.1 header izchilligi" in out
     assert "PASS  a0.3 xato sahifa header'lari" in out
-    assert "So'rovlar: 6/150 · TO'LIQ" in out and "TO'LIQ EMAS" not in out
-    assert "Natija yo'q" not in err and len(site.calls) == 6
+    assert "So'rovlar: 22/150 · TO'LIQ" in out and "TO'LIQ EMAS" not in out
+    assert "Natija yo'q" not in err and len(site.calls) == 22
     assert {c["host"] for c in site.calls} == {"example.uz"}    # www ga so'rov ketmagan
 
 
@@ -173,7 +178,7 @@ def test_incomplete_scan_is_shown_and_returns_4(capsys):
     out, err = capsys.readouterr()
     assert code == 4
     assert "PASS  a0.1" in out                                  # natija bor
-    assert "So'rovlar: 8/150 · TO'LIQ EMAS (sabab: ayrim so'rovlar o'lchanmadi" in out
+    assert "So'rovlar: 24/150 · TO'LIQ EMAS (sabab: ayrim so'rovlar o'lchanmadi" in out
     assert "o'lchanmadi  a0.1   http://example.uz/" in out and "timeout" in out
     assert "skan TO'LIQ EMAS" in err
 
@@ -198,7 +203,7 @@ def test_ip_target_single_variant_is_not_applicable(capsys):
     routes = {("http", "93.184.216.34"): page()}
     code, resolver, site = scan(routes, url="http://93.184.216.34:8080", scope="93.184.216.34")
     out = capsys.readouterr().out
-    assert code == 0 and resolver.calls == [] and len(site.calls) == 5
+    assert code == 0 and resolver.calls == [] and len(site.calls) == 21
     assert site.calls[0]["port"] == 8080
     assert "TAALLUQLI EMAS  a0.1 header izchilligi" in out
 
@@ -214,10 +219,10 @@ def _finding(status):
 
 
 @pytest.mark.parametrize("statuses,complete,expected", [
-    (["na"] * 7, True, 0),                 # hammasi taalluqli emas — o'lchangan natija: 0 (3 EMAS)
-    (["nm"] * 7, False, 3),                # hammasi o'lchanmadi — natija yo'q
-    (["nm"] * 7, True, 3),
-    (["nm"] * 5 + ["fail", "nm"], False, 4),       # faqat A1 nuqsoni o'lchandi — natija bor
+    (["na"] * 10, True, 0),                # hammasi taalluqli emas — o'lchangan natija: 0 (3 EMAS)
+    (["nm"] * 10, False, 3),               # hammasi o'lchanmadi — natija yo'q
+    (["nm"] * 10, True, 3),
+    (["nm"] * 5 + ["fail", "nm", "nm", "nm", "nm"], False, 4),   # faqat A1 nuqsoni — natija bor
     (["ok", "nm", "na", "na", "na"], False, 4),    # aralash, to'liq emas
     (["na", "nm", "nm", "nm", "nm"], False, 4),    # bitta "taalluqli emas" ham — natija
     (["ok", "fail", "na", "na", "na"], True, 0),   # FAIL ham natija
@@ -235,7 +240,7 @@ def test_all_checks_not_applicable_returns_0(capsys):
     out, err = capsys.readouterr()
     assert code == 0 and "Natija yo'q" not in err
     assert out.count("TAALLUQLI EMAS  a0.") == 5 and "O'LCHANMADI  a0." not in out
-    assert out.count("TAALLUQLI EMAS  a1.") == 2 and "O'LCHANMADI  a1." not in out
+    assert out.count("TAALLUQLI EMAS  a1.") == 5 and "O'LCHANMADI  a1." not in out
     assert "PASS" not in out and "FAIL" not in out
     assert "TO'LIQ" in out and "TO'LIQ EMAS" not in out and len(site.calls) == 2
 
@@ -245,7 +250,7 @@ def test_all_checks_not_measured_returns_3(capsys):
     out, err = capsys.readouterr()
     assert code == 3 and "Natija yo'q" in err
     assert out.count("O'LCHANMADI  a0.") == 5 and "TAALLUQLI EMAS" not in out
-    assert out.count("O'LCHANMADI  a1.") == 2
+    assert out.count("O'LCHANMADI  a1.") == 5
     assert "TO'LIQ EMAS" in out
 
 
@@ -288,7 +293,7 @@ def test_json_output_schema(capsys):
     assert [p["id"] for p in active.probes][:4] == f["probe_ids"]
     journal = {p["id"] for p in active.probes}
     assert all(set(x.get("probe_ids", [])) <= journal for x in doc["findings"])
-    assert active.budget == {"limit": 150, "used": 8, "rate": 2.0, "timeout": 10.0,
+    assert active.budget == {"limit": 150, "used": 24, "rate": 2.0, "timeout": 10.0,
                              "complete": True, "stop_reason": None}
     assert active.scope["pinned"] == {"example.uz": "93.184.216.34",
                                       "www.example.uz": "93.184.216.35"}
@@ -391,10 +396,10 @@ def test_limits_above_cap_are_refused_not_clamped(capsys, kw, why):
 
 
 def test_limits_reach_transport(capsys):
-    code, _, _ = scan(rate=4.0, budget=20, timeout=5.0)
+    code, _, _ = scan(rate=4.0, budget=30, timeout=5.0)
     out = capsys.readouterr().out
-    assert code == 0 and "transport: 4 so'rov/s, budjet 20, timeout 5 s" in out
-    assert "So'rovlar: 8/20" in out
+    assert code == 0 and "transport: 4 so'rov/s, budjet 30, timeout 5 s" in out
+    assert "So'rovlar: 24/30" in out
 
 
 # --- yadro CLI orqali (`sergak active`) --------------------------------------

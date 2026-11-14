@@ -75,7 +75,8 @@ def test_origin_is_the_only_extra_header(clock):
     assert t.probes[0]["origin"] == "https://probe.sergak.invalid"       # jurnalda
     t.request("GET", "https://example.uz/")                             # Origin'siz: o'zgarmagan
     assert "Origin" not in dict(conn.calls[1]["headers"]) and "origin" not in t.probes[1]
-    assert set(inspect.signature(t.request).parameters) == {"method", "url", "body", "origin"}
+    assert set(inspect.signature(t.request).parameters) == {"method", "url", "body", "origin",
+                                                            "forbidden_ok"}
     assert "origin" not in inspect.signature(t.fetch).parameters
 
 
@@ -160,7 +161,7 @@ def test_connects_to_pinned_ip_with_host_name_for_sni_and_host_header(clock):
 
 
 def test_user_agent():
-    assert tr.USER_AGENT == "Sergak-Active/0.6.0 (+https://sergak.dev/scanner)"
+    assert tr.USER_AGENT == "Sergak-Active/0.7.0 (+https://sergak.dev/scanner)"
 
 
 def test_never_resolves_again_even_if_dns_changes(clock):

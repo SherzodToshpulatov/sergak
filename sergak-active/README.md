@@ -53,8 +53,22 @@ raqami bilan; ular P/E/T va `T_cov(page)` ga **kirmaydi**.
   (ochiq API) — A1.2 "toza".
 - `Access-Control-Allow-Methods` A1.1 da hisobga olinmaydi (u preflight javobi, haqiqiy
   qo'llab-quvvatlash e'loni emas).
-- Ikki so'rov A0 yo'llaridan keyin yuboriladi va budjetdan sanaladi; budjet yetmasa —
-  "o'lchanmadi", skan "to'liq emas".
+| **A1.3** ochiq fayllar (CWE-538) | qat'iy ro'yxatdagi 15 ta yo'lga bittadan `GET` (`/.git/HEAD`, `/.git/config`, `/.env`, `/.svn/entries`, `/.hg/requires`, `/server-status`, `/.htaccess`, `/.DS_Store`, `/config.php.bak`, `/wp-config.php.bak`, `/.aws/credentials`, `/backup.sql`, `/dump.sql`, `/phpinfo.php`, `/.well-known/security.txt`) | status 2xx **va** javob boshida shu faylning aniq imzosi (masalan, `/.git/HEAD` da `ref: refs/`). Shunchaki 200 yetmaydi |
+| **A1.4** katalog ro'yxati (CWE-548) | bosh sahifadan topilgan yo'llarning ota kataloglari (`/blog/post` → `/blog/`), ko'pi 10 ta. Yangi yo'l o'ylab topilmaydi | javob boshida avto-ro'yxat imzosi (`Index of /`, `Directory listing for /`, `[To Parent Directory]`) |
+| **A1.5** batafsil xato (CWE-209) | bitta `GET /%ff` (noto'g'ri URL kodlash; payload emas) | javob boshida stack trace, debug sahifasi, framework versiyasi yoki ichki fayl yo'li imzosi |
+
+- **Javob mazmuni saqlanmaydi.** A1.3–A1.5 imzoni tananing faqat birinchi 4096 baytida qidiradi
+  va tanani shu zahoti tashlaydi. Hisobotda faqat yo'l, status, hajm va imzo **nomi**
+  (`git_head`, `python_traceback` …) — fayl mazmuni ham, mos kelgan matn ham yo'q.
+- 404, 403, redirect — fayl ochiq emas, ro'yxat yo'q. Fayl imzolari HTML sahifaga mos kelmaydi:
+  har yo'lga 200 qaytaradigan sayt soxta topilma bermaydi. `/.well-known/security.txt` bor
+  bo'lsa — yaxshi belgi (kuzatuv), nuqson emas. Toza xato sahifasi (shu jumladan toza 400) va
+  xato sahifasi ostidagi `nginx/1.x` satri A1.5 da nuqson emas.
+- A1.3/A1.4 da taqiqlangan fayl yoki katalog uchun 403 — to'g'ri javob, skanni "bloklandi" deb
+  to'xtatmaydi. Himoya tizimining (WAF) bloklash sahifasi esa baribir skanni to'xtatadi.
+- A1 so'rovlari A0 yo'llaridan keyin yuboriladi (tartib: A1.1, A1.2, A1.5, A1.4, A1.3) va
+  budjetdan sanaladi; budjet yetmasa — "o'lchanmadi", skan "to'liq emas". Butun skan eng ko'pi
+  bilan 79 ta so'rov yuboradi (standart budjet 150).
 
 **Ikki xil son.** Har check'ning `q` si *sahifa* bo'yicha: o'sha sahifada nechta nazorat bosh
 sahifa darajasida (A0.2 da — eng zaif sahifa). `c_k` esa *nazorat* bo'yicha: shu nazorat nechta
@@ -163,7 +177,8 @@ cookie nomlari), `coverage` (`label: "T_cov(page)"`, `scope: "page_controls"`, `
 `t_cov_page`, har nazorat uchun `c`), `findings` (A0; Sergak `Finding` formati,
 `phase: "active"`, `probe_ids`), `a1_findings` (A1 nuqsonlari — alohida, `cwe` bilan; `coverage`
 ga kirmaydi), `active` (scope, so'rovlar jurnali, budjet). `survey` da A1 uchun `options`
-(e'lon qilingan metodlar) va `cors` (ACAO/ACAC qiymatlari) ham bor. Javob tanasi, cookie qiymatlari va
+(e'lon qilingan metodlar), `cors` (ACAO/ACAC qiymatlari), `verbose_error`, `dirs` va `files`
+(har biri: yo'l, status, hajm, imzo nomi, mos/mos emas — tana yo'q) ham bor. Javob tanasi, cookie qiymatlari va
 boshqa header'lar saqlanmaydi. Dastur diskka hech narsa yozmaydi.
 
 ### Chiqish kodlari

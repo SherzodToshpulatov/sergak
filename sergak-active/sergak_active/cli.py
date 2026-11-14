@@ -8,7 +8,8 @@ Tartib:
        ichki manzillar siyosati;
     5. ActiveTransport orqali A0 oilasi: A0.1 (host variantlari — checks/a0_1),
        keyin sahifa yig'uvchi (survey.py) va undan A0.2–A0.5 + T_cov(page);
-       oxirida A1 (A1.1 HTTP metodlari, A1.2 CORS) — alohida NUQSONLAR ro'yxati,
+       oxirida A1 (A1.1 HTTP metodlari, A1.2 CORS, A1.5 batafsil xato, A1.4 katalog
+       ro'yxati, A1.3 ochiq fayllar) — alohida NUQSONLAR ro'yxati,
        P/E/T va T_cov(page) ga kirmaydi (AD-9);
     6. natija: jadval yoki --json; to'liq bo'lmasa — aniq ko'rsatiladi.
 
@@ -39,6 +40,9 @@ from sergak_active.checks.a0_4 import DeepHttpsRedirectCheck
 from sergak_active.checks.a0_5 import CookieConsistencyCheck
 from sergak_active.checks.a1_1 import HttpMethodsCheck
 from sergak_active.checks.a1_2 import CorsCheck
+from sergak_active.checks.a1_3 import ExposedFilesCheck
+from sergak_active.checks.a1_4 import DirectoryListingCheck
+from sergak_active.checks.a1_5 import VerboseErrorsCheck
 from sergak_active.core_rules import PAGE_CONTROL_IDS
 from sergak_active.rules import ACTIVE_RULES_VERSION
 from sergak_active.resolver import system_resolver
@@ -146,12 +150,16 @@ VERDICT = {Status.OK: "PASS", Status.MISCONFIGURED: "FAIL", Status.MISSING: "FAI
 SURVEY_CHECKS = (InnerPageHeadersCheck, ErrorPageHeadersCheck, DeepHttpsRedirectCheck,
                  CookieConsistencyCheck)
 # A1 — konfiguratsiya nuqsonlari: alohida ro'yxat, P/E/T va T_cov(page) ga kirmaydi (AD-9).
-DEFECT_CHECKS = (HttpMethodsCheck, CorsCheck)
+DEFECT_CHECKS = (HttpMethodsCheck, CorsCheck, ExposedFilesCheck, DirectoryListingCheck,
+                 VerboseErrorsCheck)
 DEFECT_VERDICT = {**VERDICT, Status.OK: "TOZA", Status.MISCONFIGURED: "NUQSON",
                   Status.MISSING: "NUQSON"}
 DEFECTS_HEADING = "NUQSONLAR (A1 — P/E/T va T_cov(page) ga kirmaydi)"
 TITLES = {"a1_1_http_methods": "a1.1 e'lon qilingan HTTP metodlari",
           "a1_2_cors": "a1.2 CORS siyosati",
+          "a1_3_exposed_files": "a1.3 ochiq qolgan xizmat fayllari",
+          "a1_4_directory_listing": "a1.4 katalog ro'yxati",
+          "a1_5_verbose_errors": "a1.5 batafsil xato xabarlari",
           "a0_1_header_consistency": "a0.1 header izchilligi",
           "a0_2_inner_page_headers": "a0.2 ichki sahifalar header'lari",
           "a0_3_error_page_headers": "a0.3 xato sahifa header'lari",
@@ -242,7 +250,27 @@ def _survey_rows(survey) -> list[tuple[str, str, str, str]]:
             rows.append(("javob", "a1.2", f"GET+Origin {c.url}",
                          f"{c.status} · ACAO: {', '.join(c.acao) or none}; "
                          f"ACAC: {', '.join(c.acac) or none}"))
+    # A1.5, A1.4, A1.3 — tana boshidagi imzo: jadvalda faqat status, hajm va imzo NOMI
+    e = survey.verbose_error
+    if e is not None:
+        rows.append(_body_row("a1.5", e, f"imzo {e.signature}", "toza xato javobi",
+                              flag="NUQSON"))
+    for d in survey.dirs or []:
+        rows.append(_body_row("a1.4", d, f"ro'yxat imzosi {d.signature}", "ro'yxat yo'q"))
+    for p in survey.files or []:
+        if p.positive:
+            rows.append(_body_row("a1.3", p, "mavjud (yaxshi belgi)", "yo'q", flag="javob"))
+        else:
+            rows.append(_body_row("a1.3", p, f"imzo {p.signature} mos", "ochiq emas"))
     return rows
+
+
+def _body_row(check: str, p, hit: str, miss: str, flag: str = "OCHIQ") -> tuple:
+    if not p.measured:
+        return "o'lchanmadi", check, p.url, p.reason or "o'lchanmadi"
+    if p.matched:
+        return flag, check, p.url, f"{p.status} · {p.size} bayt · {hit}"
+    return "javob", check, p.url, f"{p.status} · {miss}" + (" (A0 javobidan)" if p.reused else "")
 
 
 def defect_lines(defects) -> list[str]:

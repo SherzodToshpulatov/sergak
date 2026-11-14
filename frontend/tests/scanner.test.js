@@ -71,6 +71,20 @@ describe('/scanner statik sahifasi', () => {
     expect(uz).toMatch(/hech qachon chaqirilmaydi/);
     expect(en).toMatch(/Bodiless/);
     expect(en).toMatch(/never invoked/);
+    // A1.3: sayt egasi jurnalida /.git/HEAD, /.env so'rovlarini ko'radi — sahifa buni aytadi
+    for (const block of [uz, en]) {
+      expect(block).toContain('<code>.git</code>');
+      expect(block).toContain('<code>.env</code>');
+    }
+    expect(uz).toMatch(/ochiq-qolgan xizmat fayllari/);
+    expect(uz).toMatch(/mazmuni hech qachon saqlanmaydi/);
+    expect(en).toMatch(/contents\s+are never stored/);
+    // sahifada tilga olingan fayllar plaginning qat'iy ro'yxatida bor
+    const rules = readFileSync(
+      new URL('../../sergak-active/sergak_active/rules/__init__.py', import.meta.url), 'utf8');
+    expect(rules).toContain('"/.git/HEAD"');
+    expect(rules).toContain('"/.env"');
+    expect(rules).toMatch(/MAX_EXPOSED_PATHS = 15/);
     expect(html).toMatch(/150 ta\s+so'rov/);
   });
 

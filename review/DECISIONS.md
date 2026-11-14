@@ -1406,6 +1406,77 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       qabul qila oladi — server faqat `GET` va bitta `OPTIONS` ko'rgani tekshirilgan). Tashqi
       saytga so'rov yuborilmagan.
 
+92. **A1.3 ochiq fayllar, A1.4 katalog ro'yxati, A1.5 batafsil xato — `sergak-active` 0.7.0
+    (2026-11-14).** Talab — muallifniki (AD-1, AD-7, AD-9, AD-10). Sof mudofaaviy: ochiq
+    joylashgan narsa ANIQLANADI, undan foydalanilmaydi, hech narsa o'zgartirilmaydi
+    (Nikto / OWASP ZAP darajasi). Faqat tanasiz `GET`; yangi usul yo'q.
+    - ✔ **AD-7: tana saqlanmaydi.** Imzo tananing faqat birinchi 4096 baytida
+      (`rules.HEAD_BYTES`), yig'ish paytida qidiriladi; shundan keyin tana tashlanadi.
+      Saqlanadigani (`survey.BodyProbe`): yo'l, status, hajm, imzo **nomi** (enum), mos/mos
+      emas. Mos kelgan matn ham yozilmaydi (A1.5 da u ichki yo'l bo'lishi mumkin): imzo
+      funksiyalari faqat nom yoki `bool` qaytaradi. Test: har tanaga noyob belgi qo'yiladi va u
+      `survey`, finding, `--json`, jadval va so'rovlar jurnalida yo'qligi tekshiriladi.
+    - ✔ **A1.3 `a1_3_exposed_files` (CWE-538).** Qat'iy ro'yxat, 15 yo'l (`rules.EXPOSED_FILES`
+      + `POSITIVE_FILES`), har biriga bitta GET, v0 origin'ida; parametr, payload yoki taxminiy
+      nomlar yo'q. Nuqson **faqat** 2xx **va** shu faylning aniq imzosi: `/.git/HEAD` —
+      `ref: refs/` yoki 40 hex; `/.git/config` — `[core]`; `/.env` — `KALIT=qiymat`;
+      `/.svn/entries` — raqam qatori (+ `dir`); `/.hg/requires` — `revlogv1`/`store`/`fncache`;
+      `/server-status` — `Apache Server Status`; `/.htaccess` — Apache direktivasi;
+      `/.DS_Store` — `Bud1`; `/config.php.bak`, `/wp-config.php.bak` — `<?php`;
+      `/.aws/credentials` — `[default]`/`aws_access_key_id`; `/backup.sql`, `/dump.sql` — dump
+      sarlavhasi yoki `CREATE TABLE`/`INSERT INTO`; `/phpinfo.php` — `phpinfo()` + `PHP Version`.
+      `/.well-known/security.txt` (`Contact:`) — ijobiy kuzatuv, nuqson emas.
+    - ✔ **Soxta topilmaga qarshi.** Fayl imzolari HTML tanaga mos kelmaydi (`server-status` va
+      `phpinfo` dan tashqari — ular o'zi HTML): har yo'lga 200 qaytaradigan sayt ("soft 404")
+      toza chiqadi. 404, 403, redirect, 2xx bo'lmagan har qanday status — ochiq emas.
+    - ✔ `/.hg/store` o'rniga `/.hg/requires` (muallif tasdiqlagan): `store` — katalog, unga
+      imzo qo'yib bo'lmaydi (301 yoki katalog ro'yxati qaytaradi).
+    - ✔ **A1.4 `a1_4_directory_listing` (CWE-548).** Yangi yo'l o'ylab topilmaydi: faqat A0.2
+      yig'gan yo'llarning ajdod kataloglari (`/a/b/c` → `/a/`, `/a/b/`), ildizdan tashqari,
+      ko'pi 10 ta. A0.2 allaqachon so'ragan `/`-bilan tugaydigan yo'lga qayta so'rov
+      yuborilmaydi — imzo o'sha javobda tekshiriladi (`Page.listing`, faqat imzo nomi).
+      Imzolar: `<title>Index of /`, `<h1>Index of /`, `Directory listing for /`,
+      `[To Parent Directory]`. Ota katalog yo'q — `not_applicable`.
+    - ✔ **A1.5 `a1_5_verbose_errors` (CWE-209).** Bitta `GET /%ff` (noto'g'ri URL kodlash,
+      payload emas). Imzolar: Python traceback, PHP `… on line N`, Java/.NET/Node stack qatori,
+      Django `DEBUG = True`, Werkzeug debugger, Tomcat versiyasi, ichki fayl yo'li. Toza xato
+      (toza 400 ham) — `ok`. Xato sahifasi ostidagi `nginx/1.x` / `Apache/2.x` satri imzo emas
+      (deyarli har serverda bor — shovqin). Ulanish uzilsa — `not_measured`, nuqson emas.
+    - ✔ **AD-6 ga aniqlik: `forbidden_ok`.** Transport ketma-ket 5 ta 403 ni "bloklandi" deb
+      skanni to'xtatadi. A1.3/A1.4 da esa 403 — eng odatiy **to'g'ri** javob (nuqtali fayllar
+      taqiqlangan, indekssiz katalog): usiz yaxshi sozlangan sayt "bloklandi, to'liq emas"
+      chiqardi. `request(..., forbidden_ok=True)` — faqat shu ikki joyda (test: manbada aynan
+      2 marta): bunday so'rovdagi 403 sanoqqa qo'shilmaydi va uni nollamaydi. Bu faqat 403
+      **soniga** tegishli: WAF imzosi bor javob (Cloudflare challenge, Sucuri, Incapsula,
+      `x-amzn-waf-action`) `forbidden_ok` bilan ham blok — imzo tekshiruvi 403 sanog'idan oldin
+      turadi; 429/503 qoidasi o'zgarmagan. Toza 403 ≠ WAF bloklagan 403.
+    - ✔ **Tartib va budjet.** A1.1, A1.2 dan keyin: A1.5 (1) → A1.4 (≤ 10) → A1.3 (15, eng
+      oxirida). Eng ko'pi 4 + 6 + 1 + 40 + 2 + 1 + 10 + 15 = **79 so'rov**, standart 150 ichida
+      (test bilan). Budjet tugasa qolgan har yo'l transportga beriladi, yuborilmaydi va
+      jurnalga yoziladi: `not_measured`, `complete = false` — jim kesilmaydi.
+    - ✔ **AD-9.** Uchala check — NUQSONLAR bo'limida (har satrda CWE) va `--json` ning
+      `a1_findings` ida; `coverage` ularni ko'rmaydi (test: nuqson bor/yo'q holatda `E`,
+      `E_act`, `T_cov(page)`, `c_k` va A0 `survey` aynan bir xil). Jadvalda har probe qatori:
+      holat (`OCHIQ` / `javob` / `o'lchanmadi`), status, hajm va imzo nomi.
+    - ✔ **AD-10.** Imzo jadvallari `sergak_active/rules/` da; `ACTIVE_RULES_VERSION` hamon
+      `active-rules-v1` — teg hali qo'yilmagan, shuning uchun yangi imzolar shu versiyaga
+      kiradi. Teg qo'yilgandan keyingi har imzo o'zgarishi — yangi versiya.
+    - ✔ **`/scanner` sahifasi** (o'zbekcha va inglizcha): usullar bo'yicha matn o'zgarmagan
+      (yangi usul yo'q); bitta jumla qo'shildi — ochiq-qolgan xizmat fayllari (`.git`, `.env`)
+      bor-yo'qligi tekshirilishi va mazmuni saqlanmasligi. Sayt egasi jurnalida `/.git/HEAD`
+      so'rovini ko'radi — sahifa buni oldindan aytishi kerak. Frontend testi bilan.
+    - ⚠ Yadrodagi `sergak active --help` tavsifi (`ACTIVE_DESCRIPTION`, 91-band) hali
+      "A1.1-A1.2" va "faqat javob header'larini o'qiydi" deydi — A1.3–A1.5 javob tanasining
+      boshidagi imzoni ham ko'radi. Bu bosqichda yadroga tegilmadi (ruxsat faqat 91-band uchun
+      edi); matnni yangilash muallif qaroriga qoldirilgan.
+    - ⚠ Ochiq cheklovlar: ro'yxat ataylab kichik (15 yo'l) — boshqa nomdagi zaxira yoki fayl
+      ko'rinmaydi; imzo faqat birinchi 4 KB da; A1.4 faqat bosh sahifadan ko'rinadigan
+      kataloglarni tekshiradi; A1.5 bitta xato turini chaqiradi. "Toza" natija — "nuqson
+      topilmadi", "nuqson yo'q" emas.
+    - ✔ Registrda 10 ta aktiv check (A0 — 5, A1 — 5). Testlar: soxta sayt yoki `127.0.0.1`
+      stendi; stendda server ko'rgan yo'llar ro'yxati kutilgan bilan aynan mos (ortiqcha probe
+      yo'q). Tashqi saytga so'rov yuborilmagan.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

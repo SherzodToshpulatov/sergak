@@ -17,7 +17,10 @@ Kafolatlar (hammasi request() ichida, chetlab o'tadigan yo'l yo'q):
     javob tanasi 64 KB gacha;
   * redirect avtomatik emas: fetch() qo'lda, ko'pi 5 qadam, har qadam scope'dan o'tadi;
   * 429/503 — Retry-After ga rioya; WAF bloklasa yoki server qayta-qayta
-    sekinlatsa — skan to'xtaydi.
+    sekinlatsa — skan to'xtaydi. Ketma-ket 403 ham blok deb hisoblanadi; istisno —
+    request(forbidden_ok=True): 403 kutilgan TO'G'RI javob bo'lgan probe'lar
+    (taqiqlangan fayl yoki katalog) sanoqqa kirmaydi. Bu faqat 403 SONIGA tegishli:
+    WAF imzosi bor javob va 429/503 har doim avvalgidek baholanadi.
 
 O'lchov muammosi istisno emas, Exchange.outcome: "response" dan boshqa har
 qanday natija measured=False — bu o'lchov xatosi, xavfsizlik topilmasi EMAS.
@@ -343,18 +346,20 @@ class ActiveTransport:
 
     # -- so'rov --------------------------------------------------------------
 
-    def request(self, method: str, url: str, *, body=None, origin=None) -> Exchange:
+    def request(self, method: str, url: str, *, body=None, origin=None,
+                forbidden_ok: bool = False) -> Exchange:
         """Bitta so'rov, redirect kuzatilmaydi. 429/503 da Retry-After kutilib
         qayta yuboriladi (har urinish budjetdan). Natija — Exchange; o'lchov
         muammosi istisno emas (outcome). Chaqiruvchi xatosi — ValueError.
         `origin` — yagona ixtiyoriy sarlavha (Origin: sxema://host[:port]); jurnalga
-        yoziladi. Boshqa header berib bo'lmaydi."""
+        yoziladi. Boshqa header berib bo'lmaydi. `forbidden_ok` — bu so'rovda 403
+        ketma-ket-403 sanog'iga qo'shilmaydi (so'rovning o'zini o'zgartirmaydi)."""
         method, target = self._validate(method, url, body)
         origin = self._validate_origin(origin)
         with self._lock:
             ids: list[str] = []
             while True:
-                ex = self._attempt(method, target, ids, origin)
+                ex = self._attempt(method, target, ids, origin, bool(forbidden_ok))
                 if ex is not None:
                     if not ex.measured:
                         self._incomplete = True
@@ -474,7 +479,8 @@ class ActiveTransport:
             self._incomplete = True
             return self._unsent(method, t, [], outcome, error)
 
-    def _attempt(self, method: str, t: _Target, ids: list, origin=None) -> Exchange | None:
+    def _attempt(self, method: str, t: _Target, ids: list, origin=None,
+                 forbidden_ok: bool = False) -> Exchange | None:
         """Bitta urinish. None — 429/503 dan keyin kutildi, qayta urinish kerak."""
         if self.stopped is not None:
             outcome = BUDGET_EXHAUSTED if self.stopped == BUDGET_EXHAUSTED else STOPPED
@@ -577,7 +583,9 @@ class ActiveTransport:
             self._clock.sleep(wait)
             return None
         self._throttled = 0
-        if raw.status == 403:
+        if raw.status == 403 and forbidden_ok:
+            pass                                     # kutilgan javob: sanoq o'zgarmaydi
+        elif raw.status == 403:
             self._forbidden += 1
             if self._forbidden >= MAX_CONSECUTIVE_403:
                 self.halt(BLOCKED)

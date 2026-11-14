@@ -25,6 +25,10 @@ ERROR_PATH = f"/sergak-{TOKEN}"
 FULL = GOOD_HEADERS + [("Permissions-Policy", "camera=(), microphone=()"),
                        ("Cross-Origin-Opener-Policy", "same-origin")]
 SEVEN = ["csp", "clickjacking", "xcto", "referrer", "permissions", "coop", "hsts"]
+# A1 ning yig'uvchi oxiridagi so'rovlari: A1.1 OPTIONS + A1.2 GET+Origin, keyin A1.5 (1) va
+# A1.3 (15 yo'l). A1.4 — bir darajali yo'llarda ota katalog yo'q (0 so'rov).
+A1_HEADERS, A1_BODIES = 2, 1 + 15
+A1_TAIL = A1_HEADERS + A1_BODIES
 
 
 def page(headers=GOOD_HEADERS, body=b"<html>", status=200):
@@ -66,7 +70,9 @@ def https_site(home_headers=GOOD_HEADERS, inner=None, error=None, http=None, hos
     """https://<host>/ — bosh sahifa; inner: {yo'l: javob}; http varianti — standart
     holatda shu yo'lning https'iga 301."""
     inner = dict(inner or {})
+    # Noma'lum yo'l (A1.3 fayllari, A1.4 kataloglari, A1.5 /%ff) — oddiy 404.
     routes = {("https", host, "/"): page(home_headers, links(*inner)),
+              ("https", host): page(home_headers, b"topilmadi", status=404),
               ("https", host, ERROR_PATH): error or page(home_headers, status=404),
               ("http", host): lambda call: redirect(f"https://{host}{call['target']}")}
     for path, response in inner.items():
@@ -95,18 +101,19 @@ def complete(t):
 
 def test_order_home_error_then_each_path_https_before_http(clock):
     s, t, site = run(clock, https_site(inner={"/a": page(), "/b": page()}))
-    assert site.seen() == [("https", "example.uz", "/"), ("https", "example.uz", ERROR_PATH),
+    assert site.seen()[:8] == [("https", "example.uz", "/"), ("https", "example.uz", ERROR_PATH),
                            ("https", "example.uz", "/a"), ("http", "example.uz", "/a"),
                            ("https", "example.uz", "/b"), ("http", "example.uz", "/b"),
                            ("https", "example.uz", "/"), ("https", "example.uz", "/")]   # A1
     # faqat tanasiz GET; A1.1 uchun oxiridan oldingi bitta OPTIONS
-    assert [c["method"] for c in site.calls] == ["GET"] * 6 + ["OPTIONS", "GET"]
+    assert [c["method"] for c in site.calls] == ["GET"] * 6 + ["OPTIONS"] + ["GET"] * 17
     assert all(set(c) == {"ip", "port", "host", "scheme", "method", "target", "headers",
                           "timeout", "ssl_context"} for c in site.calls)   # tana/payload yo'q
     assert all("?" not in c["target"] for c in site.calls)
-    assert len(site.calls) == t.used == len(t.probes) == 8           # hammasi transport orqali
+    assert len(site.calls) == t.used == len(t.probes) == 6 + A1_TAIL    # hammasi transport orqali
     assert complete(t) and s.links == 2
-    assert [c["port"] for c in site.calls] == [443, 443, 443, 80, 443, 80, 443, 443]
+    assert [c["port"] for c in site.calls][:8] == [443, 443, 443, 80, 443, 80, 443, 443]
+    assert {c["port"] for c in site.calls[8:]} == {443}              # A1 — faqat v0 origin'ida
 
 
 def test_error_page_path_is_random_16_hex(clock):
@@ -127,7 +134,7 @@ def test_at_most_twenty_inner_pages_are_requested(clock):
     inner = {f"/p{i}": page() for i in range(30)}
     s, t, site = run(clock, https_site(inner=inner))
     assert s.links == 20 and len(s.pages) == 20 and len(s.http) == 20
-    assert t.used == 1 + 1 + 20 * 2 + 2 and complete(t)              # + A1: OPTIONS va CORS
+    assert t.used == 1 + 1 + 20 * 2 + A1_TAIL and complete(t)        # + A1
 
 
 def test_other_origin_links_are_not_requested(clock):
@@ -193,7 +200,7 @@ def test_budget_exhaustion_marks_remaining_paths_not_measured(clock):
     assert [h.state for h in s.http] == ["redirect_https"] + ["not_measured"] * 5
     assert all("budget_exhausted" in p.reason for p in s.pages[2:])
     unsent = [p for p in t.probes if not p["sent"]]
-    assert len(unsent) == 11 and {p["outcome"] for p in unsent} == {"budget_exhausted"}
+    assert len(unsent) == 9 + A1_TAIL and {p["outcome"] for p in unsent} == {"budget_exhausted"}
     assert all(p.probe_ids for p in s.pages)                         # har biri jurnalga bog'langan
     f = InnerPageHeadersCheck().evaluate(s)
     assert f.status == Status.OK and "o'lchanmadi" in " ".join(f.observed)
@@ -301,7 +308,7 @@ def test_a0_2_no_links_is_not_applicable(clock):
     s, t, _ = run(clock, https_site())
     f = InnerPageHeadersCheck().evaluate(s)
     assert f.status == Status.NOT_APPLICABLE and "ichki havola topilmadi" in f.issues[0]
-    assert s.links == 0 and t.used == 4 and complete(t)              # v0, xato sahifa, A1 × 2
+    assert s.links == 0 and t.used == 2 + A1_TAIL and complete(t)    # v0, xato sahifa, A1
 
 
 def test_a0_2_only_redirecting_paths_is_not_applicable(clock):
@@ -375,7 +382,8 @@ def test_a0_3_redirect_is_not_applicable(clock, location):
     s, t, site = run(clock, https_site(error=redirect(location, 302)))
     f = ErrorPageHeadersCheck().evaluate(s)
     assert f.status == Status.NOT_APPLICABLE and "alohida xato sahifa yo'q" in f.issues[0]
-    assert s.error.state == "redirect" and complete(t) and len(site.calls) == 4   # kuzatilmagan
+    assert s.error.state == "redirect" and complete(t)
+    assert len(site.calls) == 2 + A1_TAIL                            # redirect kuzatilmagan
     assert s.variants == []                                          # c_k ga kirmaydi
 
 
@@ -432,7 +440,7 @@ def test_a0_4_http_to_http_redirect_is_not_followed_and_not_measured(clock):
     s, t, site = run(clock, https_site(inner={"/a": page()},
                                        http={"/a": redirect("http://www.example.uz/a")}))
     assert s.http[0].state == "not_measured" and "yakuniy sxema ko'rinmadi" in s.http[0].reason
-    assert not complete(t) and len(site.calls) == 6                  # redirect kuzatilmagan
+    assert not complete(t) and len(site.calls) == 4 + A1_TAIL        # redirect kuzatilmagan
 
 
 def test_a0_4_http_error_status_is_not_counted(clock):
@@ -667,6 +675,8 @@ def full_site(**kw):
     routes = https_site(**kw)
     # CLI xato sahifa yo'lini tasodifiy tanlaydi: noma'lum yo'l — xato sahifa javobi
     routes[("https", "example.uz")] = routes[("https", "example.uz", ERROR_PATH)]
+    if routes[("https", "example.uz")].status != 404:
+        routes[("https", "example.uz")] = page(status=404)
     routes[("https", "www.example.uz")] = page()
     routes[("http", "www.example.uz")] = redirect("https://www.example.uz/")
     return routes
@@ -693,7 +703,7 @@ def test_cli_table_shows_family_and_t_cov_with_scope(capsys):
     assert "T_cov =" not in out and "T_cov:" not in out
     assert "c_k (nazorat bo'yicha, 3 ta variant): csp 0.667 (2/3), clickjacking 0.667 (2/3), " \
            "xcto 1 (3/3)" in out
-    assert "So'rovlar: 12/150 · TO'LIQ" in out                       # 4 + v0 + xato + 2×2 + A1×2
+    assert "So'rovlar: 28/150 · TO'LIQ" in out               # 4 + v0 + xato + 2×2 + A1 (2 + 16)
 
 
 def test_cli_json_has_survey_and_page_controls_coverage(capsys):
@@ -710,7 +720,8 @@ def test_cli_json_has_survey_and_page_controls_coverage(capsys):
                         "reason"}
     assert cov["t_cov_page"] > 0 and cov["c"]["csp"] == {"c": 0.5, "measured": 2, "consistent": 1}
     assert set(doc["survey"]) == {"home", "chain", "error", "links", "pages", "http",
-                                  "http_skipped", "options", "cors"}
+                                  "http_skipped", "options", "cors", "verbose_error", "dirs",
+                                  "files"}
     assert doc["survey"]["home"]["url"] == "https://example.uz/"
     assert doc["survey"]["pages"][0]["cookies"] == [
         {"name": "sid", "result": ["missing", 0.0],
@@ -740,7 +751,8 @@ def test_cli_budget_exhausted_in_survey_returns_4_and_lists_paths(capsys):
     code, site = cli_scan(full_site(inner={f"/p{i}": page() for i in range(5)}), budget=8)
     out, err = capsys.readouterr()
     assert code == 4 and len(site.calls) == 8
-    assert out.count("O'LCHANMADI  a1.") == 2                        # A1 ham: budjet yetmadi
+    # A1 ham: budjet yetmadi (a1.4 — ota katalog yo'q: taalluqli emas)
+    assert out.count("O'LCHANMADI  a1.") == 4 and "TAALLUQLI EMAS  a1.4" in out
     assert "So'rovlar: 8/8 · TO'LIQ EMAS (sabab: budget_exhausted)" in out
     rows = [l for l in out.splitlines() if "a0.2" in l and "https://example.uz/p" in l]
     assert len(rows) == 5 and sum(l.startswith("o'lchanmadi") for l in rows) == 4

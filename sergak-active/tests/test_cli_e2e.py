@@ -12,7 +12,7 @@ import threading
 import pytest
 
 from sergak.cli import main
-from sergak_active import cli, transport as tr
+from sergak_active import cli, rules, transport as tr
 
 from conftest import GOOD_HEADERS, without
 
@@ -77,17 +77,22 @@ def test_end_to_end_table(site, capsys):
     assert "PASS  a0.1 header izchilligi: 2 ta variant bir xil (q = 1)" in out
     assert "PASS  a0.3 xato sahifa header'lari (q = 1)" in out
     assert "T_cov(page) = 0" in out and "ko'lam: faqat sahifa nazoratlari" in out
-    assert "So'rovlar: 6/150 · TO'LIQ" in out
-    # server ko'rgani: A0.1 — 2 ta GET ("/"), keyin v0 va xato sahifa, oxirida A1.2 ning
-    # Origin'li GET'i (A1.1 ning OPTIONS'iga bu server 501 beradi — do_OPTIONS yo'q);
-    # Host — host nomi, UA — shaffof
+    assert "So'rovlar: 22/150 · TO'LIQ" in out
+    # server ko'rgani: A0.1 — 2 ta GET ("/"), keyin v0 va xato sahifa, A1.2 ning Origin'li
+    # GET'i (A1.1 ning OPTIONS'iga bu server 501 beradi — do_OPTIONS yo'q), so'ng A1.5 (/%ff)
+    # va A1.3 ning 15 yo'li; Host — host nomi, UA — shaffof. Bu server har yo'lga bir xil
+    # HTML sahifa beradi: fayl imzolari mos kelmaydi — soxta topilma yo'q.
+    assert "TOZA  a1.3 ochiq qolgan xizmat fayllari [CWE-538]" in out and "OCHIQ" not in out
+    assert "TOZA  a1.5 batafsil xato xabarlari [CWE-209]" in out
+    assert [p for _, _, p, _ in site.seen[5:]] == ["/%ff"] + [
+        path for path, *_ in rules.EXPOSED_FILES + rules.POSITIVE_FILES]
     assert "TAALLUQLI EMAS  a1.1" in out and "HTTP 501: server OPTIONS ni qo'llamaydi" in out
     assert "TOZA  a1.2 CORS siyosati [CWE-942]" in out
     assert site.seen[4][:3] == ("GET", "example.uz", "/")
     assert [(m, h, p) for m, h, p, _ in site.seen[:3]] == [
         ("GET", "example.uz", "/"), ("GET", "www.example.uz", "/"), ("GET", "example.uz", "/")]
     method, host, path, _ = site.seen[3]
-    assert (method, host) == ("GET", "example.uz") and len(site.seen) == 5
+    assert (method, host) == ("GET", "example.uz") and len(site.seen) == 21
     assert path.startswith("/sergak-") and len(path) == len("/sergak-") + 16
     assert int(path[len("/sergak-"):], 16) >= 0                 # 16 hex, payload emas
     assert {ua for *_, ua in site.seen} == {tr.USER_AGENT}
@@ -107,10 +112,14 @@ def test_end_to_end_json_fail(site, capsys):
     assert (f["status"], f["quality"], f["phase"]) == ("misconfigured", 0.6, "active")
     assert [i.split(" ")[0] for i in f["issues"]] == ["csp", "xcto"]
     assert f["probe_ids"] == [p["id"] for p in doc["active"]["probes"]][:2] == ["p0001", "p0002"]
-    assert doc["complete"] is True and doc["active"]["budget"]["used"] == 6
-    assert [p["method"] for p in doc["active"]["probes"]] == ["GET"] * 4 + ["OPTIONS", "GET"]
+    assert doc["complete"] is True and doc["active"]["budget"]["used"] == 22
+    assert [p["method"] for p in doc["active"]["probes"]] == ["GET"] * 4 + ["OPTIONS"] + [
+        "GET"] * 17
     assert doc["active"]["probes"][5]["origin"] == "https://probe.sergak.invalid"
-    assert [f["status"] for f in doc["a1_findings"]] == ["not_applicable", "ok"]
+    assert [(f["check_id"], f["status"]) for f in doc["a1_findings"]] == [
+        ("a1_1_http_methods", "not_applicable"), ("a1_2_cors", "ok"),
+        ("a1_3_exposed_files", "ok"), ("a1_4_directory_listing", "not_applicable"),
+        ("a1_5_verbose_errors", "ok")]
     assert doc["coverage"]["scope"] == "page_controls"
     assert doc["active"]["scope"]["pinned"] == {"example.uz": "127.0.0.1",
                                                 "www.example.uz": "127.0.0.1"}
@@ -130,8 +139,8 @@ def test_end_to_end_redirect_and_missing_www(site, capsys):
     assert "TO'LIQ EMAS" in out and "skan TO'LIQ EMAS" in err
     assert "(scope'dan TASHQARI): kuzatilmadi" in out and "O'LCHANMADI  a0.1" in out
     assert "PASS  a0.3" in out
-    assert len(site.seen) == 5 and {h for _, h, _, _ in site.seen} == {"example.uz",
-                                                                     "www.example.uz"}
+    assert len(site.seen) == 21 and {h for _, h, _, _ in site.seen} == {"example.uz",
+                                                                      "www.example.uz"}
 
 
 def test_end_to_end_private_address_needs_flag(site, capsys):
@@ -148,4 +157,4 @@ def test_end_to_end_ip_target_like_help_example(site, capsys):
                  "--allow-private", "--i-understand"])
     out, _ = capsys.readouterr()
     assert code == 0 and "TAALLUQLI EMAS  a0.1" in out and site.resolved == []
-    assert len(site.seen) == 4
+    assert len(site.seen) == 20

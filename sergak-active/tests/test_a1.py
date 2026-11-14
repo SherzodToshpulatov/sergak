@@ -67,7 +67,7 @@ def test_active_rules_are_versioned_separately_from_core():
     assert rules.DANGEROUS_METHODS == ("PUT", "DELETE", "PATCH", "CONNECT", "TRACE")
     assert (rules.CWE_HTTP_METHODS, rules.CWE_CORS) == ("CWE-650", "CWE-942")
     assert rules.PROBE_ORIGIN == PROBE and PROBE.endswith(".invalid")    # RFC 2606
-    assert _imports(rules) == {"__future__"}                         # qoidalar tarmoqsiz
+    assert _imports(rules) == {"__future__", "re", "urllib.parse"}   # qoidalar tarmoqsiz
     assert "request(" not in inspect.getsource(rules)
 
 
@@ -264,7 +264,9 @@ def test_a1_2_is_one_plain_get_with_only_an_origin_header(clock):
     assert names == {"host", "user-agent", "accept", "accept-encoding", "connection", "origin"}
     assert all("sergak.invalid" not in c["host"] for c in site.calls)
     assert [p.get("origin") for p in t.probes].count(PROBE) == 1     # jurnalda
-    assert site.calls[-1] is probe and site.calls[-2]["method"] == "OPTIONS"   # A0 dan keyin
+    at = site.calls.index(probe)                                     # A0 dan keyin, OPTIONS dan so'ng
+    assert site.calls[at - 1]["method"] == "OPTIONS" and at == 5
+    assert ("https", "example.uz", "/a") in site.seen()[:at]
 
 
 def test_a1_2_measurement_error_is_not_a_defect(clock):
@@ -302,8 +304,10 @@ def test_a1_probes_go_to_the_final_home_page(clock):
         f"https://www.example.uz{call['target']}")
     s, _, site = run(clock, routes)
     assert s.options.url == s.cors.url == "https://www.example.uz/"
-    assert [(c["method"], c["host"]) for c in site.calls[-2:]] == [
-        ("OPTIONS", "www.example.uz"), ("GET", "www.example.uz")]
+    at = [c["method"] for c in site.calls].index("OPTIONS")
+    assert [(c["method"], c["host"], c["target"]) for c in site.calls[at:at + 2]] == [
+        ("OPTIONS", "www.example.uz", "/"), ("GET", "www.example.uz", "/")]
+    assert {c["host"] for c in site.calls[at:]} == {"www.example.uz"}    # A1.3–A1.5 ham
 
 
 def test_budget_exhausted_before_a1_marks_both_not_measured(clock):
@@ -319,7 +323,7 @@ def test_budget_exhausted_before_a1_marks_both_not_measured(clock):
         assert f.status == Status.NOT_MEASURED and "budget_exhausted" in f.issues[0]
         assert f.probe_ids and f.probe_ids[0] in {p["id"] for p in t.probes}   # jurnalda
     unsent = [p for p in t.probes if not p["sent"]]
-    assert [p["method"] for p in unsent] == ["OPTIONS", "GET"]
+    assert [p["method"] for p in unsent] == ["OPTIONS"] + ["GET"] * 17   # jim kesilmagan
     assert unsent[1]["origin"] == PROBE
 
 
@@ -408,8 +412,8 @@ def test_cli_defects_section_is_separate_and_has_cwe(capsys):
     assert f"javob        a1.1   OPTIONS https://example.uz/" in out
     assert "200 · Allow: GET, HEAD, PUT, DELETE" in out
     assert f"200 · ACAO: {PROBE}; ACAC: true" in out
-    assert "So'rovlar: 8/150 · TO'LIQ" in out
-    assert [c["method"] for c in site.calls] == ["GET"] * 6 + ["OPTIONS", "GET"]
+    assert "So'rovlar: 24/150 · TO'LIQ" in out
+    assert [c["method"] for c in site.calls] == ["GET"] * 6 + ["OPTIONS"] + ["GET"] * 17
 
 
 def test_cli_clean_site_shows_toza(capsys):
@@ -429,11 +433,11 @@ def test_cli_json_a1_findings_are_separate(capsys):
         "a0_1_header_consistency", "a0_2_inner_page_headers", "a0_3_error_page_headers",
         "a0_4_deep_https_redirect", "a0_5_cookie_consistency"]       # A0 — o'zgarmagan
     assert [(f["check_id"], f["status"], f["quality"], f["cwe"], f["phase"])
-            for f in doc["a1_findings"]] == [
+            for f in doc["a1_findings"][:2]] == [
         ("a1_1_http_methods", "misconfigured", 0.0, "CWE-650", "active"),
         ("a1_2_cors", "misconfigured", 0.0, "CWE-942", "active")]
     journal = {p["id"]: p for p in doc["active"]["probes"]}
-    options_id, cors_id = (f["probe_ids"][0] for f in doc["a1_findings"])
+    options_id, cors_id = (f["probe_ids"][0] for f in doc["a1_findings"][:2])
     assert journal[options_id]["method"] == "OPTIONS" and "origin" not in journal[options_id]
     assert (journal[cors_id]["method"], journal[cors_id]["origin"]) == ("GET", PROBE)
     assert doc["survey"]["options"] == {
@@ -455,8 +459,8 @@ def test_cli_a1_defects_do_not_change_coverage_or_a0_findings(capsys):
     assert clean["coverage"] == dirty["coverage"]
     strip = lambda fs: [{k: v for k, v in f.items() if k != "observed"} for f in fs]
     assert strip(clean["findings"]) == strip(dirty["findings"])
-    assert [f["status"] for f in clean["a1_findings"]] == ["ok", "ok"]
-    assert [f["status"] for f in dirty["a1_findings"]] == ["misconfigured", "misconfigured"]
+    assert [f["status"] for f in clean["a1_findings"][:2]] == ["ok", "ok"]
+    assert [f["status"] for f in dirty["a1_findings"][:2]] == ["misconfigured", "misconfigured"]
 
 
 def test_cli_budget_cut_before_a1_returns_4(capsys):

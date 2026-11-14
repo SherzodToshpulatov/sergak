@@ -6,9 +6,17 @@ qoidalaridan alohida, active-rules-vX teglari bilan versiyalanadi. Qoida
 o'zgarsa — ACTIVE_RULES_VERSION ham o'zgaradi (hisobotda ikkalasi yoziladi:
 rules_version — yadro, active_rules_version — shu modul).
 
-Bu modul tarmoqqa chiqmaydi: faqat javob header'laridagi E'LONni baholaydi.
+Bu modul tarmoqqa chiqmaydi: faqat javob header'laridagi E'LONni (A1.1, A1.2) va
+javob tanasining BOSHIDAGI imzoni (A1.3–A1.5) baholaydi.
+
+Imzo jadvallari kichik va konservativ: maqsad — soxta topilma kam bo'lishi. Nuqson
+uchun ANIQ imzo kerak (shunchaki 200 javob yetmaydi). Imzo faqat tananing birinchi
+HEAD_BYTES baytida qidiriladi; funksiyalar faqat imzo NOMINI (yoki None) qaytaradi —
+mos kelgan matn hech qachon qaytarilmaydi (AD-7: tana va uning parchasi saqlanmaydi).
 """
 from __future__ import annotations
+
+import re
 
 ACTIVE_RULES_VERSION = "active-rules-v1"
 
@@ -61,3 +69,129 @@ def cors_policy(acao_values, acac_values, probe_origin: str = PROBE_ORIGIN) -> s
     if "*" in acao:
         return WILDCARD_WITH_CREDENTIALS if credentials else WILDCARD
     return RESTRICTED
+
+
+# --- A1.3–A1.5: javob tanasi boshidagi imzolar ------------------------------------
+HEAD_BYTES = 4096                    # imzo faqat shu qismda qidiriladi
+
+
+def _head(body: bytes) -> str:
+    """Tananing boshi matn sifatida (latin-1: har bayt — bitta belgi, xatosiz)."""
+    return bytes(body[:HEAD_BYTES]).decode("latin-1")
+
+
+_HTML = re.compile(r"<\s*(?:!doctype\s+html|html|head|body|title)\b", re.IGNORECASE)
+
+
+def looks_like_html(body: bytes) -> bool:
+    return bool(_HTML.search(_head(body)))
+
+
+# A1.3: (yo'l, imzo nomi, imzo, HTML tanada ham amal qiladimi).
+# Fayl imzolari HTML tanaga mos kelmaydi (html=False): har qanday yo'lga 200 bilan
+# oddiy sahifa qaytaradigan sayt ("soft 404") soxta topilma bermasligi uchun.
+CWE_EXPOSED_FILES = "CWE-538"
+_M = re.MULTILINE
+EXPOSED_FILES = (
+    ("/.git/HEAD", "git_head", re.compile(r"\A(?:ref: refs/|[0-9a-f]{40}\s*\Z)"), False),
+    ("/.git/config", "git_config", re.compile(r"^\s*\[core\]", _M), False),
+    ("/.env", "dotenv", re.compile(r"^(?:export\s+)?[A-Z][A-Z0-9_]*=", _M), False),
+    ("/.svn/entries", "svn_entries",
+     re.compile(r"\A\d{1,3}\s*(?:\Z|\n\s*\n?dir\s*\n)"), False),
+    ("/.hg/requires", "hg_requires",
+     re.compile(r"^(?:revlogv1|store|fncache|dotencode|generaldelta)\s*$", _M), False),
+    ("/server-status", "apache_status", re.compile(r"Apache Server Status"), True),
+    ("/.htaccess", "htaccess", re.compile(
+        r"^\s*(?:RewriteEngine|RewriteRule|RewriteCond|AuthType|AuthUserFile|<IfModule|<Files"
+        r"|Deny\s+from|Require\s+\w|ErrorDocument\s+\d|DirectoryIndex)\b",
+        _M | re.IGNORECASE), False),
+    ("/.DS_Store", "ds_store", re.compile(r"\A\x00\x00\x00\x01Bud1"), False),
+    ("/config.php.bak", "php_source", re.compile(r"\A\s*<\?php"), False),
+    ("/wp-config.php.bak", "php_source", re.compile(r"\A\s*<\?php"), False),
+    ("/.aws/credentials", "aws_credentials",
+     re.compile(r"^\s*(?:\[default\]|aws_access_key_id\s*=)", _M | re.IGNORECASE), False),
+    ("/backup.sql", "sql_dump", re.compile(
+        r"\A\s*-- (?:MySQL|MariaDB) dump|\A\s*-- PostgreSQL database dump"
+        r"|^(?:CREATE TABLE|INSERT INTO|DROP TABLE IF EXISTS)\b", _M), False),
+    ("/dump.sql", "sql_dump", re.compile(
+        r"\A\s*-- (?:MySQL|MariaDB) dump|\A\s*-- PostgreSQL database dump"
+        r"|^(?:CREATE TABLE|INSERT INTO|DROP TABLE IF EXISTS)\b", _M), False),
+    ("/phpinfo.php", "phpinfo", re.compile(r"phpinfo\(\)(?s:.*)PHP Version|PHP Version(?s:.*)phpinfo\(\)"),
+     True),
+)
+# Yaxshi belgi: bor bo'lsa — ijobiy kuzatuv, nuqson EMAS (RFC 9116).
+POSITIVE_FILES = (
+    ("/.well-known/security.txt", "security_txt",
+     re.compile(r"^Contact:\s*\S", _M | re.IGNORECASE), False),
+)
+MAX_EXPOSED_PATHS = 15
+assert len(EXPOSED_FILES) + len(POSITIVE_FILES) <= MAX_EXPOSED_PATHS
+
+
+def file_signature_matches(pattern, html_ok: bool, status: int, body: bytes) -> bool:
+    """Fayl ochiqmi: FAQAT 2xx + imzo mos (+ fayl imzosi uchun tana HTML emas)."""
+    if not 200 <= status < 300:
+        return False
+    if not html_ok and looks_like_html(body):
+        return False
+    return bool(pattern.search(_head(body)))
+
+
+# A1.4: avtomatik katalog ro'yxati (Apache/nginx, Python http.server, IIS).
+CWE_DIRECTORY_LISTING = "CWE-548"
+MAX_PARENT_DIRS = 10
+LISTING_SIGNATURES = (
+    ("index_of_title", re.compile(r"<title>\s*Index of /", re.IGNORECASE)),
+    ("index_of_h1", re.compile(r"<h1>\s*Index of /", re.IGNORECASE)),
+    ("directory_listing_for", re.compile(r"Directory listing for /", re.IGNORECASE)),
+    ("to_parent_directory", re.compile(r"\[To Parent Directory\]", re.IGNORECASE)),
+)
+
+# A1.5: batafsil xato — stack trace, debug sahifasi, framework versiyasi, ichki yo'l.
+# Xato sahifasi ostidagi nginx/Apache versiya satri bu yerda YO'Q (deyarli har
+# serverda bor — shovqin).
+CWE_VERBOSE_ERRORS = "CWE-209"
+ERROR_PATH = "/%ff"                  # noto'g'ri URL kodlash; payload emas
+ERROR_SIGNATURES = (
+    ("python_traceback", re.compile(r"Traceback \(most recent call last\)")),
+    ("php_error", re.compile(
+        r"\b(?:Fatal error|Parse error|Warning|Notice)\b[^\n]{0,300}? on line (?:<b>)?\d+"
+        r"|\.php(?:</b>)? on line (?:<b>)?\d+")),
+    ("java_stack", re.compile(
+        r"\bat [\w.$]+\([\w$]+\.java:\d+\)|\bjava\.lang\.\w+(?:Exception|Error)\b")),
+    ("dotnet_error", re.compile(r"Server Error in '[^'\n]*' Application|\bat System\.[\w.]+\(")),
+    ("node_stack", re.compile(r"\bat [^\n]{1,120}\((?:/|[A-Z]:\\)[^)\n]{1,200}\.js:\d+:\d+\)")),
+    ("django_debug", re.compile(
+        r"seeing this error because you have\s*<code>DEBUG = True</code>")),
+    ("werkzeug_debugger", re.compile(r"Werkzeug Debugger|werkzeug\.debug")),
+    ("tomcat_version", re.compile(r"Apache Tomcat/\d")),
+    ("internal_path", re.compile(
+        r"/var/www/|/usr/share/nginx/|/home/[\w.-]+/(?:public_html|www|htdocs)/"
+        r"|[A-Z]:\\(?:inetpub|xampp|wamp)\\")),
+)
+
+
+def first_signature(body: bytes, table) -> str | None:
+    """Jadvaldagi birinchi mos imzoning NOMI yoki None. Matn qaytarilmaydi."""
+    head = _head(body)
+    for name, pattern in table:
+        if pattern.search(head):
+            return name
+    return None
+
+
+def parent_directories(urls, limit: int = MAX_PARENT_DIRS) -> list[str]:
+    """Berilgan (mavjud) URL'larning ajdod kataloglari, ildizdan tashqari:
+    /a/b/c -> /a/, /a/b/. Yangi yo'l o'ylab topilmaydi; takrorsiz, ko'pi `limit`."""
+    from urllib.parse import urlsplit
+    out: list[str] = []
+    for url in urls:
+        parts = urlsplit(url)
+        segments = [x for x in parts.path.split("/")[:-1] if x]
+        for i in range(1, len(segments) + 1):
+            full = f"{parts.scheme}://{parts.netloc}/" + "/".join(segments[:i]) + "/"
+            if full not in out:
+                out.append(full)
+                if len(out) >= limit:
+                    return out
+    return out
