@@ -1,7 +1,7 @@
 """Aktiv check'lar — "sergak.checks" entry point'i shu modulni yuklaydi.
 
 Import paytida check'lar yadro registriga @register orqali yoziladi (A0 oilasi:
-a0_1.py … a0_5.py; A1: a1_1.py … a1_5.py). run_active — `sergak active` buyrug'i boshqaruvni shu
+a0_1.py … a0_5.py; A1: a1_1.py … a1_5.py; A2: a2_1.py). run_active — `sergak active` buyrug'i boshqaruvni shu
 funksiyaga beradi: yadro uni yuklangan plagin modulidan nomi bo'yicha oladi.
 Tatbiq — sergak_active.cli (chaqiruv paytida import qilinadi: cli shu paketdagi
 check'larni import qiladi, aylanma import bo'lmasligi uchun)."""
@@ -17,9 +17,10 @@ from sergak_active.checks import a1_2  # noqa: F401  a1_2_cors
 from sergak_active.checks import a1_3  # noqa: F401  a1_3_exposed_files
 from sergak_active.checks import a1_4  # noqa: F401  a1_4_directory_listing
 from sergak_active.checks import a1_5  # noqa: F401  a1_5_verbose_errors
+from sergak_active.checks import a2_1  # noqa: F401  a2_1_reflected_xss (faqat --active-vuln)
 
 __all__ = ["run_active", "a0_1", "a0_2", "a0_3", "a0_4", "a0_5", "a1_1", "a1_2", "a1_3",
-           "a1_4", "a1_5"]
+           "a1_4", "a1_5", "a2_1"]
 
 
 def run_active(args, **kwargs) -> int:

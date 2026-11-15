@@ -10,13 +10,18 @@ Tanlash qoidalari:
     * statik fayllar (rasm, uslub, skript, arxiv, ...) o'tkazib yuboriladi;
     * sahifaning o'zi va takrorlar o'tkaziladi; ko'pi bilan MAX_PATHS (20);
     * HTML'ning faqat birinchi MAX_HTML_BYTES (64 KB) qismi o'qiladi.
+
+extract_parametrized (A2, AD-17): shu HTML'dagi query'si BOR same-origin + scope
+URL'lar — parametrlari saqlanadi (A2.1 faqat mavjud GET parametrlarini sinaydi,
+yangisini o'ylab topmaydi). extract_paths dan ALOHIDA: A0.2 hamon yo'l-only.
 """
 from __future__ import annotations
 
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urljoin, urlsplit, urlunsplit
 
 MAX_PATHS = 20
+MAX_PARAM_URLS = 10            # A2: parametrli URL'lar chegarasi
 MAX_HTML_BYTES = 64 * 1024
 
 STATIC_EXTENSIONS = frozenset({
@@ -98,3 +103,60 @@ def extract_paths(body: bytes, page_url: str, in_scope, limit: int = MAX_PATHS) 
         if len(out) >= limit:
             break
     return out
+
+
+def extract_parametrized(body: bytes, page_url: str, in_scope,
+                         limit: int = MAX_PARAM_URLS) -> list[str]:
+    """Bosh sahifa HTML'idagi `<a href>` lardan query'si BOR same-origin + scope
+    URL'lar (to'liq, parametrlari bilan), hujjatdagi tartibda, takrorsiz
+    (sxema+host+port+yo'l+query bo'yicha). A2.1 shu URL'lardagi MAVJUD parametrlarni
+    sinaydi; yangi parametr o'ylab topilmaydi (AD-17). Yo'l-only A0.2 dan alohida."""
+    origin = _origin(page_url)
+    if origin is None:
+        return []
+    parser = _Anchors()
+    try:
+        parser.feed(bytes(body[:MAX_HTML_BYTES]).decode("utf-8", errors="replace"))
+        parser.close()
+    except Exception:  # noqa: BLE001
+        pass
+    base = urljoin(page_url, parser.base) if parser.base else page_url
+    seen, out = set(), []
+    for href in parser.hrefs:
+        try:
+            parts = urlsplit(urljoin(base, href))
+        except ValueError:
+            continue
+        if not parts.query:
+            continue
+        pairs = parse_qsl(parts.query, keep_blank_values=True)
+        if not pairs:
+            continue
+        full = urlunsplit((parts.scheme, parts.netloc, parts.path or "/", parts.query, ""))
+        if (_origin(full) != origin or not in_scope(origin[1]) or full in seen
+                or _is_static(parts.path or "/")):      # statik fayl + cache-buster: sinalmaydi
+            continue
+        seen.add(full)
+        out.append(full)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def query_params(url: str) -> list[str]:
+    """URL'dagi query parametr nomlari (tartibi bilan, takrorsiz)."""
+    names = []
+    for name, _ in parse_qsl(urlsplit(url).query, keep_blank_values=True):
+        if name not in names:
+            names.append(name)
+    return names
+
+
+def set_param(url: str, name: str, value: str) -> str:
+    """Bitta parametr qiymatini almashtiradi; boshqalari o'zgarmaydi (tartib saqlanadi)."""
+    from urllib.parse import urlencode
+    parts = urlsplit(url)
+    pairs = [(k, value if k == name else v)
+             for k, v in parse_qsl(parts.query, keep_blank_values=True)]
+    return urlunsplit((parts.scheme, parts.netloc, parts.path or "/",
+                       urlencode(pairs), ""))

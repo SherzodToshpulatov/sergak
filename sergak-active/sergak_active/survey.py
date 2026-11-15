@@ -20,7 +20,9 @@ Tartib (navbatma-navbat, parallellik yo'q):
        javobida stack trace / debug imzosi bormi;
     6. A1.4 — 3-qadamdagi MAVJUD yo'llarning ajdod kataloglari (≤ 10, yangi yo'l
        o'ylab topilmaydi); allaqachon so'ralgan yo'lga qayta so'rov yuborilmaydi;
-    7. A1.3 — qat'iy ro'yxatdagi ≤ 15 yo'l (rules.EXPOSED_FILES), har biriga bitta GET.
+    7. A1.3 — qat'iy ro'yxatdagi ≤ 15 yo'l (rules.EXPOSED_FILES), har biriga bitta GET;
+    8. A2.1 (faqat --active-vuln) — bosh sahifadan topilgan parametrli URL'larning
+       mavjud GET parametrlariga inert marker (AD-16..AD-19); payload emas, bajarilmaydi.
 5–7-qadamlarda javob tanasining faqat BOSHIDA imzo qidiriladi va tana shu zahoti
 tashlanadi: saqlanadigani — yo'l, status, hajm, imzo NOMI va mos/mos emas (AD-7).
 A1.3/A1.4 so'rovlari forbidden_ok bilan yuboriladi: taqiqlangan fayl/katalog uchun
@@ -49,11 +51,15 @@ from urllib.parse import urljoin
 
 from sergak_active.core_rules import (PAGE_CONTROL_IDS, assess_cookies, assess_headers,
                                       comparable, passive_findings)
-from sergak_active.links import extract_paths
-from sergak_active.rules import (ERROR_PATH, ERROR_SIGNATURES, EXPOSED_FILES,
+from sergak_active.links import (extract_parametrized, extract_paths, MAX_HTML_BYTES,
+                                 query_params, set_param)
+from sergak_active.rules import (CONFIDENCE, ERROR_PATH, ERROR_SIGNATURES, EXPOSED_FILES,
                                  LISTING_SIGNATURES, POSITIVE_FILES, PROBE_ORIGIN,
                                  declared_methods, file_signature_matches, first_signature,
-                                 parent_directories)
+                                 is_html_response, make_marker, NON_HTML, NONE,
+                                 parent_directories, reflection_context)
+
+MAX_PARAM_PROBES = 30            # A2.1: jami (URL, parametr) so'rovlari chegarasi (AD-17)
 from sergak_active.scope import ScopeError, normalize_host
 
 # Holatlar va redirect statuslari A0.1 bilan umumiy (checks/a0_1.py shu yerdan oladi;
@@ -204,6 +210,32 @@ class BodyProbe:
 
 
 @dataclass
+class ParamProbe:
+    """A2.1: bitta (URL, parametr) ga inert marker qo'yib yuborilgan so'rov natijasi.
+    AD-7: javob tanasi ham, marker atrofidagi oyna matni ham SAQLANMAYDI — faqat
+    parametr nomi, kontekst enumi, ishonch darajasi, status va Content-Type turi."""
+    url: str                     # sinalgan URL (marker qo'yilmagan ko'rinishi)
+    parameter: str
+    state: str = NOT_MEASURED    # response | not_measured
+    status: int | None = None
+    html: bool = False           # javob text/html mi
+    context: str | None = None   # reflection konteksti (rules); None — o'lchanmagan
+    confidence: str | None = None    # yuqori/past yoki None (signal yo'q)
+    reason: str | None = None
+    probe_ids: list = field(default_factory=list)
+
+    @property
+    def measured(self) -> bool:
+        return self.state != NOT_MEASURED
+
+    def to_dict(self) -> dict:
+        return {"url": self.url, "parameter": self.parameter, "state": self.state,
+                "measured": self.measured, "status": self.status, "html": self.html,
+                "context": self.context, "confidence": self.confidence, "reason": self.reason,
+                "probe_ids": list(self.probe_ids)}
+
+
+@dataclass
 class Survey:
     home: Page | None = None                 # v0 — yakuniy bosh sahifa
     chain: list = field(default_factory=list)        # v0 gacha bo'lgan redirect zanjiri
@@ -218,6 +250,7 @@ class Survey:
     verbose_error: BodyProbe | None = None   # A1.5
     dirs: list | None = None                 # A1.4: BodyProbe (None — bosqichga yetilmagan)
     files: list | None = None                # A1.3: BodyProbe
+    params: list | None = None               # A2.1: ParamProbe (None — A2 o'chiq/yetilmagan)
 
     @property
     def variants(self) -> list:
@@ -240,7 +273,8 @@ class Survey:
                 "verbose_error": (None if self.verbose_error is None
                                   else self.verbose_error.to_dict()),
                 "dirs": None if self.dirs is None else [d.to_dict() for d in self.dirs],
-                "files": None if self.files is None else [f.to_dict() for f in self.files]}
+                "files": None if self.files is None else [f.to_dict() for f in self.files],
+                "params": None if self.params is None else [p.to_dict() for p in self.params]}
 
 
 def redirect_target(base: str, location: str):
@@ -452,12 +486,48 @@ def _measure_files(transport, origin: str) -> list:
     return out
 
 
+def _measure_param(transport, url: str, parameter: str) -> ParamProbe:
+    """Bitta (URL, parametr): shu parametr inert markerga almashtiriladi (boshqalari
+    o'zgarmaydi), 1 ta GET. Javobda marker qidiriladi va KONTEKST aniqlanadi; tana
+    va oyna matni saqlanmaydi (AD-7)."""
+    marker = make_marker()
+    probe = ParamProbe(url=url, parameter=parameter)
+    ex = transport.request("GET", set_param(url, parameter, marker))
+    probe.probe_ids = list(ex.probe_ids)
+    probe.status = ex.status
+    if not ex.measured:
+        probe.reason = _unmeasured(ex)
+        return probe
+    probe.state = RESPONSE
+    probe.html = is_html_response(ex.header("content-type"))
+    context = reflection_context(bytes(ex.body[:MAX_HTML_BYTES]).decode("latin-1"), marker)
+    if probe.html:
+        probe.context = context
+        probe.confidence = CONFIDENCE.get(context)       # yuqori/past yoki None
+    else:                                                # text/html emas: reflection XSS emas
+        probe.context = NON_HTML if context != NONE else NONE
+    return probe
+
+
+def _measure_params(transport, home_body: bytes, home_url: str, in_scope) -> list:
+    """A2.1: bosh sahifadan topilgan parametrli URL'larning MAVJUD parametrlarini
+    navbatma-navbat sinaydi (AD-17). Jami ko'pi MAX_PARAM_PROBES so'rov."""
+    out = []
+    for url in extract_parametrized(home_body, home_url, in_scope):
+        for name in query_params(url):
+            if len(out) >= MAX_PARAM_PROBES:
+                return out
+            out.append(_measure_param(transport, url, name))
+    return out
+
+
 def _origin(url: str) -> str:
     parts = urlsplit(url)
     return f"{parts.scheme}://{parts.netloc}"
 
 
-def collect(transport, target, survey: Survey | None = None, token: str | None = None) -> Survey:
+def collect(transport, target, survey: Survey | None = None, token: str | None = None,
+            active_vuln: bool = False) -> Survey:
     """Yig'adi. `survey` berilsa — natija shu obyektga yozib boriladi (skan uzilsa
     ham shu paytgacha yig'ilgani chaqiruvchida qoladi). `token` — xato sahifa
     yo'li uchun (testlar); berilmasa tasodifiy 16 hex."""
@@ -507,6 +577,10 @@ def collect(transport, target, survey: Survey | None = None, token: str | None =
     s.verbose_error = _measure_verbose_error(transport, origin)
     s.dirs = _measure_dirs(transport, s)
     s.files = _measure_files(transport, origin)
+
+    # 8. A2.1 (faqat --active-vuln): mavjud GET parametrlariga inert marker
+    if active_vuln:
+        s.params = _measure_params(transport, final.body, home.url, transport.gate.in_scope)
     return s
 
 

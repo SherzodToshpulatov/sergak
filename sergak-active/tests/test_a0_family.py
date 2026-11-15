@@ -721,7 +721,9 @@ def test_cli_json_has_survey_and_page_controls_coverage(capsys):
     assert cov["t_cov_page"] > 0 and cov["c"]["csp"] == {"c": 0.5, "measured": 2, "consistent": 1}
     assert set(doc["survey"]) == {"home", "chain", "error", "links", "pages", "http",
                                   "http_skipped", "options", "cors", "verbose_error", "dirs",
-                                  "files"}
+                                  "files", "params"}
+    assert doc["survey"]["params"] is None                      # A2 o'chiq: --active-vuln yo'q
+    assert doc["a2_findings"] == []
     assert doc["survey"]["home"]["url"] == "https://example.uz/"
     assert doc["survey"]["pages"][0]["cookies"] == [
         {"name": "sid", "result": ["missing", 0.0],

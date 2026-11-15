@@ -70,6 +70,25 @@ raqami bilan; ular P/E/T va `T_cov(page)` ga **kirmaydi**.
   budjetdan sanaladi; budjet yetmasa — "o'lchanmadi", skan "to'liq emas". Butun skan eng ko'pi
   bilan 79 ta so'rov yuboradi (standart budjet 150).
 
+**A2 — zaiflik aniqlash (ixtiyoriy, standart o'chiq).** `--active-vuln` **va** `--i-understand`
+ikkalasi berilganda yoqiladi (AD-18). A2 birinchi marta **payload** yuboradi — lekin zararsiz,
+aniqlash darajasida. Asosiy tamoyil (AD-16): A2 "XSS topdim" demaydi, balki **signal + ishonch
+darajasini** (yuqori/past) qaytaradi.
+
+| check | nima qiladi | signal |
+|---|---|---|
+| **A2.1** reflected XSS (CWE-79) | bosh sahifadagi havolalardan topilgan **mavjud** GET parametrlarga (AD-17) navbatma-navbat inert belgi (`sgk`+8 hex, alfanumerik — bajarilmaydi) qo'yib, 1 ta `GET`; belgi qaysi kontekstda qaytganini o'qiydi | filtrlanmagan HTML matnida → **yuqori**; atribut qiymatida (tirnoq ichida) → **past** |
+
+- **"Yo'q/kodlangan" xavfsiz**: belgi qaytmasa, HTML-kodlangan (`&lt;`) bo'lsa yoki javob
+  `text/html` emas (JSON) bo'lsa — reflection bo'lsa ham **zaiflik emas** (soxta topilma filtri).
+- Faqat **mavjud** parametrlar sinaladi (`<a href="...?param=">`); yangi parametr o'ylab
+  topilmaydi, POST yuborilmaydi. Ko'pi 10 parametrli URL, jami ≤ 30 so'rov.
+- **AD-7**: javob tanasi ham, belgi atrofidagi oyna matni ham saqlanmaydi — faqat parametr,
+  kontekst (enum), ishonch darajasi, status va Content-Type turi.
+- Natijalar alohida **"ZAIFLIKLAR"** bo'limida (A1 "NUQSONLAR"dan ham ajratilgan), har biri
+  CWE + ishonch darajasi bilan; `--json` da `a2_findings`. Ular ham P/E/T va `T_cov(page)` ga
+  **kirmaydi** (AD-9).
+
 **Ikki xil son.** Har check'ning `q` si *sahifa* bo'yicha: o'sha sahifada nechta nazorat bosh
 sahifa darajasida (A0.2 da — eng zaif sahifa). `c_k` esa *nazorat* bo'yicha: shu nazorat nechta
 variantda bosh sahifa darajasida. `T_cov(page) = (E − E_act) / E`, bu yerda `E` — bosh sahifaning
@@ -141,6 +160,10 @@ NUQSON  a1.1 e'lon qilingan HTTP metodlari [CWE-650]
   - Allow sarlavhasida holat o'zgartiruvchi/xavfli metodlar e'lon qilingan: PUT, DELETE (CWE-650). Metodlar chaqirilmadi — faqat e'lon o'qildi
 TOZA  a1.2 CORS siyosati [CWE-942]
 
+ZAIFLIKLAR (A2 — signal + ishonch darajasi; P/E/T va T_cov(page) ga kirmaydi)
+SIGNAL  a2.1 aks etgan XSS signali [CWE-79] · ishonch yuqori
+  - q (…/search?q=hi&lang=uz): marker filtrlanmagan HTML matnida qaytdi — ishonch yuqori (CWE-79)
+
 So'rovlar: 12/150 · TO'LIQ
 ```
 
@@ -170,15 +193,17 @@ keng wildcard qabul qilinmaydi.
 | `--json` | natija JSON ko'rinishida stdout'ga (xabarlar stderr'ga) |
 
 `--json` tarkibi: `plugin_version`, `rules_version` (yadro qoidalari — A0 shularga tayanadi),
-`active_rules_version` (plaginning o'z qoidalari — A1), `target`, `complete`, `stop_reason`, `variants` (A0.1:
+`active_rules_version` (plaginning o'z qoidalari — A1, A2), `target`, `complete`, `stop_reason`, `variants` (A0.1:
 har variant holati va beshta xavfsizlik header'i), `survey` (bosh sahifa, xato sahifa, ichki
 sahifalar va `http://` variantlari: holat, yettita header, yadro bahosi, sahifa bo'yicha `q`,
 cookie nomlari), `coverage` (`label: "T_cov(page)"`, `scope: "page_controls"`, `E`, `E_act`,
 `t_cov_page`, har nazorat uchun `c`), `findings` (A0; Sergak `Finding` formati,
 `phase: "active"`, `probe_ids`), `a1_findings` (A1 nuqsonlari — alohida, `cwe` bilan; `coverage`
-ga kirmaydi), `active` (scope, so'rovlar jurnali, budjet). `survey` da A1 uchun `options`
-(e'lon qilingan metodlar), `cors` (ACAO/ACAC qiymatlari), `verbose_error`, `dirs` va `files`
-(har biri: yo'l, status, hajm, imzo nomi, mos/mos emas — tana yo'q) ham bor. Javob tanasi, cookie qiymatlari va
+ga kirmaydi), `a2_findings` (A2 zaifliklari — alohida, har biri `confidence` va `reflections`
+[parametr, url, kontekst, ishonch, cwe]; faqat `--active-vuln` bilan to'ladi), `active` (scope,
+so'rovlar jurnali, budjet). `survey` da A1 uchun `options` (e'lon qilingan metodlar), `cors`
+(ACAO/ACAC qiymatlari), `verbose_error`, `dirs`, `files` va A2 uchun `params` (parametr,
+kontekst, ishonch, Content-Type turi — tana yo'q) ham bor. Javob tanasi, cookie qiymatlari va
 boshqa header'lar saqlanmaydi. Dastur diskka hech narsa yozmaydi.
 
 ### Chiqish kodlari

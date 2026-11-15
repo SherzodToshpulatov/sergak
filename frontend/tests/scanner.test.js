@@ -78,7 +78,10 @@ describe('/scanner statik sahifasi', () => {
     }
     expect(uz).toMatch(/ochiq-qolgan xizmat fayllari/);
     expect(uz).toMatch(/mazmuni hech qachon saqlanmaydi/);
+    expect(uz).toMatch(/zararsiz noyob belgi bilan reflection/);
+    expect(uz).toMatch(/belgi\s+bajarilmaydi va hech narsa o.zgartirmaydi/);
     expect(en).toMatch(/contents\s+are never stored/);
+    expect(en).toMatch(/harmless unique token that is never executed/);
     // sahifada tilga olingan fayllar plaginning qat'iy ro'yxatida bor
     const rules = readFileSync(
       new URL('../../sergak-active/sergak_active/rules/__init__.py', import.meta.url), 'utf8');

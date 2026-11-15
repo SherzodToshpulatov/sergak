@@ -17,8 +17,9 @@ mos kelgan matn hech qachon qaytarilmaydi (AD-7: tana va uning parchasi saqlanma
 from __future__ import annotations
 
 import re
+import secrets
 
-ACTIVE_RULES_VERSION = "active-rules-v1"
+ACTIVE_RULES_VERSION = "active-rules-v2"
 
 # --- A1.1: server e'lon qilgan HTTP metodlari (Allow) --------------------------
 # Holat o'zgartiruvchi yoki xavfli metodlar. Bu ro'yxat faqat Allow sarlavhasidagi
@@ -195,3 +196,64 @@ def parent_directories(urls, limit: int = MAX_PARENT_DIRS) -> list[str]:
                 if len(out) >= limit:
                     return out
     return out
+
+
+# --- A2.1: reflected XSS signali (DECISIONS.md: AD-16, AD-19) ----------------------
+# A2 "XSS topdim" demaydi: SIGNAL + tasdiq darajasini qaytaradi. Marker INERT —
+# faqat alfanumerik (sgk + 8 hex), maxsus belgisiz: markerning o'zi reflection'ni
+# buzmaydi va hech qachon bajarilmaydi. Kontekst javobdagi marker ATROFIDAGI
+# belgilardan aniqlanadi; marker atrofida (± CONTEXT_WINDOW bayt) oyna faqat
+# tasnif uchun vaqtincha ishlatiladi, saqlanmaydi (AD-7).
+CWE_REFLECTED_XSS = "CWE-79"
+MARKER_RE = re.compile(r"\Asgk[0-9a-f]{8}\Z")
+CONTEXT_WINDOW = 32
+
+# Reflection konteksti (tasdiq darajasi bilan):
+HTML_TEXT = "html_text"      # filtrlanmagan HTML matnida (>marker<) -> yuqori
+ATTRIBUTE = "attribute"      # atribut qiymatida, tirnoq ichida -> past
+ENCODED = "encoded"          # atrofi HTML-kodlangan (&lt; &gt;) -> signal yo'q
+NON_HTML = "non_html"        # javob text/html emas (JSON/matn) -> signal yo'q
+NONE = "none"                # marker qaytmadi -> signal yo'q
+CONFIDENCE = {HTML_TEXT: "high", ATTRIBUTE: "low"}   # qolganlari: zaiflik emas
+_CONTEXT_RANK = {NONE: 0, NON_HTML: 0, ENCODED: 1, ATTRIBUTE: 2, HTML_TEXT: 3}
+_ENTITY_BEFORE = ("&lt;", "&gt;", "&quot;", "&#x27;", "&#39;", "&amp;")
+_ENTITY_AFTER = ("&lt;", "&gt;", "&quot;", "&#", "&amp;")
+
+
+def make_marker() -> str:
+    """Noyob inert marker: sgk + 8 hex. Faqat alfanumerik — <script> EMAS."""
+    return "sgk" + secrets.token_hex(4)
+
+
+def is_inert_marker(marker: str) -> bool:
+    """Marker zararsizligini qotirish uchun: aynan sgk + 8 hex, boshqa belgi yo'q."""
+    return bool(MARKER_RE.fullmatch(marker))
+
+
+def _classify_one(before: str, after: str) -> str:
+    lt, gt = before.rfind("<"), before.rfind(">")
+    if lt > gt:                                  # marker teg ICHIDA: atribut/teg konteksti
+        return ATTRIBUTE
+    # matn tuguni (teg tashqarisida): atrofi kodlangan bo'lsa — signal yo'q
+    if before.rstrip().endswith(_ENTITY_BEFORE) or after.lstrip().startswith(_ENTITY_AFTER):
+        return ENCODED
+    return HTML_TEXT
+
+
+def reflection_context(text: str, marker: str, window: int = CONTEXT_WINDOW) -> str:
+    """Marker javobda qaysi kontekstda qaytganini aniqlaydi (eng xavflisi tanlanadi).
+    Faqat kontekst NOMINI qaytaradi — atrofdagi matn qaytarilmaydi (AD-7)."""
+    best, start, n = NONE, 0, len(marker)
+    while True:
+        idx = text.find(marker, start)
+        if idx == -1:
+            return best
+        ctx = _classify_one(text[max(0, idx - window):idx], text[idx + n:idx + n + window])
+        if _CONTEXT_RANK[ctx] > _CONTEXT_RANK[best]:
+            best = ctx
+        start = idx + n
+
+
+def is_html_response(content_type: str | None) -> bool:
+    """Javob text/html mi (reflection faqat HTML javobda XSS signali bo'ladi)."""
+    return bool(content_type) and content_type.split(";", 1)[0].strip().lower() == "text/html"

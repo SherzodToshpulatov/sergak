@@ -1086,6 +1086,24 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     - Asos: eski o'quvchi aktiv hisobotni jim buzib o'qimasligi, balki tushunarli to'xtashi
       (invariant falsafasi).
 
+82a. **AD-16. A2 — signal, tasdiq emas.** Zaiflik check'lari "zaiflik topdim" demaydi:
+    SIGNAL + TASDIQ DARAJASINI (yuqori/o'rta/past) qaytaradi. Signal ≠ tasdiq; vosita soxta
+    da'vo qilmaydi.
+    - Asos: aktiv skanerlarda false-positive asosiy muammo; ishonch darajasi aniqlik da'vosining
+      asosi (passivdagi "o'lchash xatosi topilma emas" tamoyilining davomi).
+
+82b. **AD-17. A2 faqat mavjud GET parametrlarini sinaydi.** A0.2 topgan URL'lardagi `?param=`
+    lar; yangi parametr o'ylab topilmaydi, POST/forma yo'q (`--allow-forms` — keyingi ish).
+    - Asos: sayt holatini o'zgartirmaslik va ko'r-ko'rona fuzzing qilmaslik; takrorlanuvchanlik.
+
+82c. **AD-18. A2 ikki bayroqli opt-in.** `--active-vuln` **va** `--i-understand` ikkalasi kerak;
+    bittasi yetmasa A2 umuman ishga tushmaydi (A0/A1 avvalgidek). Standart — o'chiq.
+    - Asos: A2 birinchi marta payload yuboradi; aniq, ataylab yoqish talab qilinadi.
+
+82d. **AD-19. A2.1 marker inert.** Zararsiz alfanumerik belgi (`sgk`+hex), `<script>` EMAS;
+    marker BAJARILMAYDI — faqat "qaytdimi va qaysi kontekstda" o'qiladi.
+    - Asos: aniqlash darajasi, ekspluatatsiyasiz; markerning o'zi reflection'ni buzmaydi.
+
 83. **Yadro: aktiv faza interfeysi, Sergak 0.5.0 (2026-11-12).** Talab — muallifniki;
     AD-15 ning tatbiqi. Faqat interfeys: aktiv check mantig'i yo'q.
     - ✔ `Evidence.active: ActiveEvidence | None` (`scope`, `probes`, `budget` — placeholder),
@@ -1478,6 +1496,56 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     - ✔ Registrda 10 ta aktiv check (A0 — 5, A1 — 5). Testlar: soxta sayt yoki `127.0.0.1`
       stendi; stendda server ko'rgan yo'llar ro'yxati kutilgan bilan aynan mos (ortiqcha probe
       yo'q). Tashqi saytga so'rov yuborilmagan.
+
+93. **A2 payload infratuzilmasi va A2.1 reflected XSS — `sergak-active` 0.8.0 (2026-11-15).**
+    Talab — muallifniki (AD-7, AD-9, AD-10, AD-16..AD-19). A2 A0/A1 dan tubdan farq qiladi:
+    birinchi marta PAYLOAD yuboradi — zararsiz, aniqlash darajasida (OWASP ZAP / Nikto bilan
+    bir xil toifа). Yadroda faqat CLI bayrog'i (mantiq emas); `rules-v2.x` va passiv hisobot
+    o'zgarmagan (invariant, korpus yashil).
+    - ✔ **AD-18: ikki bayroqli opt-in.** `--active-vuln` (`sergak/cli.py` — `--rate` kabi CLI
+      plumbing, dalil modeliga maydon emas) **va** rozilik (`--i-understand`/terminal) ikkalasi
+      kerak. Bayroqsiz A2 registrdan tanlanmaydi (registratsiya bor — server qo'riqlashi ko'radi),
+      A0/A1 avvalgidek. `--active-vuln` yoqilsa kuchliroq ogohlantirish: "payload yuboriladi
+      (zararsiz, inert belgi)". Rozilik yo'q bo'lsa butun skan boshlanmaydi.
+    - ✔ **AD-17: faqat mavjud parametrlar.** `links.extract_parametrized` — bosh sahifa
+      `<a href>` laridan query'si BOR same-origin + scope URL'lar (parametrlari saqlanadi,
+      statik fayllar o'tkaziladi, ≤ 10 URL). A0.2 ning `extract_paths` i O'ZGARMAGAN (yo'l-only,
+      dedup, takrorlanuvchan) — A2 ning alohida manbai. Yangi parametr o'ylab topilmaydi.
+    - ✔ **A2.1 `a2_1_reflected_xss` (CWE-79).** Har (URL, mavjud parametr): o'sha parametr inert
+      markerga (`make_marker` — `sgk`+8 hex, alfanumerik; `<script>` EMAS, AD-19) almashtiriladi
+      (boshqalari asl qiymatida), 1 ta GET (baseline yo'q — marker noyob, reflection
+      deterministik). Kontekst (`rules.reflection_context`) marker ATROFIDAGI belgilardan:
+      `html_text` (filtrlanmagan matn `>marker<`) → **yuqori**; `attribute` (tirnoq ichida) →
+      **past**; `encoded` (`&lt;`/`&gt;`) yoki qaytmadi → signal yo'q; javob `text/html` emas
+      (JSON) → `non_html`, signal yo'q (soxta topilma filtri).
+    - ✔ **AD-16: signal ≠ tasdiq.** Finding "XSS topdim" demaydi; `issues` da qaysi parametr,
+      qaysi kontekst va ishonch darajasi. Nuqson — `misconfigured` (q=0); reflection yo'q — `ok`;
+      parametr yo'q — `not_applicable`. Jadvalda A1 "NUQSONLAR"dan alohida **"ZAIFLIKLAR"**
+      bo'limi (`SIGNAL`/`TOZA` + CWE + ishonch); `--json` da `a2_findings` (`confidence` va
+      `reflections` [parametr, url, kontekst, ishonch, cwe]).
+    - ✔ **AD-7: tana saqlanmaydi.** Marker javob tanasining ilk 64 KB ida qidiriladi, atrofida
+      (±32 bayt) oyna faqat tasnif uchun vaqtincha ishlatiladi; `ParamProbe` da faqat parametr,
+      kontekst enumi, ishonch, status, Content-Type turi — tana ham, oyna matni ham, mos kelgan
+      matn ham yo'q (test: javob/oyna maxfiy belgisi `survey`, finding, `--json`, jurnalda yo'q).
+    - ✔ **AD-9: coverage A2 ni ko'rmaydi.** A2 natijalari P/E/T va `T_cov(page)` ga kirmaydi
+      (test: A2 signali bor/yo'q holatda `E`, `E_act`, `T_cov(page)`, `c_k` va A0 findinglari
+      bir xil; yadro ballashiga faqat v0 passiv finding'lari boradi).
+    - ✔ **AD-10: `active-rules-v2`.** A2 plaginning yangi qoidalarini qo'shadi (marker, kontekst
+      tasnifi); `active-rules-v1` tegi 24208eb ga mahkam, shuning uchun `ACTIVE_RULES_VERSION =
+      "active-rules-v2"` (hali teg qo'yilmagan — muallif push'dan keyin qo'yadi). `--json` da
+      `rules_version` (yadro) va `active_rules_version` (plagin) alohida.
+    - ✔ Budjet: A2.1 jami ≤ 30 so'rov (`MAX_PARAM_PROBES`); A0 (79) + A2.1 (30) = 109 ≤ 150
+      (test). Budjet tugasa qolgan parametrlar `not_measured`, `complete = false`, jim kesilmaydi.
+    - ✔ `/scanner` sahifasi (uz + en): bitta jumla — ixtiyoriy chuqur rejimda zararsiz noyob
+      belgi bilan reflection tekshirilishi, belgi bajarilmasligi va hech narsa o'zgartirmasligi.
+      Frontend testi bilan. Yadro `--help` (`ACTIVE_DESCRIPTION`) bu bosqichda o'zgarmadi (A2
+      standart o'chiq; ruxsat faqat bayroq + help uchun edi) — keyingi hujjat ishida yangilanadi.
+    - ⚠ Ochiq cheklovlar: kontekst inert marker ATROFIDAN aniqlanadi — "yuqori/past" joylashuv
+      bahosi, filtrlashning to'liq isboti emas (shuning uchun "signal", "tasdiq" emas); faqat
+      reflected, same-page GET; DOM/stored XSS va POST yo'q. "Signal yo'q" — "zaiflik yo'q" emas.
+    - ✔ Registrda 11 aktiv check (A0 5 + A1 5 + A2 1; A2.1 faqat `--active-vuln` bilan yuritiladi).
+      Testlar: soxta sayt va `127.0.0.1` stendi (marker haqiqatan simdan query sifatida o'tadi,
+      inert, faqat GET). Tashqi saytga so'rov yuborilmagan.
 
 ---
 

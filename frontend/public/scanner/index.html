@@ -45,7 +45,8 @@
           hech qachon chaqirilmaydi. Konfiguratsiya tekshiruvi doirasida ba'zan keng tarqalgan
           ochiq-qolgan xizmat fayllari (masalan, <code>.git</code>, <code>.env</code>)
           bor-yo'qligi so'rovlar bilan tekshiriladi; ularning mazmuni hech qachon saqlanmaydi.
-          Soniyasiga ko'pi bilan 2 ta (hech
+          Ixtiyoriy chuqur rejimda zararsiz noyob belgi bilan reflection tekshiriladi; belgi
+          bajarilmaydi va hech narsa o'zgartirmaydi. Soniyasiga ko'pi bilan 2 ta (hech
           qachon 5 tadan oshmaydi), bir vaqtda bitta ulanish, bir skanda standart holda 150 ta
           so'rov (hech qachon 500 tadan oshmaydi). Server <code>429</code> yoki <code>503</code>
           qaytarsa — skaner kutadi, takrorlansa yoki himoya tizimi bloklasa — to'xtaydi.</dd>
@@ -98,7 +99,9 @@
           <code>DELETE</code>, …) are never invoked. As part of the configuration check the
           tool sometimes requests a few well-known service files that are commonly left exposed
           (e.g. <code>.git</code>, <code>.env</code>) to see whether they exist; their contents
-          are never stored. 2 requests per second by default (hard
+          are never stored. In an optional deep mode it also checks for reflection with a
+          harmless unique token that is never executed and changes nothing. 2 requests per second
+          by default (hard
           cap 5), one connection at a time,
           150 requests per scan by default (hard cap 500). The tool backs off on
           <code>429</code>/<code>503</code> and stops when blocked.</li>

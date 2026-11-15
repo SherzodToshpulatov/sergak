@@ -302,6 +302,11 @@ def main(argv: list[str] | None = None) -> int:
                     help="har so'rov uchun soniya (standart 10, ko'pi 30)")
     pa.add_argument("--json", action="store_true",
                     help="natijani JSON ko'rinishida chiqarish (stdout; xabarlar stderr'ga)")
+    pa.add_argument("--active-vuln", action="store_true",
+                    help="A2 zaiflik aniqlashni yoqish (standart o'chiq): mavjud GET "
+                         "parametrlariga zararsiz inert belgi yuboradi, belgi qaysi kontekstda "
+                         "qaytishini o'qiydi (reflected XSS signali). --i-understand bilan birga "
+                         "kerak; belgi bajarilmaydi, hech narsa o'zgartirilmaydi")
     pa.set_defaults(func=_cmd_active)
 
     args = p.parse_args(argv)

@@ -43,6 +43,7 @@ from sergak_active.checks.a1_2 import CorsCheck
 from sergak_active.checks.a1_3 import ExposedFilesCheck
 from sergak_active.checks.a1_4 import DirectoryListingCheck
 from sergak_active.checks.a1_5 import VerboseErrorsCheck
+from sergak_active.checks.a2_1 import ReflectedXssCheck, hits as xss_hits
 from sergak_active.core_rules import PAGE_CONTROL_IDS
 from sergak_active.rules import ACTIVE_RULES_VERSION
 from sergak_active.resolver import system_resolver
@@ -152,6 +153,13 @@ SURVEY_CHECKS = (InnerPageHeadersCheck, ErrorPageHeadersCheck, DeepHttpsRedirect
 # A1 — konfiguratsiya nuqsonlari: alohida ro'yxat, P/E/T va T_cov(page) ga kirmaydi (AD-9).
 DEFECT_CHECKS = (HttpMethodsCheck, CorsCheck, ExposedFilesCheck, DirectoryListingCheck,
                  VerboseErrorsCheck)
+# A2 — zaiflik aniqlash: faqat --active-vuln bilan yuritiladi (AD-18). Registratsiya
+# har doim bor (server qo'riqlashi ko'rishi uchun), lekin CLI uni faqat bayroq bilan chaqiradi.
+VULN_CHECKS = (ReflectedXssCheck,)
+VULN_WARNING = ("DIQQAT: --active-vuln yoqildi. A2 tekshiruvi mavjud GET parametrlariga "
+                "zararsiz, INERT belgi (sgk...) yuboradi — bu belgi bajarilmaydi va hech narsani "
+                "o'zgartirmaydi; faqat belgi qaysi kontekstda qaytishi o'qiladi.")
+CONFIDENCE_LABEL = {"high": "yuqori", "low": "past"}
 DEFECT_VERDICT = {**VERDICT, Status.OK: "TOZA", Status.MISCONFIGURED: "NUQSON",
                   Status.MISSING: "NUQSON"}
 DEFECTS_HEADING = "NUQSONLAR (A1 — P/E/T va T_cov(page) ga kirmaydi)"
@@ -160,6 +168,7 @@ TITLES = {"a1_1_http_methods": "a1.1 e'lon qilingan HTTP metodlari",
           "a1_3_exposed_files": "a1.3 ochiq qolgan xizmat fayllari",
           "a1_4_directory_listing": "a1.4 katalog ro'yxati",
           "a1_5_verbose_errors": "a1.5 batafsil xato xabarlari",
+          "a2_1_reflected_xss": "a2.1 aks etgan XSS signali",
           "a0_1_header_consistency": "a0.1 header izchilligi",
           "a0_2_inner_page_headers": "a0.2 ichki sahifalar header'lari",
           "a0_3_error_page_headers": "a0.3 xato sahifa header'lari",
@@ -262,6 +271,18 @@ def _survey_rows(survey) -> list[tuple[str, str, str, str]]:
             rows.append(_body_row("a1.3", p, "mavjud (yaxshi belgi)", "yo'q", flag="javob"))
         else:
             rows.append(_body_row("a1.3", p, f"imzo {p.signature} mos", "ochiq emas"))
+    for p in survey.params or []:
+        if not p.measured:
+            rows.append(("o'lchanmadi", "a2.1", f"{p.parameter} @ {p.url}",
+                         p.reason or "o'lchanmadi"))
+        elif p.confidence:
+            rows.append(("SIGNAL", "a2.1", f"{p.parameter} @ {p.url}",
+                         f"{p.status} · reflection {p.context} · ishonch "
+                         f"{CONFIDENCE_LABEL[p.confidence]}"))
+        else:
+            ct = "html" if p.html else "html emas"
+            rows.append(("javob", "a2.1", f"{p.parameter} @ {p.url}",
+                         f"{p.status} · {ct} · reflection yo'q"))
     return rows
 
 
@@ -280,6 +301,26 @@ def defect_lines(defects) -> list[str]:
         lines.append(f"{DEFECT_VERDICT[f.status]}  {TITLES[f.check_id]} [{f.cwe}]")
         lines.extend(f"  - {issue}" for issue in f.issues)
         if f.status in (Status.MISCONFIGURED, Status.MISSING) and f.recommendation:
+            lines.append(f"  Tavsiya: {f.recommendation}")
+    return lines
+
+
+VULN_VERDICT = {Status.OK: "TOZA", Status.MISCONFIGURED: "SIGNAL", Status.MISSING: "SIGNAL",
+                Status.NOT_MEASURED: "O'LCHANMADI", Status.NOT_APPLICABLE: "TAALLUQLI EMAS"}
+VULNS_HEADING = "ZAIFLIKLAR (A2 — signal + ishonch darajasi; P/E/T va T_cov(page) ga kirmaydi)"
+
+
+def vuln_lines(vulns, survey) -> list[str]:
+    """A2 — signal + ishonch darajasi (AD-16: signal != tasdiq), A1 NUQSONLAR'dan alohida."""
+    lines = [VULNS_HEADING]
+    for f in vulns:
+        conf = ""
+        if f.status == Status.MISCONFIGURED:
+            level = "yuqori" if any(p.confidence == "high" for p in xss_hits(survey)) else "past"
+            conf = f" · ishonch {level}"
+        lines.append(f"{VULN_VERDICT[f.status]}  {TITLES[f.check_id]} [{f.cwe}]{conf}")
+        lines.extend(f"  - {issue}" for issue in f.issues)
+        if f.status == Status.MISCONFIGURED and f.recommendation:
             lines.append(f"  Tavsiya: {f.recommendation}")
     return lines
 
@@ -321,7 +362,7 @@ def coverage_lines(cov: dict) -> list[str]:
             f"  c_k (nazorat bo'yicha, {cov['variants']} ta variant): {c}"]
 
 
-def render_table(target, scope, variants, survey, findings, defects, cov, evidence) -> str:
+def render_table(target, scope, variants, survey, findings, defects, vulns, cov, evidence) -> str:
     lines = [f"sergak-active {__version__} · nishon {target.host} · scope {scope.describe()}", ""]
     rows = ([("HOLAT", "CHECK", "VARIANT", "NATIJA")] + [_variant_row(v) for v in variants]
             + _survey_rows(survey))
@@ -334,12 +375,28 @@ def render_table(target, scope, variants, survey, findings, defects, cov, eviden
     lines.extend(coverage_lines(cov))
     lines.append("")
     lines.extend(defect_lines(defects))
+    if vulns:
+        lines.append("")
+        lines.extend(vuln_lines(vulns, survey))
     lines.append("")
     lines.append(completeness_line(evidence.budget, variants))
     return "\n".join(lines) + "\n"
 
 
-def render_json(target, variants, survey, findings, defects, cov, evidence) -> str:
+def a2_findings_json(vulns, survey) -> list:
+    """A2 findinglari: yadro Finding + ishonch darajasi va reflection tafsiloti (AD-16).
+    Har reflection: parametr, url, kontekst, ishonch, cwe — strukturaviy (survey.params dan)."""
+    out = []
+    for f in vulns:
+        refl = [{"parameter": p.parameter, "url": p.url, "context": p.context,
+                 "confidence": p.confidence, "cwe": f.cwe} for p in xss_hits(survey)]
+        confidence = ("high" if any(r["confidence"] == "high" for r in refl)
+                      else "low" if refl else None)
+        out.append({**finding_to_dict(f), "confidence": confidence, "reflections": refl})
+    return out
+
+
+def render_json(target, variants, survey, findings, defects, vulns, cov, evidence) -> str:
     """Mashina uchun. Bu yadroning to'liq Report'i EMAS (passiv dalil yo'q):
     findings — A0 (yadro finding_to_dict formati), a1_findings — A1 nuqsonlari
     (alohida: P/E/T va coverage ga kirmaydi), active — ActiveEvidence.
@@ -358,6 +415,7 @@ def render_json(target, variants, survey, findings, defects, cov, evidence) -> s
         "coverage": cov,
         "findings": [finding_to_dict(f) for f in findings],
         "a1_findings": [finding_to_dict(f) for f in defects],
+        "a2_findings": a2_findings_json(vulns, survey),
         "active": asdict(evidence),
     }
     return json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
@@ -385,12 +443,17 @@ def run_active(args, resolver=None, confirm=None, connector=None, clock=None,
     def info(text):
         print(text, file=info_stream)
 
+    active_vuln = bool(getattr(args, "active_vuln", False))
     active = sorted(c.check_id for c in available_checks() if c.phase == Phase.ACTIVE)
     info(f"sergak-active {__version__}: plagin topildi")
-    info(f"aktiv check'lar: {', '.join(active)}")
+    shown = active if active_vuln else [c for c in active if not c.startswith("a2_")]
+    info(f"aktiv check'lar: {', '.join(shown)}"
+         + ("" if active_vuln else "  (A2 o'chiq: --active-vuln kerak)"))
     try:
         scope, target = prepare(args)
         info(f"scope: {scope.describe()}")
+        if active_vuln:
+            print(VULN_WARNING, file=sys.stderr)
         if not has_consent(args, confirm):
             print("Rozilik berilmadi: skan boshlanmadi. Tasdiqlash uchun so'ralganda "
                   f"'{CONSENT_WORD}' deb yozing yoki --i-understand bering.", file=sys.stderr)
@@ -410,7 +473,7 @@ def run_active(args, resolver=None, confirm=None, connector=None, clock=None,
     try:
         with collecting(transport, saved.append):       # Ctrl+C / xatoda ham dalil olinadi
             a0_1.measure(transport, target, variants)
-            collect(transport, target, survey)
+            collect(transport, target, survey, active_vuln=active_vuln)
     except KeyboardInterrupt:
         interrupted = True
     except Exception as e:  # noqa: BLE001  yig'ilgan natija chiqariladi, xato qayta ko'tariladi
@@ -418,12 +481,15 @@ def run_active(args, resolver=None, confirm=None, connector=None, clock=None,
     evidence = saved[-1]
     checks = [check() for check in SURVEY_CHECKS]
     defect_checks = [check() for check in DEFECT_CHECKS]
+    vuln_checks = [check() for check in VULN_CHECKS] if active_vuln else []
     findings = [a0_1.evaluate(variants)] + [check.evaluate(survey) for check in checks]
     defects = [check.evaluate(survey) for check in defect_checks]     # coverage ga berilmaydi
+    vulns = [check.evaluate(survey) for check in vuln_checks]         # A2: faqat --active-vuln
     cov = coverage.for_survey(survey)
     if interrupted or failure is not None:
         why = "foydalanuvchi to'xtatdi (Ctrl+C)" if interrupted else f"xato: {failure}"
-        for group, group_checks in ((findings, [a0_1] + checks), (defects, defect_checks)):
+        for group, group_checks in ((findings, [a0_1] + checks), (defects, defect_checks),
+                                    (vulns, vuln_checks)):
             for i, (check, finding) in enumerate(zip(group_checks, group)):
                 if finding.measured:                     # qisman natija — baholanmaydi
                     partial = check.unmeasured(f"skan uzildi — {why}",
@@ -435,18 +501,18 @@ def run_active(args, resolver=None, confirm=None, connector=None, clock=None,
         cov = {**cov, "E": None, "E_act": None, "t_cov_page": None, "c": {},
                "reason": f"skan uzildi — {why}"}
 
-    sys.stdout.write(render_json(target, variants, survey, findings, defects, cov, evidence)
-                     if as_json else
-                     "\n" + render_table(target, scope, variants, survey, findings, defects, cov,
-                                         evidence))
+    sys.stdout.write(render_json(target, variants, survey, findings, defects, vulns, cov,
+                                 evidence) if as_json else
+                     "\n" + render_table(target, scope, variants, survey, findings, defects,
+                                         vulns, cov, evidence))
     sys.stdout.flush()
     if failure is not None:
         raise failure
     if interrupted:
         print("To'xtatildi (Ctrl+C): yuqorida shu paytgacha yig'ilgan natija.", file=sys.stderr)
         return EXIT_INTERRUPTED
-    if not any(f.measured for f in findings + defects):
+    if not any(f.measured for f in findings + defects + vulns):
         print("Natija yo'q: hech narsa solishtirilmadi (sabab yuqorida).", file=sys.stderr)
     elif not evidence.budget["complete"]:
         print("Diqqat: skan TO'LIQ EMAS — natija qisman.", file=sys.stderr)
-    return exit_code(findings + defects, evidence)
+    return exit_code(findings + defects + vulns, evidence)
