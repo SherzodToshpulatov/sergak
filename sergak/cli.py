@@ -199,13 +199,17 @@ def _cmd_stats(args) -> int:
 
 
 ACTIVE_DESCRIPTION = """\
-Aktiv skan: nishonga oz sonli tanasiz GET so'rovi va bitta OPTIONS yuboradi (payload
-yo'q, forma yuborilmaydi) va faqat javob header'larini o'qiydi.
-  A0.1-A0.5  izchillik: host variantlari (apex/www, http/https), ichki sahifalar va
-             xato sahifa bosh sahifadagi xavfsizlik header'larini saqlaydimi; ichki
-             yo'llar HTTPS'ga yo'naltiradimi; cookie bayroqlari hamma sahifada bir xilmi
-  A1.1-A1.2  konfiguratsiya nuqsonlari: server e'lon qilgan HTTP metodlari (Allow) va
-             CORS siyosati; e'lon qilingan metodlar chaqirilmaydi
+Aktiv skan: nishonga cheklangan sondagi so'rov yuboradi. Hamma so'rov GET, HEAD yoki
+OPTIONS, tanasiz; payload yo'q, forma yuborilmaydi, hech narsa o'zgartirilmaydi.
+  A0.1-A0.5  header izchilligi va qamrov: host variantlari (apex/www, http/https),
+             ichki sahifalar va xato sahifa bosh sahifadagi xavfsizlik header'larini
+             saqlaydimi; ichki yo'llar HTTPS'ga yo'naltiradimi; cookie bayroqlari
+             hamma sahifada bir xilmi (T_cov(page))
+  A1.1-A1.5  konfiguratsiya nuqsonlari: e'lon qilingan HTTP metodlari (Allow; metodlar
+             chaqirilmaydi), CORS siyosati, ochiq qolgan xizmat fayllari (qat'iy
+             ro'yxat), katalog ro'yxati, batafsil xato xabarlari
+A1.3-A1.5 javob tanasining faqat BOSHINI (ilk 4 KB) imzo bilan tekshiradi; tana
+mazmuni SAQLANMAYDI - hisobotda faqat yo'l, status, hajm va imzo nomi.
 Faqat lokal ishlaydi; sergak-active plagini kerak (pip install sergak-active)."""
 
 ACTIVE_EPILOG = """\

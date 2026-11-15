@@ -1465,10 +1465,12 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       (yangi usul yo'q); bitta jumla qo'shildi — ochiq-qolgan xizmat fayllari (`.git`, `.env`)
       bor-yo'qligi tekshirilishi va mazmuni saqlanmasligi. Sayt egasi jurnalida `/.git/HEAD`
       so'rovini ko'radi — sahifa buni oldindan aytishi kerak. Frontend testi bilan.
-    - ⚠ Yadrodagi `sergak active --help` tavsifi (`ACTIVE_DESCRIPTION`, 91-band) hali
-      "A1.1-A1.2" va "faqat javob header'larini o'qiydi" deydi — A1.3–A1.5 javob tanasining
-      boshidagi imzoni ham ko'radi. Bu bosqichda yadroga tegilmadi (ruxsat faqat 91-band uchun
-      edi); matnni yangilash muallif qaroriga qoldirilgan.
+    - ✔ Yadrodagi `sergak active --help` tavsifi (`ACTIVE_DESCRIPTION`) yangilandi
+      (2026-11-15, alohida commit; faqat matn, muallif ruxsati bilan — 91-banddagi kabi):
+      A0.1–A0.5 va A1.1–A1.5 sanaladi; hamma so'rov tanasiz GET/HEAD/OPTIONS, payload yo'q;
+      A1.3–A1.5 javob tanasining faqat boshini (ilk 4 KB) imzo bilan tekshiradi va tana
+      mazmuni saqlanmaydi. Avvalgi matn "A1.1-A1.2" va "faqat javob header'larini o'qiydi"
+      der edi. Mantiq, `RULES_VERSION` va passiv hisobot o'zgarmagan (invariant, korpus yashil).
     - ⚠ Ochiq cheklovlar: ro'yxat ataylab kichik (15 yo'l) — boshqa nomdagi zaxira yoki fayl
       ko'rinmaydi; imzo faqat birinchi 4 KB da; A1.4 faqat bosh sahifadan ko'rinadigan
       kataloglarni tekshiradi; A1.5 bitta xato turini chaqiradi. "Toza" natija — "nuqson
