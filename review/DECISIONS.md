@@ -1599,6 +1599,51 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     - ✔ Registrda 12 aktiv check (A0 5 + A1 5 + A2 2). Testlar: soxta sayt va `127.0.0.1` stendi
       (haqiqiy vaqt kechikishi bilan time-based ham). Tashqi saytga so'rov yuborilmagan.
 
+95. **A2.3 open redirect va A2.4 path traversal — `sergak-active` 0.10.0 (2026-11-16).** Talab —
+    muallifniki (AD-7, AD-9, AD-10, AD-16, AD-17; XAVFSIZLIK CHEGARASI). Ikkalasi DETERMINISTIK
+    (time-based/baseline yo'q, A2.1 kabi) — shuning uchun bitta guruh. Yadroga tegilmagan.
+    - ✔ **A2.3 `a2_3_open_redirect` (CWE-601).** Redirect-nomzod parametrga (nomi
+      `REDIRECT_PARAMS` da yoki qiymati `http://`/`https://`/`//`/`/` bilan boshlanadi) MAVJUD
+      BO'LMAGAN probe domen (`https://sgk-probe.invalid`, RFC 2606). Absolyut probe avval:
+      `Location` (3xx) probe domenga ketsa → **yuqori**, darhol to'xtash; aks holda
+      protokol-nisbiy (`//sgk-probe.invalid`) + `<meta refresh>`/JS probe domenga → **o'rta**;
+      o'z domeniga yoki e'tiborsiz → signal yo'q.
+    - ✔ **A2.3 XAVFSIZLIK.** Probe domen hech qachon resolve qilinmaydi, redirect ERGASHILMAYDI,
+      unga SO'ROV YUBORILMAYDI (test qotiradi: probe domenga ulanish → `AssertionError`;
+      `ScopeGate` ham uni rad etardi) — faqat `Location`/meta/JS matni tekshiriladi. AD-7:
+      "probe domenga ketdimi" — bool; javob tanasi saqlanmaydi.
+    - ✔ **A2.4 `a2_4_path_traversal` (CWE-22).** Fayl-nomzod parametrga (nomi `FILE_PARAMS` da
+      yoki qiymati fayl yo'liga o'xshaydi) to'rt O'QISH payload: Linux `../../../../etc/passwd`,
+      kodlangan `%2e%2e%2f…`, Windows `..\..\..\..\windows\win.ini`, nested bypass
+      `....//…` (sinov stendlarida sodda `../` sanitizatsiyani chetlab o'tish uchun — recall).
+      Birinchi imzoda to'xtaydi. Javob boshida `passwd` (`root:x:0:0:` shakli) yoki `win.ini`
+      (`[fonts]`/`[extensions]`) imzosi → **yuqori**; imzo yo'q / 404 / aks etgan matn → signal yo'q.
+    - ✔ **A2.4 XAVFSIZLIK (AD-7).** Payload faqat O'QISH (passwd/win.ini) — yozish/o'chirish YO'Q
+      (`FORBIDDEN_WRITE_TOKENS` testi: `>`, `|`, `;`, `DROP`, `rm` va h.k. hech bir payloadda
+      yo'q). Fayl MAZMUNI saqlanmaydi: imzo tananing boshida tekshiriladi, keyin tana tashlanadi —
+      faqat imzo mos/mos emas (bool) va qaysi imzo (test: maxfiy fayl mazmuni `survey`, finding,
+      `--json`, jurnalda yo'q).
+    - ✔ **Parametr tanlash (tejamli, AD-17).** `extract_parametrized` manbai; har check faqat
+      NOMZOD parametrlarni sinaydi (nom ro'yxati yoki qiymat shakli), hammasini emas, ≤ 5 parametr.
+      `looks_like_path` FAQAT `/`, `\`, `..` yoki fayl kengaytmasi bo'lsa qiymatni fayl-nomzod
+      qiladi — oddiy nom (`page=about`) ni emas (`FILE_PARAMS` dagi nomlar baribir nom bo'yicha
+      sinaladi).
+    - ✔ **AD-9.** Ikkala natija ZAIFLIKLAR bo'limida (CWE + ishonch) va `--json` `a2_findings` da
+      (`redirects`: mexanizm; `traversals`: imzo); `coverage` ko'rmaydi (test: signal bor/yo'q
+      holatda `E`, `E_act`, `T_cov(page)` bir xil).
+    - ✔ **AD-10: `active-rules-v4`.** A2.3/A2.4 yangi qoidalar (probe domen, imzo jadvallari);
+      `active-rules-v3` a0383d7 ga mahkam. `ACTIVE_RULES_VERSION = "active-rules-v4"` (teg
+      push'dan keyin muallifda). Yadro, `rules-v2.x`, passiv hisobot o'zgarmagan.
+    - ✔ Budjet: A2.3 ≤ 2/nomzod, A2.4 ≤ 4/nomzod (birinchi imzoda to'xtaydi), ≤ 5 parametr har
+      check. Kichik skan default 150 ga sig'adi (test); oshsa `not_measured`, `complete = false`.
+      `/scanner` o'zgarmadi (A2.1 ning "ixtiyoriy chuqur rejim" jumlasi qamraydi — hamon GET,
+      mavjud parametr).
+    - ⚠ Cheklovlar: A2.3 faqat GET, same-page `Location`/meta/JS (POST, 2-tartibli, JS-framework
+      yo'naltirishi ko'rinmaydi); A2.4 nazoratli stend/ruxsatli saytda ma'noli — `passwd` imzosi
+      faqat laboratoriyada ishonchli dalil. "Signal yo'q" ≠ "zaiflik yo'q".
+    - ✔ Registrda 14 aktiv check (A0 5 + A1 5 + A2 4). Testlar: soxta sayt va `127.0.0.1` stendi.
+      Tashqi saytga so'rov yuborilmagan.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

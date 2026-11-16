@@ -31,8 +31,9 @@ def test_active_check_is_registered_by_loading_the_plugin():
         "a0_1_header_consistency", "a0_2_inner_page_headers", "a0_3_error_page_headers",
         "a0_4_deep_https_redirect", "a0_5_cookie_consistency",
         "a1_1_http_methods", "a1_2_cors", "a1_3_exposed_files", "a1_4_directory_listing",
-        "a1_5_verbose_errors", "a2_1_reflected_xss", "a2_2_sql_injection"]   # 5+5+2 = 12
-    assert len([c for c in checks.values() if c.phase is Phase.ACTIVE]) == 12
+        "a1_5_verbose_errors", "a2_1_reflected_xss", "a2_2_sql_injection",
+        "a2_3_open_redirect", "a2_4_path_traversal"]           # 5+5+4 = 14
+    assert len([c for c in checks.values() if c.phase is Phase.ACTIVE]) == 14
     import sergak_active.checks as plugin
     assert registry.plugins() == {"active": plugin}
 
@@ -73,8 +74,8 @@ def test_cli_hands_control_to_plugin(monkeypatch, capsys):
 def test_remaining_skeleton_modules_have_no_logic():
     """scope, transport, checks/a0_1 — haqiqiy; probe va qoidalar hali skelet."""
     from sergak_active import probes, rules  # noqa: F401
-    assert sergak_active.__version__ == "0.9.0"
-    assert rules.ACTIVE_RULES_VERSION == "active-rules-v3"      # A2 qoidalari (teg: muallif)
+    assert sergak_active.__version__ == "0.10.0"
+    assert rules.ACTIVE_RULES_VERSION == "active-rules-v4"      # A2 qoidalari (teg: muallif)
     assert not [n for n in vars(probes) if not n.startswith("__")]
 
 
@@ -86,7 +87,8 @@ def test_remaining_skeleton_modules_have_no_logic():
                                    "sergak_active.checks.a0_2", "sergak_active.checks.a0_5",
                                    "sergak_active.checks.a1_1", "sergak_active.checks.a1_2",
                                    "sergak_active.checks.a1_3", "sergak_active.checks.a1_5",
-                                   "sergak_active.checks.a2_1", "sergak_active.rules"])
+                                   "sergak_active.checks.a2_1", "sergak_active.checks.a2_3",
+                                   "sergak_active.checks.a2_4", "sergak_active.rules"])
 def test_modules_import_in_any_order(first):
     """Har bir modul toza jarayonda birinchi bo'lib import qilinadi (aylanma import yo'q)."""
     import subprocess

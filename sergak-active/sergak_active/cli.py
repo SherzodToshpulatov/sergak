@@ -46,6 +46,8 @@ from sergak_active.checks.a1_5 import VerboseErrorsCheck
 from sergak_active.checks.a2_1 import ReflectedXssCheck, hits as xss_hits
 from sergak_active.checks.a2_2 import SqlInjectionCheck, hits as sqli_hits
 from sergak_active.checks.a2_2 import overall_confidence as sqli_confidence
+from sergak_active.checks.a2_3 import OpenRedirectCheck, hits as redirect_hits
+from sergak_active.checks.a2_4 import PathTraversalCheck, hits as traversal_hits
 from sergak_active.core_rules import PAGE_CONTROL_IDS
 from sergak_active.rules import ACTIVE_RULES_VERSION
 from sergak_active.resolver import system_resolver
@@ -157,7 +159,7 @@ DEFECT_CHECKS = (HttpMethodsCheck, CorsCheck, ExposedFilesCheck, DirectoryListin
                  VerboseErrorsCheck)
 # A2 — zaiflik aniqlash: faqat --active-vuln bilan yuritiladi (AD-18). Registratsiya
 # har doim bor (server qo'riqlashi ko'rishi uchun), lekin CLI uni faqat bayroq bilan chaqiradi.
-VULN_CHECKS = (ReflectedXssCheck, SqlInjectionCheck)
+VULN_CHECKS = (ReflectedXssCheck, SqlInjectionCheck, OpenRedirectCheck, PathTraversalCheck)
 VULN_WARNING = ("DIQQAT: --active-vuln yoqildi. A2 tekshiruvi mavjud GET parametrlariga "
                 "zararsiz, INERT belgi (sgk...) yuboradi — bu belgi bajarilmaydi va hech narsani "
                 "o'zgartirmaydi; faqat belgi qaysi kontekstda qaytishi o'qiladi.")
@@ -172,6 +174,8 @@ TITLES = {"a1_1_http_methods": "a1.1 e'lon qilingan HTTP metodlari",
           "a1_5_verbose_errors": "a1.5 batafsil xato xabarlari",
           "a2_1_reflected_xss": "a2.1 aks etgan XSS signali",
           "a2_2_sql_injection": "a2.2 SQL injection signali",
+          "a2_3_open_redirect": "a2.3 open redirect signali",
+          "a2_4_path_traversal": "a2.4 path traversal signali",
           "a0_1_header_consistency": "a0.1 header izchilligi",
           "a0_2_inner_page_headers": "a0.2 ichki sahifalar header'lari",
           "a0_3_error_page_headers": "a0.3 xato sahifa header'lari",
@@ -299,6 +303,27 @@ def _survey_rows(survey) -> list[tuple[str, str, str, str]]:
             tail = " · shubhali (tasdiqlanmadi)" if p.suspicious else ""
             rows.append(("javob", "a2.2", f"{p.parameter} @ {p.url}",
                          f"{p.status} · signal yo'q{tail}"))
+    for p in survey.redirects or []:
+        if not p.measured:
+            rows.append(("o'lchanmadi", "a2.3", f"{p.parameter} @ {p.url}",
+                         p.reason or "o'lchanmadi"))
+        elif p.signal:
+            rows.append(("SIGNAL", "a2.3", f"{p.parameter} @ {p.url}",
+                         f"{p.status} · probe domenga ({p.mechanism}) · ishonch "
+                         f"{CONFIDENCE_LABEL.get(p.confidence, p.confidence)}"))
+        else:
+            rows.append(("javob", "a2.3", f"{p.parameter} @ {p.url}",
+                         f"{p.status} · probe e'tiborsiz"))
+    for p in survey.traversal or []:
+        if not p.measured:
+            rows.append(("o'lchanmadi", "a2.4", f"{p.parameter} @ {p.url}",
+                         p.reason or "o'lchanmadi"))
+        elif p.signal:
+            rows.append(("SIGNAL", "a2.4", f"{p.parameter} @ {p.url}",
+                         f"{p.status} · fayl imzosi {p.signature} · ishonch yuqori"))
+        else:
+            rows.append(("javob", "a2.4", f"{p.parameter} @ {p.url}",
+                         f"{p.status} · imzo yo'q"))
     return rows
 
 
@@ -331,6 +356,11 @@ def _vuln_confidence(check_id, survey):
         return "high" if any(p.confidence == "high" for p in xss_hits(survey)) else "low"
     if check_id == "a2_2_sql_injection":
         return sqli_confidence(survey)
+    if check_id == "a2_3_open_redirect":
+        hits = redirect_hits(survey)
+        return "high" if any(p.confidence == "high" for p in hits) else "medium" if hits else None
+    if check_id == "a2_4_path_traversal":
+        return "high" if traversal_hits(survey) else None
     return None
 
 
@@ -425,6 +455,16 @@ def a2_findings_json(vulns, survey) -> list:
                    for p in sqli_hits(survey)]
             out.append({**finding_to_dict(f), "confidence": sqli_confidence(survey),
                         "injections": inj})
+        elif f.check_id == "a2_3_open_redirect":
+            red = [{"parameter": p.parameter, "url": p.url, "mechanism": p.mechanism,
+                    "confidence": p.confidence, "cwe": f.cwe} for p in redirect_hits(survey)]
+            conf = _vuln_confidence("a2_3_open_redirect", survey)
+            out.append({**finding_to_dict(f), "confidence": conf, "redirects": red})
+        elif f.check_id == "a2_4_path_traversal":
+            trav = [{"parameter": p.parameter, "url": p.url, "signature": p.signature,
+                     "confidence": p.confidence, "cwe": f.cwe} for p in traversal_hits(survey)]
+            conf = "high" if trav else None
+            out.append({**finding_to_dict(f), "confidence": conf, "traversals": trav})
         else:
             out.append(finding_to_dict(f))
     return out

@@ -353,15 +353,15 @@ def test_json_a2_findings_are_separate_with_signal_confidence_context(clock, cap
     assert code == 0
     assert list(doc).index("a2_findings") == list(doc).index("a1_findings") + 1
     assert len(doc["findings"]) == 5 and len(doc["a1_findings"]) == 5    # A0/A1 o'zgarmagan
-    assert [f["check_id"] for f in doc["a2_findings"]] == ["a2_1_reflected_xss",
-                                                          "a2_2_sql_injection"]
+    assert [f["check_id"] for f in doc["a2_findings"]] == [
+        "a2_1_reflected_xss", "a2_2_sql_injection", "a2_3_open_redirect", "a2_4_path_traversal"]
     a2 = doc["a2_findings"][0]
     assert (a2["check_id"], a2["status"], a2["cwe"], a2["phase"], a2["confidence"]) == (
         "a2_1_reflected_xss", "misconfigured", "CWE-79", "active", "high")
     assert [(r["parameter"], r["context"], r["confidence"]) for r in a2["reflections"]] == [
         ("q", "html_text", "high"), ("lang", "attribute", "low")]
     assert all(r["url"].startswith("https://example.uz/search") for r in a2["reflections"])
-    assert doc["active_rules_version"] == "active-rules-v3"
+    assert doc["active_rules_version"] == "active-rules-v4"
     # survey.params ham strukturaviy (tana yo'q)
     assert [(p["parameter"], p["context"]) for p in doc["survey"]["params"]] == [
         ("q", "html_text"), ("lang", "attribute"), ("id", "encoded"), ("cb", "non_html")]

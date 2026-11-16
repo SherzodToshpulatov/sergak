@@ -266,11 +266,11 @@ def test_json_output_schema(capsys):
                          "complete", "stop_reason", "variants", "survey", "coverage",
                          "findings", "a1_findings", "a2_findings", "active"]
     assert doc["a2_findings"] == [] and doc["survey"]["params"] is None    # A2 o'chiq
-    assert doc["survey"]["sqli"] is None
+    assert doc["survey"]["sqli"] is None and doc["survey"]["redirects"] is None
     # ikki qoida manbai, ikki versiya: yadro (A0) va plagin (A1)
     import sergak
     assert doc["rules_version"] == sergak.RULES_VERSION == "rules-v2.3.1"
-    assert doc["active_rules_version"] == "active-rules-v3"
+    assert doc["active_rules_version"] == "active-rules-v4"
     assert doc["plugin_version"] == __version__
     assert doc["target"] == {"requested": "https://example.uz/a?b=1", "host": "example.uz",
                              "port": None}

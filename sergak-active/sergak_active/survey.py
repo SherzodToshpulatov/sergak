@@ -22,8 +22,10 @@ Tartib (navbatma-navbat, parallellik yo'q):
        o'ylab topilmaydi); allaqachon so'ralgan yo'lga qayta so'rov yuborilmaydi;
     7. A1.3 — qat'iy ro'yxatdagi ≤ 15 yo'l (rules.EXPOSED_FILES), har biriga bitta GET;
     8. A2.1 (faqat --active-vuln) — parametrli URL'larga inert marker (reflected XSS);
-    9. A2.2 (faqat --active-vuln) — o'sha parametrlarga SQL injection probe'lari
-       (error/boolean/time); payload zararsiz, ma'lumot chiqarilmaydi, SLEEP <= 3s.
+    9. A2.2 — o'sha parametrlarga SQL injection (error/boolean/time); SLEEP <= 3s;
+   10. A2.3 — redirect-nomzod parametrlarga open redirect probe (probe domen MAVJUD EMAS,
+       ergashilmaydi); 11. A2.4 — fayl-nomzod parametrlarga path traversal O'QISH payloadi
+       (fayl mazmuni saqlanmaydi). Hammasi faqat --active-vuln bilan.
 5–7-qadamlarda javob tanasining faqat BOSHIDA imzo qidiriladi va tana shu zahoti
 tashlanadi: saqlanadigani — yo'l, status, hajm, imzo NOMI va mos/mos emas (AD-7).
 A1.3/A1.4 so'rovlari forbidden_ok bilan yuboriladi: taqiqlangan fayl/katalog uchun
@@ -63,8 +65,13 @@ from sergak_active.rules import (BOOLEAN_FALSE, BOOLEAN_TRUE, boolean_consistent
                                  response_fingerprint, sql_error_signature, stronger_confidence,
                                  TIME_BASELINE_REQUESTS, TIME_PAYLOAD_REQUESTS, TIME_PAYLOADS,
                                  time_confirmed)
+from sergak_active.rules import (body_redirects_to_probe, is_file_param, is_redirect_param,
+                                 location_points_to_probe, OPEN_REDIRECT_PROBES,
+                                 traversal_signature, TRAVERSAL_PAYLOADS)
 
 MAX_SQLI_PARAMS = 5              # A2.2 har parametrga ko'p so'rov yuboradi — tig'izroq
+MAX_REDIRECT_PARAMS = 5          # A2.3 nomzod parametrlar chegarasi
+MAX_TRAVERSAL_PARAMS = 5         # A2.4 nomzod parametrlar chegarasi
 
 MAX_PARAM_PROBES = 30            # A2.1: jami (URL, parametr) so'rovlari chegarasi (AD-17)
 from sergak_active.scope import ScopeError, normalize_host
@@ -243,6 +250,63 @@ class ParamProbe:
 
 
 @dataclass
+class RedirectProbe:
+    """A2.3: open redirect signali. AD-7: faqat "Location/meta probe domenga ketdimi" —
+    mexanizm (location/meta_js) va ishonch; javob tanasi saqlanmaydi."""
+    url: str
+    parameter: str
+    state: str = NOT_MEASURED        # response | not_measured
+    status: int | None = None
+    mechanism: str | None = None     # location (server) | meta_js (klient) | None
+    confidence: str | None = None    # high (location) | medium (meta_js) | None
+    reason: str | None = None
+    probe_ids: list = field(default_factory=list)
+
+    @property
+    def measured(self) -> bool:
+        return self.state != NOT_MEASURED
+
+    @property
+    def signal(self) -> bool:
+        return self.confidence is not None
+
+    def to_dict(self) -> dict:
+        return {"url": self.url, "parameter": self.parameter, "state": self.state,
+                "measured": self.measured, "status": self.status, "mechanism": self.mechanism,
+                "confidence": self.confidence, "reason": self.reason,
+                "probe_ids": list(self.probe_ids)}
+
+
+@dataclass
+class TraversalProbe:
+    """A2.4: path traversal signali. AD-7: fayl MAZMUNI saqlanmaydi — faqat imzo nomi
+    (passwd/win_ini) va mos/mos emas."""
+    url: str
+    parameter: str
+    state: str = NOT_MEASURED        # response | not_measured
+    status: int | None = None
+    matched: bool = False
+    signature: str | None = None     # passwd | win_ini | None
+    confidence: str | None = None    # high | None
+    reason: str | None = None
+    probe_ids: list = field(default_factory=list)
+
+    @property
+    def measured(self) -> bool:
+        return self.state != NOT_MEASURED
+
+    @property
+    def signal(self) -> bool:
+        return self.matched
+
+    def to_dict(self) -> dict:
+        return {"url": self.url, "parameter": self.parameter, "state": self.state,
+                "measured": self.measured, "status": self.status, "matched": self.matched,
+                "signature": self.signature, "confidence": self.confidence,
+                "reason": self.reason, "probe_ids": list(self.probe_ids)}
+
+
+@dataclass
 class SqliProbe:
     """A2.2: bitta (URL, parametr) uchun SQL injection signali. AD-7: javob tanasi ham,
     mazmun ham SAQLANMAYDI — faqat metadata: qaysi usul(lar) signal berdi, ishonch darajasi,
@@ -293,6 +357,8 @@ class Survey:
     files: list | None = None                # A1.3: BodyProbe
     params: list | None = None               # A2.1: ParamProbe (None — A2 o'chiq/yetilmagan)
     sqli: list | None = None                 # A2.2: SqliProbe (None — A2 o'chiq/yetilmagan)
+    redirects: list | None = None            # A2.3: RedirectProbe
+    traversal: list | None = None            # A2.4: TraversalProbe
 
     @property
     def variants(self) -> list:
@@ -317,7 +383,11 @@ class Survey:
                 "dirs": None if self.dirs is None else [d.to_dict() for d in self.dirs],
                 "files": None if self.files is None else [f.to_dict() for f in self.files],
                 "params": None if self.params is None else [p.to_dict() for p in self.params],
-                "sqli": None if self.sqli is None else [p.to_dict() for p in self.sqli]}
+                "sqli": None if self.sqli is None else [p.to_dict() for p in self.sqli],
+                "redirects": (None if self.redirects is None
+                              else [p.to_dict() for p in self.redirects]),
+                "traversal": (None if self.traversal is None
+                              else [p.to_dict() for p in self.traversal])}
 
 
 def redirect_target(base: str, location: str):
@@ -656,6 +726,72 @@ def _measure_sqli(transport, home_body: bytes, home_url: str, in_scope) -> list:
     return out
 
 
+def _candidate_params(home_body, home_url, in_scope, predicate, limit):
+    """extract_parametrized manbasidagi (URL, parametr) juftlar — faqat `predicate`
+    (nomzod nomi yoki qiymat shakli) mos kelganlar, ko'pi `limit`."""
+    out = []
+    for url in extract_parametrized(home_body, home_url, in_scope):
+        for name in query_params(url):
+            if predicate(name, param_value(url, name)):
+                out.append((url, name))
+                if len(out) >= limit:
+                    return out
+    return out
+
+
+def _measure_one_redirect(transport, url: str, parameter: str) -> RedirectProbe:
+    """Absolyut probe (Location 3xx → yuqori, darhol to'xtash); aks holda protokol-nisbiy
+    + meta/JS (→ o'rta). Probe domen MAVJUD EMAS: redirect ergashilmaydi (AD-7, xavfsizlik)."""
+    probe = RedirectProbe(url=url, parameter=parameter)
+    ids: list = []
+    for pv in OPEN_REDIRECT_PROBES:
+        ex = transport.request("GET", set_param(url, parameter, pv))
+        ids.extend(ex.probe_ids)
+        if not ex.measured:
+            if probe.confidence is None:
+                probe.reason = _unmeasured(ex)
+            break
+        probe.state, probe.status = RESPONSE, ex.status
+        if location_points_to_probe(ex.status, ex.header("location")):
+            probe.mechanism, probe.confidence = "location", "high"
+            break                                        # server-tomon redirect: tasdiq
+        if probe.confidence is None and body_redirects_to_probe(ex.body):
+            probe.mechanism, probe.confidence = "meta_js", "medium"
+    probe.probe_ids = ids
+    return probe
+
+
+def _measure_one_traversal(transport, url: str, parameter: str) -> TraversalProbe:
+    """To'rt O'QISH payload (linux/kodlangan/windows/nested); birinchi imzoda to'xtaydi.
+    Fayl mazmuni saqlanmaydi — faqat imzo mos/mos emas (AD-7, xavfsizlik)."""
+    probe = TraversalProbe(url=url, parameter=parameter)
+    ids: list = []
+    for _, payload in TRAVERSAL_PAYLOADS:
+        ex = transport.request("GET", set_param(url, parameter, payload))
+        ids.extend(ex.probe_ids)
+        if not ex.measured:
+            if not probe.matched:
+                probe.reason = _unmeasured(ex)
+            break
+        probe.state, probe.status = RESPONSE, ex.status
+        sig = traversal_signature(ex.body)
+        if sig:
+            probe.matched, probe.signature, probe.confidence = True, sig, "high"
+            break                                        # fayl o'qildi: tasdiq
+    probe.probe_ids = ids
+    return probe
+
+
+def _measure_redirects(transport, home_body, home_url, in_scope) -> list:
+    return [_measure_one_redirect(transport, url, name) for url, name in _candidate_params(
+        home_body, home_url, in_scope, is_redirect_param, MAX_REDIRECT_PARAMS)]
+
+
+def _measure_traversal(transport, home_body, home_url, in_scope) -> list:
+    return [_measure_one_traversal(transport, url, name) for url, name in _candidate_params(
+        home_body, home_url, in_scope, is_file_param, MAX_TRAVERSAL_PARAMS)]
+
+
 def _origin(url: str) -> str:
     parts = urlsplit(url)
     return f"{parts.scheme}://{parts.netloc}"
@@ -717,6 +853,9 @@ def collect(transport, target, survey: Survey | None = None, token: str | None =
     if active_vuln:
         s.params = _measure_params(transport, final.body, home.url, transport.gate.in_scope)
         s.sqli = _measure_sqli(transport, final.body, home.url, transport.gate.in_scope)
+        ins = transport.gate.in_scope
+        s.redirects = _measure_redirects(transport, final.body, home.url, ins)
+        s.traversal = _measure_traversal(transport, final.body, home.url, ins)
     return s
 
 

@@ -21,7 +21,7 @@ import re
 import secrets
 import statistics
 
-ACTIVE_RULES_VERSION = "active-rules-v3"
+ACTIVE_RULES_VERSION = "active-rules-v4"
 
 # --- A1.1: server e'lon qilgan HTTP metodlari (Allow) --------------------------
 # Holat o'zgartiruvchi yoki xavfli metodlar. Bu ro'yxat faqat Allow sarlavhasidagi
@@ -364,3 +364,94 @@ def time_confirmed(baseline_s, payload_s):
     base = statistics.median(baseline_s)
     spread = statistics.pstdev(baseline_s)
     return statistics.median(payload_s) > base + max(TIME_THRESHOLD, 3 * spread)
+
+
+# --- A2.3: open redirect signali (DECISIONS.md: AD-16, AD-17; XAVFSIZLIK CHEGARASI) ---
+# Redirect-nomzod parametrga MAVJUD BO'LMAGAN probe domen (sgk-probe.invalid, RFC 2606)
+# qo'yiladi. XAVFSIZLIK: probe domen hech qachon RESOLVE qilinmaydi, redirect ERGASHILMAYDI,
+# unga SO'ROV YUBORILMAYDI — faqat Location/meta/JS matni probe domenni ko'rsatadimi, shu
+# tekshiriladi (AD-7: bool, tana saqlanmaydi).
+CWE_OPEN_REDIRECT = "CWE-601"
+OPEN_REDIRECT_PROBE_HOST = "sgk-probe.invalid"
+OPEN_REDIRECT_PROBES = ("https://sgk-probe.invalid", "//sgk-probe.invalid")
+REDIRECT_PARAMS = frozenset({"next", "url", "redirect", "redirect_url", "redirecturl", "return",
+                             "returnurl", "return_url", "dest", "destination", "continue", "r",
+                             "u", "redir", "goto", "target", "to"})
+_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+_META_REFRESH = re.compile(
+    r"""<meta[^>]+http-equiv\s*=\s*["']?refresh["']?[^>]+sgk-probe\.invalid""", re.IGNORECASE)
+_JS_REDIRECT = re.compile(
+    r"""(?:location\.(?:href|replace|assign)|window\.location)\s*[=(]\s*["']?[^"'<>]*sgk-probe\.invalid""",
+    re.IGNORECASE)
+
+
+def looks_like_url(value):
+    v = value.strip().lower()
+    return v.startswith(("http://", "https://", "//", "/"))
+
+
+def is_redirect_param(name, value):
+    return name.lower() in REDIRECT_PARAMS or looks_like_url(value)
+
+
+def location_points_to_probe(status, location):
+    """Location sarlavhasi (3xx) probe domenga ketdimi — bool. Redirect ergashilmaydi."""
+    if status not in _REDIRECT_STATUSES or not location:
+        return False
+    from urllib.parse import urlsplit
+    try:
+        host = urlsplit(location.strip()).hostname
+    except ValueError:
+        return False
+    return (host or "").lower() == OPEN_REDIRECT_PROBE_HOST
+
+
+def body_redirects_to_probe(body):
+    """Javob tanasida klient-tomon redirect (meta-refresh/JS) probe domenga — bool.
+    Faqat probe domen qidiriladi; matn saqlanmaydi (AD-7)."""
+    head = _head(body)
+    return bool(_META_REFRESH.search(head) or _JS_REDIRECT.search(head))
+
+
+# --- A2.4: path traversal signali (DECISIONS.md: AD-16; XAVFSIZLIK CHEGARASI, AD-7) ---
+# Fayl-nomzod parametrga O'QISH payloadlari (passwd/win.ini). XAVFSIZLIK: faqat o'qish —
+# yozish/o'chirish YO'Q (FORBIDDEN_WRITE_TOKENS). Fayl MAZMUNI saqlanmaydi: imzo tananing
+# boshida tekshiriladi, keyin tana tashlanadi (AD-7). Laboratoriya cheklovi — hujjatda.
+CWE_PATH_TRAVERSAL = "CWE-22"
+FILE_PARAMS = frozenset({"file", "path", "page", "doc", "document", "template", "include",
+                         "load", "read", "name", "filename", "pg", "view", "cat"})
+TRAVERSAL_PAYLOADS = (
+    ("linux", "../../../../etc/passwd"),
+    ("linux_encoded", "%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fpasswd"),
+    ("windows", r"..\..\..\..\windows\win.ini"),
+    ("nested_bypass", "....//....//....//....//etc/passwd"),
+)
+TRAVERSAL_SIGNATURES = (
+    ("passwd", re.compile(r"(?m)^[a-zA-Z_][\w.-]*:[x*!]?:\d+:\d+:[^:\n]*:")),
+    ("win_ini", re.compile(r"(?mi)^\[(?:fonts|extensions|mci extensions)\]"
+                           r"|for 16-bit app support")),
+)
+# Payloadlarda HECH QACHON bo'lmasligi kerak (test bilan qotiriladi): yozish/exec belgilari.
+FORBIDDEN_WRITE_TOKENS = (">", ">>", "|", ";", "&", "`", "$(", "rm ", "del ", "DROP", "DELETE",
+                          "PUT ", "INSERT", "UPDATE", "wget", "curl", "chmod", "mv ")
+_FILE_EXT = re.compile(r"\.[A-Za-z0-9]{1,5}(?:$|[?#&])")
+
+
+def looks_like_path(value):
+    """Qiymat fayl yo'liga o'xshaydimi: /, \\, .. YOKI fayl kengaytmasi. Oddiy nom
+    (page=about) fayl-nomzod EMAS."""
+    v = value.strip()
+    return "/" in v or "\\" in v or ".." in v or bool(_FILE_EXT.search(v))
+
+
+def is_file_param(name, value):
+    return name.lower() in FILE_PARAMS or looks_like_path(value)
+
+
+def traversal_signature(body):
+    """Javob boshida fayl imzosi nomi (passwd/win_ini) yoki None. Tana saqlanmaydi."""
+    head = _head(body)
+    for name, pattern in TRAVERSAL_SIGNATURES:
+        if pattern.search(head):
+            return name
+    return None

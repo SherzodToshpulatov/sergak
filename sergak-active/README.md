@@ -79,6 +79,15 @@ darajasini** (yuqori/past) qaytaradi.
 |---|---|---|
 | **A2.1** reflected XSS (CWE-79) | bosh sahifadagi havolalardan topilgan **mavjud** GET parametrlarga (AD-17) navbatma-navbat inert belgi (`sgk`+8 hex, alfanumerik — bajarilmaydi) qo'yib, 1 ta `GET`; belgi qaysi kontekstda qaytganini o'qiydi | filtrlanmagan HTML matnida → **yuqori**; atribut qiymatida (tirnoq ichida) → **past** |
 | **A2.2** SQL injection (CWE-89) | o'sha parametrlarga (≤ 5) uch usul: **error** (zararsiz tirnoq → ma'lum DB xato imzosi), **boolean** (rost `' OR '1'='1` va yolg'on `' AND '1'='2` shart sahifani izchil o'zgartiradimi), **time** (faqat shubhaliga: `SLEEP(3)`/`pg_sleep(3)`/`WAITFOR` javobni statistik kechiktiradimi) | error → **o'rta**; boolean → **yuqori**; time → **yuqori** |
+| **A2.3** open redirect (CWE-601) | redirect-nomzod parametrlarga (nomi ro'yxatda yoki qiymati URL'ga o'xshaydi; ≤ 5) mavjud bo'lmagan probe domen `https://sgk-probe.invalid` | `Location` (3xx) probe domenga → **yuqori**; `<meta refresh>`/JS probe domenga → **o'rta** |
+| **A2.4** path traversal (CWE-22) | fayl-nomzod parametrlarga (nomi ro'yxatda yoki qiymati fayl yo'liga o'xshaydi; ≤ 5) o'qish payloadlari (`../../../../etc/passwd`, kodlangan, `win.ini`, `....//` bypass) | javob boshida `passwd`/`win.ini` imzosi → **yuqori** |
+
+A2.3 **probe domenga so'rov yubormaydi**: `sgk-probe.invalid` hech qachon resolve qilinmaydi,
+redirect ergashilmaydi — faqat `Location`/meta/JS matni probe domenni ko'rsatadimi, shu o'qiladi.
+A2.4 payloadlari faqat **o'qish** (`/etc/passwd`, `win.ini`) — yozish/o'chirish yo'q; fayl
+mazmuni saqlanmaydi (imzo tananing boshida tekshiriladi, keyin tana tashlanadi). A2.4
+nazoratli stend yoki ruxsat berilgan saytda ma'noli; `passwd` imzosi faqat laboratoriyada
+ishonchli dalil — "signal" darajasida qoladi.
 
 A2.2 **ma'lumot chiqarib olmaydi**: `UNION`/`SELECT`/`DROP`/`UPDATE`/`INSERT`/`DELETE` yo'q,
 xato orqali sizdirish yo'q — faqat rost/yolg'on/kechikish; `SLEEP ≤ 3 s`; payload asl qiymatga
@@ -172,8 +181,12 @@ SIGNAL  a2.1 aks etgan XSS signali [CWE-79] · ishonch yuqori
   - q (…/search?q=hi&lang=uz): marker filtrlanmagan HTML matnida qaytdi — ishonch yuqori (CWE-79)
 SIGNAL  a2.2 SQL injection signali [CWE-89] · ishonch yuqori
   - v (…/p?v=5): SQL injection signali — usul(lar): kechikish, DB: mysql — ishonch yuqori (CWE-89)
+SIGNAL  a2.3 open redirect signali [CWE-601] · ishonch yuqori
+  - next (…/go?next=/x): yo'naltirish probe domenga ketadi — server-tomon (Location) — ishonch yuqori (CWE-601)
+SIGNAL  a2.4 path traversal signali [CWE-22] · ishonch yuqori
+  - file (…/read?file=a.txt): fayl o'qildi — imzo /etc/passwd — ishonch yuqori (CWE-22). Fayl mazmuni saqlanmadi
 
-So'rovlar: 20/150 · TO'LIQ
+So'rovlar: 28/150 · TO'LIQ
 ```
 
 ### `--scope`
@@ -208,13 +221,14 @@ sahifalar va `http://` variantlari: holat, yettita header, yadro bahosi, sahifa 
 cookie nomlari), `coverage` (`label: "T_cov(page)"`, `scope: "page_controls"`, `E`, `E_act`,
 `t_cov_page`, har nazorat uchun `c`), `findings` (A0; Sergak `Finding` formati,
 `phase: "active"`, `probe_ids`), `a1_findings` (A1 nuqsonlari — alohida, `cwe` bilan; `coverage`
-ga kirmaydi), `a2_findings` (A2 zaifliklari — alohida: A2.1 `reflections` [parametr, url, kontekst, ishonch],
-A2.2 `injections` [parametr, url, usullar, ishonch, DB]; faqat `--active-vuln` bilan to'ladi),
-`active` (scope,
+ga kirmaydi), `a2_findings` (A2 zaifliklari — alohida: A2.1 `reflections`, A2.2 `injections`, A2.3 `redirects`
+[parametr, url, mexanizm], A2.4 `traversals` [parametr, url, imzo]; har biri `confidence` bilan;
+faqat `--active-vuln` bilan to'ladi), `active` (scope,
 so'rovlar jurnali, budjet). `survey` da A1 uchun `options` (e'lon qilingan metodlar), `cors`
 (ACAO/ACAC qiymatlari), `verbose_error`, `dirs`, `files` va A2 uchun `params` (A2.1: parametr,
-kontekst, ishonch) va `sqli` (A2.2: parametr, usullar, ishonch, DB, xato imzosi nomi — tana yo'q)
-ham bor. Javob tanasi, cookie qiymatlari va
+kontekst, ishonch) va `sqli` (A2.2), `redirects`
+(A2.3: parametr, mexanizm, ishonch) va `traversal` (A2.4: parametr, imzo nomi, mos/mos emas —
+fayl mazmuni yo'q) ham bor. Javob tanasi, cookie qiymatlari va
 boshqa header'lar saqlanmaydi. Dastur diskka hech narsa yozmaydi.
 
 ### Chiqish kodlari
