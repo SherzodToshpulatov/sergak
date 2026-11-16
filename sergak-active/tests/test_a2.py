@@ -353,13 +353,15 @@ def test_json_a2_findings_are_separate_with_signal_confidence_context(clock, cap
     assert code == 0
     assert list(doc).index("a2_findings") == list(doc).index("a1_findings") + 1
     assert len(doc["findings"]) == 5 and len(doc["a1_findings"]) == 5    # A0/A1 o'zgarmagan
-    (a2,) = doc["a2_findings"]
+    assert [f["check_id"] for f in doc["a2_findings"]] == ["a2_1_reflected_xss",
+                                                          "a2_2_sql_injection"]
+    a2 = doc["a2_findings"][0]
     assert (a2["check_id"], a2["status"], a2["cwe"], a2["phase"], a2["confidence"]) == (
         "a2_1_reflected_xss", "misconfigured", "CWE-79", "active", "high")
     assert [(r["parameter"], r["context"], r["confidence"]) for r in a2["reflections"]] == [
         ("q", "html_text", "high"), ("lang", "attribute", "low")]
     assert all(r["url"].startswith("https://example.uz/search") for r in a2["reflections"])
-    assert doc["active_rules_version"] == "active-rules-v2"
+    assert doc["active_rules_version"] == "active-rules-v3"
     # survey.params ham strukturaviy (tana yo'q)
     assert [(p["parameter"], p["context"]) for p in doc["survey"]["params"]] == [
         ("q", "html_text"), ("lang", "attribute"), ("id", "encoded"), ("cb", "non_html")]
@@ -516,5 +518,5 @@ def test_a2_over_a_real_socket_is_inert_and_detects_context(monkeypatch, capsys)
     ctx = {p["parameter"]: (p["context"], p["confidence"]) for p in doc["survey"]["params"]}
     assert ctx["q"] == ("html_text", "high") and ctx["lang"] == ("attribute", "low")
     assert ctx["cb"] == ("non_html", None)
-    (a2,) = doc["a2_findings"]
-    assert a2["status"] == "misconfigured" and a2["confidence"] == "high"
+    xss = next(f for f in doc["a2_findings"] if f["check_id"] == "a2_1_reflected_xss")
+    assert xss["status"] == "misconfigured" and xss["confidence"] == "high"

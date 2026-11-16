@@ -183,10 +183,15 @@ class Exchange:
     truncated: bool = False
     ip: str | None = None
     error: str | None = None
+    elapsed_ms: int = 0              # so'rov davomiyligi (A2.2 time-based uchun); jurnaldan
 
     @property
     def measured(self) -> bool:
         return self.outcome == RESPONSE
+
+    @property
+    def elapsed(self) -> float:
+        return self.elapsed_ms / 1000.0
 
     def header(self, name: str) -> str | None:
         n = name.lower()
@@ -559,7 +564,7 @@ class ActiveTransport:
             finish(outcome, error)
             return Exchange(entry["id"], tuple(ids), method, t.url, outcome, raw.status,
                             tuple((str(k), str(v)) for k, v in raw.headers), body, truncated,
-                            ip, error)
+                            ip, error, entry["elapsed_ms"])
 
         signature = waf_signature(raw.status, raw.headers, body)
         if signature:

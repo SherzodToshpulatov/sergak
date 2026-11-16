@@ -44,6 +44,8 @@ from sergak_active.checks.a1_3 import ExposedFilesCheck
 from sergak_active.checks.a1_4 import DirectoryListingCheck
 from sergak_active.checks.a1_5 import VerboseErrorsCheck
 from sergak_active.checks.a2_1 import ReflectedXssCheck, hits as xss_hits
+from sergak_active.checks.a2_2 import SqlInjectionCheck, hits as sqli_hits
+from sergak_active.checks.a2_2 import overall_confidence as sqli_confidence
 from sergak_active.core_rules import PAGE_CONTROL_IDS
 from sergak_active.rules import ACTIVE_RULES_VERSION
 from sergak_active.resolver import system_resolver
@@ -155,11 +157,11 @@ DEFECT_CHECKS = (HttpMethodsCheck, CorsCheck, ExposedFilesCheck, DirectoryListin
                  VerboseErrorsCheck)
 # A2 — zaiflik aniqlash: faqat --active-vuln bilan yuritiladi (AD-18). Registratsiya
 # har doim bor (server qo'riqlashi ko'rishi uchun), lekin CLI uni faqat bayroq bilan chaqiradi.
-VULN_CHECKS = (ReflectedXssCheck,)
+VULN_CHECKS = (ReflectedXssCheck, SqlInjectionCheck)
 VULN_WARNING = ("DIQQAT: --active-vuln yoqildi. A2 tekshiruvi mavjud GET parametrlariga "
                 "zararsiz, INERT belgi (sgk...) yuboradi — bu belgi bajarilmaydi va hech narsani "
                 "o'zgartirmaydi; faqat belgi qaysi kontekstda qaytishi o'qiladi.")
-CONFIDENCE_LABEL = {"high": "yuqori", "low": "past"}
+CONFIDENCE_LABEL = {"high": "yuqori", "medium": "o'rta", "low": "past"}
 DEFECT_VERDICT = {**VERDICT, Status.OK: "TOZA", Status.MISCONFIGURED: "NUQSON",
                   Status.MISSING: "NUQSON"}
 DEFECTS_HEADING = "NUQSONLAR (A1 — P/E/T va T_cov(page) ga kirmaydi)"
@@ -169,6 +171,7 @@ TITLES = {"a1_1_http_methods": "a1.1 e'lon qilingan HTTP metodlari",
           "a1_4_directory_listing": "a1.4 katalog ro'yxati",
           "a1_5_verbose_errors": "a1.5 batafsil xato xabarlari",
           "a2_1_reflected_xss": "a2.1 aks etgan XSS signali",
+          "a2_2_sql_injection": "a2.2 SQL injection signali",
           "a0_1_header_consistency": "a0.1 header izchilligi",
           "a0_2_inner_page_headers": "a0.2 ichki sahifalar header'lari",
           "a0_3_error_page_headers": "a0.3 xato sahifa header'lari",
@@ -283,6 +286,19 @@ def _survey_rows(survey) -> list[tuple[str, str, str, str]]:
             ct = "html" if p.html else "html emas"
             rows.append(("javob", "a2.1", f"{p.parameter} @ {p.url}",
                          f"{p.status} · {ct} · reflection yo'q"))
+    for p in survey.sqli or []:
+        if not p.measured:
+            rows.append(("o'lchanmadi", "a2.2", f"{p.parameter} @ {p.url}",
+                         p.reason or "o'lchanmadi"))
+        elif p.signal:
+            db = f", DB {p.db}" if p.db else ""
+            rows.append(("SIGNAL", "a2.2", f"{p.parameter} @ {p.url}",
+                         f"{p.status} · usul: {', '.join(p.methods)}{db} · ishonch "
+                         f"{CONFIDENCE_LABEL.get(p.confidence, p.confidence)}"))
+        else:
+            tail = " · shubhali (tasdiqlanmadi)" if p.suspicious else ""
+            rows.append(("javob", "a2.2", f"{p.parameter} @ {p.url}",
+                         f"{p.status} · signal yo'q{tail}"))
     return rows
 
 
@@ -310,14 +326,22 @@ VULN_VERDICT = {Status.OK: "TOZA", Status.MISCONFIGURED: "SIGNAL", Status.MISSIN
 VULNS_HEADING = "ZAIFLIKLAR (A2 — signal + ishonch darajasi; P/E/T va T_cov(page) ga kirmaydi)"
 
 
+def _vuln_confidence(check_id, survey):
+    if check_id == "a2_1_reflected_xss":
+        return "high" if any(p.confidence == "high" for p in xss_hits(survey)) else "low"
+    if check_id == "a2_2_sql_injection":
+        return sqli_confidence(survey)
+    return None
+
+
 def vuln_lines(vulns, survey) -> list[str]:
     """A2 — signal + ishonch darajasi (AD-16: signal != tasdiq), A1 NUQSONLAR'dan alohida."""
     lines = [VULNS_HEADING]
     for f in vulns:
         conf = ""
         if f.status == Status.MISCONFIGURED:
-            level = "yuqori" if any(p.confidence == "high" for p in xss_hits(survey)) else "past"
-            conf = f" · ishonch {level}"
+            level = _vuln_confidence(f.check_id, survey)
+            conf = f" · ishonch {CONFIDENCE_LABEL.get(level, level)}" if level else ""
         lines.append(f"{VULN_VERDICT[f.status]}  {TITLES[f.check_id]} [{f.cwe}]{conf}")
         lines.extend(f"  - {issue}" for issue in f.issues)
         if f.status == Status.MISCONFIGURED and f.recommendation:
@@ -384,15 +408,25 @@ def render_table(target, scope, variants, survey, findings, defects, vulns, cov,
 
 
 def a2_findings_json(vulns, survey) -> list:
-    """A2 findinglari: yadro Finding + ishonch darajasi va reflection tafsiloti (AD-16).
-    Har reflection: parametr, url, kontekst, ishonch, cwe — strukturaviy (survey.params dan)."""
+    """A2 findinglari: yadro Finding + ishonch darajasi va strukturaviy tafsilot (AD-16).
+    A2.1 — reflections (parametr, url, kontekst); A2.2 — injections (parametr, url, usullar,
+    ishonch, DB). coverage ga kirmaydi."""
     out = []
     for f in vulns:
-        refl = [{"parameter": p.parameter, "url": p.url, "context": p.context,
-                 "confidence": p.confidence, "cwe": f.cwe} for p in xss_hits(survey)]
-        confidence = ("high" if any(r["confidence"] == "high" for r in refl)
-                      else "low" if refl else None)
-        out.append({**finding_to_dict(f), "confidence": confidence, "reflections": refl})
+        if f.check_id == "a2_1_reflected_xss":
+            refl = [{"parameter": p.parameter, "url": p.url, "context": p.context,
+                     "confidence": p.confidence, "cwe": f.cwe} for p in xss_hits(survey)]
+            conf = ("high" if any(r["confidence"] == "high" for r in refl)
+                    else "low" if refl else None)
+            out.append({**finding_to_dict(f), "confidence": conf, "reflections": refl})
+        elif f.check_id == "a2_2_sql_injection":
+            inj = [{"parameter": p.parameter, "url": p.url, "methods": list(p.methods),
+                    "confidence": p.confidence, "db": p.db, "cwe": f.cwe}
+                   for p in sqli_hits(survey)]
+            out.append({**finding_to_dict(f), "confidence": sqli_confidence(survey),
+                        "injections": inj})
+        else:
+            out.append(finding_to_dict(f))
     return out
 
 

@@ -1547,6 +1547,58 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       Testlar: soxta sayt va `127.0.0.1` stendi (marker haqiqatan simdan query sifatida o'tadi,
       inert, faqat GET). Tashqi saytga so'rov yuborilmagan.
 
+94. **A2.2 SQL injection — `sergak-active` 0.9.0 (2026-11-16).** Talab — muallifniki (AD-7,
+    AD-9, AD-10, AD-16, AD-17; XAVFSIZLIK CHEGARASI). A2.2 A2.1 dan murakkabroq: uch usul
+    (error/boolean/time) va birinchi marta **time-based tasdiqlash** (baseline + payload
+    o'lchov). Yadroga tegilmagan (A2.2 to'liq plaginda, `Exchange.elapsed_ms` ham plagin
+    transportida). AD-16: "SQLi topdim" demaydi — signal + ishonch darajasi.
+    - ✔ **XAVFSIZLIK (test bilan qotiriladi).** Ma'lumot CHIQARILMAYDI:
+      `UNION`/`SELECT`/`DROP`/`UPDATE`/`INSERT`/`DELETE` va h.k. HECH BIR payloadda yo'q
+      (`FORBIDDEN_SQL_KEYWORDS` + yuborilgan qiymatlar testi); xato orqali sizdirish yo'q —
+      faqat rost/yolg'on/kechikish. `SLEEP`/`pg_sleep`/`WAITFOR` ≤ 3 s (`SQL_SLEEP_SECONDS=3`,
+      regex testi). Error payload zararsiz (bitta `'`/`"`); ma'lumot o'zgartirilmaydi.
+    - ✔ **Uch usul, uch ishonch** (`a2_2_sql_injection`, CWE-89). **error** (o'rta): tirnoq →
+      `sql_error_signature` (MySQL/Oracle/PostgreSQL/MSSQL/SQLite/ODBC, kichik konservativ
+      jadval); umumiy 500 (imzosiz) → signal emas. **boolean** (yuqori): bir xil rost×2 +
+      yolg'on×2; `boolean_consistent` — rost≈rost va yolg'on≈yolg'on (±2% dopusk: token/vaqt
+      shovqinini o'tkazadi) **va** rost yolg'ondan sezilarli farq (status yoki > 5% uzunlik);
+      dinamik sahifa (har safar katta farq) → tasdiqlanmaydi. **time** (yuqori): baseline 3
+      toza GET (mediana + std), har DB (MySQL/PostgreSQL/MSSQL) 3 payload, birinchi
+      tasdiqlaganda to'xtaydi; `time_confirmed` — `payload_mediana > baseline_mediana +
+      max(2.5 s, 3×baseline_std)` (beqaror serverda nisbiy chegara soxta tasdiqni rad etadi).
+    - ✔ **Time tejamli (1-qaror).** Time FAQAT shubhali parametrga: (a) error imzosi, (b)
+      boolean tasdiq, **yoki** (c) bitta tirnoq javobni 5xx qildi. NUANCE: (c) faqat time
+      **triggeri** — o'zi nuqson EMAS; faqat (c) bo'lsa va time (ham error/boolean) tasdiqlanmasa
+      → SIGNAL YO'Q (5xx qaytaradigan buzuq sahifa soxta SQLi bermaydi; test bilan).
+    - ✔ **Payload qo'shiladi (2-qaror).** `id=5` → `id=5'` → `id=5' OR '1'='1` (qator tanlovini
+      saqlaydi, realroq); `links.param_value` + `set_param`. A2.1 ning `extract_parametrized`
+      manbai (AD-17: faqat mavjud GET parametrlari), ko'pi `MAX_SQLI_PARAMS = 5` (A2.2 har
+      parametrga ancha ko'proq so'rov yuboradi).
+    - ✔ **AD-7: tana saqlanmaydi.** `SqliProbe` faqat usul(lar), ishonch, DB sintaksisi va xato
+      imzosi NOMINI saqlaydi; boolean barmoq izi (`response_fingerprint` — status, uzunlik,
+      8-belgili xesh) va time medianalari faqat qaror uchun vaqtincha (test: maxfiy DB mazmuni
+      `survey`, finding, `--json`, jurnalda yo'q).
+    - ✔ **AD-9.** A2.2 natijalari ZAIFLIKLAR bo'limida (CWE-89 + ishonch + usullar) va `--json`
+      `a2_findings` da (`injections`: parametr, url, usullar, ishonch, DB); `coverage` ko'rmaydi
+      (test: signal bor/yo'q holatda `E`, `E_act`, `T_cov(page)` bir xil). Bir parametr bir
+      nechta usulda signal bersa — eng yuqori ishonch (`stronger_confidence`).
+    - ✔ **AD-10: `active-rules-v3`.** A2.2 yangi qoidalar (xato imzolari, boolean/time mantiqi);
+      `active-rules-v2` 4606e51 ga mahkam. `ACTIVE_RULES_VERSION = "active-rules-v3"` (teg
+      push'dan keyin muallifda). `Exchange.elapsed_ms` qo'shildi (jurnalda bor edi) — time
+      o'lchovi uchun; yadro o'zgarmagan.
+    - ✔ **Budjet.** Shubhasiz ~6 so'rov/parametr (error 2 + boolean 4), shubhali ~18 (+ baseline
+      3 + time ≤9). A0 (79) + A2.1 + A2.2 (bitta shubhali) default 150 ga sig'adi (test); ko'p
+      shubhali parametr oshsa — qolgani `not_measured`, `complete = false` (xatosiz degradatsiya).
+      Time kechikishi skanni sekinlashtiradi — kutilgan; budjet so'rov soni bilan cheklangan.
+    - ✔ `--active-vuln` + `--i-understand` bilan (AD-18); bayroqsiz A2.2 registrdan tanlanmaydi.
+      `/scanner` sahifasi o'zgarmadi (yangi usul/tashqi xatti-harakat yo'q — hamon GET, mavjud
+      parametrlar; A2.1 ning "zararsiz belgi" jumlasi qamrab oladi).
+    - ⚠ Ochiq cheklovlar: faqat reflected/boolean/time, same-page GET; ikkinchi-tartibli, POST,
+      WAF orqasidagi va noyob sintaksisli injection ko'rinmaydi; boolean statik-ish sahifada
+      ishlaydi (ChSM dinamik sahifa signalni bermaydi). "Signal yo'q" ≠ "zaiflik yo'q".
+    - ✔ Registrda 12 aktiv check (A0 5 + A1 5 + A2 2). Testlar: soxta sayt va `127.0.0.1` stendi
+      (haqiqiy vaqt kechikishi bilan time-based ham). Tashqi saytga so'rov yuborilmagan.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

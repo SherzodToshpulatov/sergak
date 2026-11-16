@@ -21,8 +21,9 @@ Tartib (navbatma-navbat, parallellik yo'q):
     6. A1.4 — 3-qadamdagi MAVJUD yo'llarning ajdod kataloglari (≤ 10, yangi yo'l
        o'ylab topilmaydi); allaqachon so'ralgan yo'lga qayta so'rov yuborilmaydi;
     7. A1.3 — qat'iy ro'yxatdagi ≤ 15 yo'l (rules.EXPOSED_FILES), har biriga bitta GET;
-    8. A2.1 (faqat --active-vuln) — bosh sahifadan topilgan parametrli URL'larning
-       mavjud GET parametrlariga inert marker (AD-16..AD-19); payload emas, bajarilmaydi.
+    8. A2.1 (faqat --active-vuln) — parametrli URL'larga inert marker (reflected XSS);
+    9. A2.2 (faqat --active-vuln) — o'sha parametrlarga SQL injection probe'lari
+       (error/boolean/time); payload zararsiz, ma'lumot chiqarilmaydi, SLEEP <= 3s.
 5–7-qadamlarda javob tanasining faqat BOSHIDA imzo qidiriladi va tana shu zahoti
 tashlanadi: saqlanadigani — yo'l, status, hajm, imzo NOMI va mos/mos emas (AD-7).
 A1.3/A1.4 so'rovlari forbidden_ok bilan yuboriladi: taqiqlangan fayl/katalog uchun
@@ -52,12 +53,18 @@ from urllib.parse import urljoin
 from sergak_active.core_rules import (PAGE_CONTROL_IDS, assess_cookies, assess_headers,
                                       comparable, passive_findings)
 from sergak_active.links import (extract_parametrized, extract_paths, MAX_HTML_BYTES,
-                                 query_params, set_param)
+                                 param_value, query_params, set_param)
 from sergak_active.rules import (CONFIDENCE, ERROR_PATH, ERROR_SIGNATURES, EXPOSED_FILES,
                                  LISTING_SIGNATURES, POSITIVE_FILES, PROBE_ORIGIN,
                                  declared_methods, file_signature_matches, first_signature,
                                  is_html_response, make_marker, NON_HTML, NONE,
                                  parent_directories, reflection_context)
+from sergak_active.rules import (BOOLEAN_FALSE, BOOLEAN_TRUE, boolean_consistent, ERROR_PAYLOADS,
+                                 response_fingerprint, sql_error_signature, stronger_confidence,
+                                 TIME_BASELINE_REQUESTS, TIME_PAYLOAD_REQUESTS, TIME_PAYLOADS,
+                                 time_confirmed)
+
+MAX_SQLI_PARAMS = 5              # A2.2 har parametrga ko'p so'rov yuboradi — tig'izroq
 
 MAX_PARAM_PROBES = 30            # A2.1: jami (URL, parametr) so'rovlari chegarasi (AD-17)
 from sergak_active.scope import ScopeError, normalize_host
@@ -236,6 +243,40 @@ class ParamProbe:
 
 
 @dataclass
+class SqliProbe:
+    """A2.2: bitta (URL, parametr) uchun SQL injection signali. AD-7: javob tanasi ham,
+    mazmun ham SAQLANMAYDI — faqat metadata: qaysi usul(lar) signal berdi, ishonch darajasi,
+    DB sintaksisi (time), xato imzosi nomi. Boolean barmoq izi va time medianalari faqat
+    qaror uchun vaqtincha ishlatiladi."""
+    url: str
+    parameter: str
+    state: str = NOT_MEASURED        # response | not_measured
+    status: int | None = None
+    suspicious: bool = False         # time-based triggeri (error/boolean/5xx) — o'zi nuqson emas
+    confidence: str | None = None    # high/medium yoki None (signal yo'q)
+    methods: list = field(default_factory=list)      # signal bergan usullar: error/boolean/time
+    db: str | None = None            # time tasdiqlagan DB sintaksisi
+    error_signature: str | None = None               # error usuli imzo nomi
+    reason: str | None = None
+    probe_ids: list = field(default_factory=list)
+
+    @property
+    def measured(self) -> bool:
+        return self.state != NOT_MEASURED
+
+    @property
+    def signal(self) -> bool:
+        return bool(self.methods)
+
+    def to_dict(self) -> dict:
+        return {"url": self.url, "parameter": self.parameter, "state": self.state,
+                "measured": self.measured, "status": self.status, "suspicious": self.suspicious,
+                "confidence": self.confidence, "methods": list(self.methods), "db": self.db,
+                "error_signature": self.error_signature, "reason": self.reason,
+                "probe_ids": list(self.probe_ids)}
+
+
+@dataclass
 class Survey:
     home: Page | None = None                 # v0 — yakuniy bosh sahifa
     chain: list = field(default_factory=list)        # v0 gacha bo'lgan redirect zanjiri
@@ -251,6 +292,7 @@ class Survey:
     dirs: list | None = None                 # A1.4: BodyProbe (None — bosqichga yetilmagan)
     files: list | None = None                # A1.3: BodyProbe
     params: list | None = None               # A2.1: ParamProbe (None — A2 o'chiq/yetilmagan)
+    sqli: list | None = None                 # A2.2: SqliProbe (None — A2 o'chiq/yetilmagan)
 
     @property
     def variants(self) -> list:
@@ -274,7 +316,8 @@ class Survey:
                                   else self.verbose_error.to_dict()),
                 "dirs": None if self.dirs is None else [d.to_dict() for d in self.dirs],
                 "files": None if self.files is None else [f.to_dict() for f in self.files],
-                "params": None if self.params is None else [p.to_dict() for p in self.params]}
+                "params": None if self.params is None else [p.to_dict() for p in self.params],
+                "sqli": None if self.sqli is None else [p.to_dict() for p in self.sqli]}
 
 
 def redirect_target(base: str, location: str):
@@ -521,6 +564,98 @@ def _measure_params(transport, home_body: bytes, home_url: str, in_scope) -> lis
     return out
 
 
+def _measure_one_sqli(transport, url: str, parameter: str) -> SqliProbe:
+    """Bitta (URL, parametr): error -> boolean -> (shubhali bo'lsa) time. Payload asl
+    qiymatga QO'SHILADI (id=5 -> id=5'...). Ma'lumot chiqarilmaydi (AD-7, xavfsizlik)."""
+    orig = param_value(url, parameter)
+    probe = SqliProbe(url=url, parameter=parameter)
+    ids: list = []
+
+    def send(value):
+        ex = transport.request("GET", set_param(url, parameter, orig + value))
+        ids.extend(ex.probe_ids)
+        return ex
+
+    # 1. error-based: zararsiz tirnoq; ma'lum DB xato imzosi + 5xx (time triggeri)
+    error_sig, quote_5xx = None, False
+    for payload in ERROR_PAYLOADS:
+        ex = send(payload)
+        if not ex.measured:
+            probe.probe_ids, probe.reason = ids, _unmeasured(ex)
+            return probe                                 # birinchi so'rov o'lchanmadi
+        probe.state, probe.status = RESPONSE, ex.status
+        error_sig = error_sig or sql_error_signature(ex.body)
+        quote_5xx = quote_5xx or (ex.status is not None and ex.status >= 500)
+        if error_sig:
+            break                                        # imzo topildi: ikkinchi tirnoq shart emas
+
+    # 2. boolean-based: bir xil rost×2, yolg'on×2 (dinamik sahifa aniqlanadi)
+    boolean_sig, incomplete = False, False
+    true_fps, false_fps = [], []
+    for store, payload in ((true_fps, BOOLEAN_TRUE[0]), (true_fps, BOOLEAN_TRUE[0]),
+                           (false_fps, BOOLEAN_FALSE[0]), (false_fps, BOOLEAN_FALSE[0])):
+        ex = send(payload)
+        if not ex.measured:
+            incomplete = True
+            break
+        store.append(response_fingerprint(ex.status, ex.body))
+    if not incomplete:
+        boolean_sig = boolean_consistent(true_fps, false_fps)
+
+    methods, confidence = [], None
+    if error_sig:
+        methods.append("error")
+        confidence = stronger_confidence(confidence, "medium")
+        probe.error_signature = error_sig
+    if boolean_sig:
+        methods.append("boolean")
+        confidence = stronger_confidence(confidence, "high")
+    probe.suspicious = bool(error_sig) or boolean_sig or quote_5xx
+
+    # 3. time-based: FAQAT shubhaliga. Baseline (toza) + payload, statistik tasdiq.
+    if probe.suspicious and not incomplete:
+        baseline = []
+        for _ in range(TIME_BASELINE_REQUESTS):
+            ex = transport.request("GET", url)
+            ids.extend(ex.probe_ids)
+            if not ex.measured:
+                incomplete = True
+                break
+            baseline.append(ex.elapsed)
+        for db, payload in (TIME_PAYLOADS if not incomplete else ()):
+            times = []
+            for _ in range(TIME_PAYLOAD_REQUESTS):
+                ex = send(payload)
+                if not ex.measured:
+                    incomplete = True
+                    break
+                times.append(ex.elapsed)
+            if incomplete:
+                break
+            if time_confirmed(baseline, times):
+                methods.append("time")
+                confidence = stronger_confidence(confidence, "high")
+                probe.db = db
+                break                                    # birinchi tasdiqlagan DB'da to'xtaydi
+
+    probe.methods, probe.confidence, probe.probe_ids = methods, confidence, ids
+    if incomplete and not methods:
+        probe.reason = "skan budjeti tugadi: SQL tekshiruvi to'liq emas"
+    return probe
+
+
+def _measure_sqli(transport, home_body: bytes, home_url: str, in_scope) -> list:
+    """A2.1 bilan bir xil parametr manbai (extract_parametrized), ko'pi MAX_SQLI_PARAMS
+    parametr (A2.2 har parametrga ancha ko'proq so'rov yuboradi)."""
+    out = []
+    for url in extract_parametrized(home_body, home_url, in_scope):
+        for name in query_params(url):
+            if len(out) >= MAX_SQLI_PARAMS:
+                return out
+            out.append(_measure_one_sqli(transport, url, name))
+    return out
+
+
 def _origin(url: str) -> str:
     parts = urlsplit(url)
     return f"{parts.scheme}://{parts.netloc}"
@@ -581,6 +716,7 @@ def collect(transport, target, survey: Survey | None = None, token: str | None =
     # 8. A2.1 (faqat --active-vuln): mavjud GET parametrlariga inert marker
     if active_vuln:
         s.params = _measure_params(transport, final.body, home.url, transport.gate.in_scope)
+        s.sqli = _measure_sqli(transport, final.body, home.url, transport.gate.in_scope)
     return s
 
 

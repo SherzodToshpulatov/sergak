@@ -16,10 +16,12 @@ mos kelgan matn hech qachon qaytarilmaydi (AD-7: tana va uning parchasi saqlanma
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import secrets
+import statistics
 
-ACTIVE_RULES_VERSION = "active-rules-v2"
+ACTIVE_RULES_VERSION = "active-rules-v3"
 
 # --- A1.1: server e'lon qilgan HTTP metodlari (Allow) --------------------------
 # Holat o'zgartiruvchi yoki xavfli metodlar. Bu ro'yxat faqat Allow sarlavhasidagi
@@ -257,3 +259,108 @@ def reflection_context(text: str, marker: str, window: int = CONTEXT_WINDOW) -> 
 def is_html_response(content_type: str | None) -> bool:
     """Javob text/html mi (reflection faqat HTML javobda XSS signali bo'ladi)."""
     return bool(content_type) and content_type.split(";", 1)[0].strip().lower() == "text/html"
+
+
+
+# --- A2.2: SQL injection signali (DECISIONS.md: AD-16, AD-17; XAVFSIZLIK CHEGARASI) ---
+# A2.2 "SQLi topdim" demaydi: SIGNAL + tasdiq darajasi. Uch usul uch ishonch:
+#   error   -> O'RTA (xato bor, lekin boshqa sababdan ham bo'lishi mumkin);
+#   boolean -> YUQORI (rost/yolg'on izchil farq);
+#   time    -> YUQORI (statistik kechikish).
+# XAVFSIZLIK: ma'lumot CHIQARILMAYDI (UNION/SELECT/DROP/UPDATE/INSERT/DELETE YO'Q);
+# faqat rost/yolg'on/kechikish. SLEEP <= 3s. Payload asl qiymatga QO'SHILADI.
+CWE_SQL_INJECTION = "CWE-89"
+
+CONFIDENCE_RANK = {"high": 3, "medium": 2, "low": 1}
+
+
+def stronger_confidence(a, b):
+    best = None
+    for c in (a, b):
+        if c and (best is None or CONFIDENCE_RANK[c] > CONFIDENCE_RANK[best]):
+            best = c
+    return best
+
+
+ERROR_PAYLOADS = ("'", '"')
+_SQL = re.IGNORECASE
+SQL_ERROR_SIGNATURES = (
+    ("mysql_syntax", re.compile(r"You have an error in your SQL syntax|SQL syntax.*MySQL"
+                                r"|valid MySQL result|mysql_fetch_(?:array|assoc|row)"
+                                r"|mysqli?_(?:query|num_rows)\(\)", _SQL)),
+    ("oracle", re.compile(r"\bORA-\d{4,5}\b|quoted string not properly terminated"
+                          r"|Oracle.*Driver|\bPLS-\d{4,5}\b", _SQL)),
+    ("postgres", re.compile(r"PostgreSQL.*ERROR|pg_query\(\)|pg_exec\(\)|unterminated "
+                            r"quoted string|syntax error at or near", _SQL)),
+    ("sqlserver", re.compile(r"Microsoft OLE DB Provider for SQL Server|\[Microsoft\]\[ODBC "
+                             r"SQL Server|Unclosed quotation mark after the character string"
+                             r"|Incorrect syntax near", _SQL)),
+    ("sqlite", re.compile(r"SQLiteException|SQLite3::|sqlite3\.OperationalError"
+                          r"|SQLite/JDBCDriver|\[SQLITE_ERROR\]", _SQL)),
+    ("odbc_generic", re.compile(r"\bSQLSTATE\[|Dynamic SQL Error|System\.Data\.SqlClient"
+                                r"\.SqlException|java\.sql\.SQLException", _SQL)),
+)
+FORBIDDEN_SQL_KEYWORDS = ("UNION", "SELECT", "DROP", "UPDATE", "INSERT", "DELETE", "ALTER",
+                          "TRUNCATE", "EXEC", "INTO", "OUTFILE", "LOAD_FILE")
+
+
+def sql_error_signature(body):
+    """Javob boshida ma'lum DB xato imzosi nomi yoki None. Tana saqlanmaydi."""
+    head = _head(body)
+    for name, pattern in SQL_ERROR_SIGNATURES:
+        if pattern.search(head):
+            return name
+    return None
+
+
+BOOLEAN_TRUE = ("' OR '1'='1", "') OR ('1'='1")
+BOOLEAN_FALSE = ("' AND '1'='2", "') AND ('1'='2")
+BOOLEAN_TOLERANCE = 0.02
+BOOLEAN_DIFF = 0.05
+
+
+def response_fingerprint(status, body):
+    """(status, uzunlik, 8-belgili xesh). Tana SAQLANMAYDI — faqat shu uchlik."""
+    return (status, len(body), hashlib.sha1(bytes(body)).hexdigest()[:8])
+
+
+def _close(a, b, tol):
+    hi = max(a, b, 1)
+    return abs(a - b) <= tol * hi
+
+
+def boolean_consistent(true_fps, false_fps):
+    """rost×2 o'zaro ~teng (±2%) VA yolg'on×2 o'zaro ~teng VA rost yolg'ondan sezilarli
+    farq (status yoki > 5% uzunlik). Dinamik sahifa (katta o'zgaruvchanlik) -> False."""
+    if len(true_fps) < 2 or len(false_fps) < 2:
+        return False
+    ts, tl, _ = true_fps[0]
+    if not all(s == ts and _close(l, tl, BOOLEAN_TOLERANCE) for s, l, _ in true_fps):
+        return False
+    fs, fl, _ = false_fps[0]
+    if not all(s == fs and _close(l, fl, BOOLEAN_TOLERANCE) for s, l, _ in false_fps):
+        return False
+    if ts != fs:
+        return True
+    return abs(tl - fl) > BOOLEAN_DIFF * max(tl, fl, 1)
+
+
+SQL_SLEEP_SECONDS = 3
+TIME_THRESHOLD = 2.5
+TIME_BASELINE_REQUESTS = 3
+TIME_PAYLOAD_REQUESTS = 3
+TIME_PAYLOADS = (
+    ("mysql", "' OR SLEEP(3)-- -"),
+    ("postgres", "' OR pg_sleep(3)-- -"),
+    ("sqlserver", "'; WAITFOR DELAY '0:0:3'-- -"),
+)
+
+
+def time_confirmed(baseline_s, payload_s):
+    """payload mediana > baseline mediana + max(2.5s, 3×baseline std). Beqaror serverda
+    (katta jitter) nisbiy chegara soxta tasdiqni rad etadi."""
+    if len(baseline_s) < 2 or len(payload_s) < 2:
+        return False
+    base = statistics.median(baseline_s)
+    spread = statistics.pstdev(baseline_s)
+    return statistics.median(payload_s) > base + max(TIME_THRESHOLD, 3 * spread)

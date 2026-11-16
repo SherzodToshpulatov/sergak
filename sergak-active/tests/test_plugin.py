@@ -31,8 +31,8 @@ def test_active_check_is_registered_by_loading_the_plugin():
         "a0_1_header_consistency", "a0_2_inner_page_headers", "a0_3_error_page_headers",
         "a0_4_deep_https_redirect", "a0_5_cookie_consistency",
         "a1_1_http_methods", "a1_2_cors", "a1_3_exposed_files", "a1_4_directory_listing",
-        "a1_5_verbose_errors", "a2_1_reflected_xss"]           # A0 5 + A1 5 + A2 1 = 11
-    assert len([c for c in checks.values() if c.phase is Phase.ACTIVE]) == 11
+        "a1_5_verbose_errors", "a2_1_reflected_xss", "a2_2_sql_injection"]   # 5+5+2 = 12
+    assert len([c for c in checks.values() if c.phase is Phase.ACTIVE]) == 12
     import sergak_active.checks as plugin
     assert registry.plugins() == {"active": plugin}
 
@@ -73,8 +73,8 @@ def test_cli_hands_control_to_plugin(monkeypatch, capsys):
 def test_remaining_skeleton_modules_have_no_logic():
     """scope, transport, checks/a0_1 — haqiqiy; probe va qoidalar hali skelet."""
     from sergak_active import probes, rules  # noqa: F401
-    assert sergak_active.__version__ == "0.8.0"
-    assert rules.ACTIVE_RULES_VERSION == "active-rules-v2"      # A2 qoidalari (teg: muallif)
+    assert sergak_active.__version__ == "0.9.0"
+    assert rules.ACTIVE_RULES_VERSION == "active-rules-v3"      # A2 qoidalari (teg: muallif)
     assert not [n for n in vars(probes) if not n.startswith("__")]
 
 

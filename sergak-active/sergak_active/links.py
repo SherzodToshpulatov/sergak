@@ -152,6 +152,14 @@ def query_params(url: str) -> list[str]:
     return names
 
 
+def param_value(url: str, name: str) -> str:
+    """URL'dagi `name` parametrining birinchi qiymati (yo'q bo'lsa bo'sh satr)."""
+    for k, v in parse_qsl(urlsplit(url).query, keep_blank_values=True):
+        if k == name:
+            return v
+    return ""
+
+
 def set_param(url: str, name: str, value: str) -> str:
     """Bitta parametr qiymatini almashtiradi; boshqalari o'zgarmaydi (tartib saqlanadi)."""
     from urllib.parse import urlencode
