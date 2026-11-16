@@ -57,7 +57,7 @@ def test_file_list_is_small_fixed_and_has_exact_signatures():
     assert (rules.CWE_EXPOSED_FILES, rules.CWE_DIRECTORY_LISTING, rules.CWE_VERBOSE_ERRORS) == (
         "CWE-538", "CWE-548", "CWE-209")
     assert rules.HEAD_BYTES == 4096 and rules.MAX_PARENT_DIRS == 10 and rules.ERROR_PATH == "/%ff"
-    assert rules.ACTIVE_RULES_VERSION == "active-rules-v4"           # teg hali qo'yilmagan
+    assert rules.ACTIVE_RULES_VERSION == "active-rules-v5"           # teg hali qo'yilmagan
 
 
 GOOD_BODIES = {
@@ -730,7 +730,7 @@ def test_cli_json_has_all_five_a1_findings(capsys):
         ("a1_4_directory_listing", "not_applicable", "CWE-548", "active"),
         ("a1_5_verbose_errors", "misconfigured", "CWE-209", "active")]
     assert len(doc["findings"]) == 5                                 # A0 — o'zgarmagan
-    assert doc["active_rules_version"] == "active-rules-v4"
+    assert doc["active_rules_version"] == "active-rules-v5"
     assert len(doc["survey"]["files"]) == 15 and doc["survey"]["dirs"] == []
     assert doc["survey"]["verbose_error"]["signature"] == "python_traceback"
     journal = {p["id"] for p in doc["active"]["probes"]}

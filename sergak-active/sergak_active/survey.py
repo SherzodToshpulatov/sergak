@@ -23,9 +23,10 @@ Tartib (navbatma-navbat, parallellik yo'q):
     7. A1.3 — qat'iy ro'yxatdagi ≤ 15 yo'l (rules.EXPOSED_FILES), har biriga bitta GET;
     8. A2.1 (faqat --active-vuln) — parametrli URL'larga inert marker (reflected XSS);
     9. A2.2 — o'sha parametrlarga SQL injection (error/boolean/time); SLEEP <= 3s;
-   10. A2.3 — redirect-nomzod parametrlarga open redirect probe (probe domen MAVJUD EMAS,
-       ergashilmaydi); 11. A2.4 — fayl-nomzod parametrlarga path traversal O'QISH payloadi
-       (fayl mazmuni saqlanmaydi). Hammasi faqat --active-vuln bilan.
+   10. A2.3 — redirect-nomzod parametrlarga open redirect probe (ergashilmaydi);
+   11. A2.4 — fayl-nomzod parametrlarga path traversal O'QISH payloadi (mazmun saqlanmaydi);
+   12. A2.5 — buyruq-nomzod parametrlarga FAQAT KECHIKISH payloadi (sleep/timeout, natija
+       o'qilmaydi). Hammasi faqat --active-vuln bilan.
 5–7-qadamlarda javob tanasining faqat BOSHIDA imzo qidiriladi va tana shu zahoti
 tashlanadi: saqlanadigani — yo'l, status, hajm, imzo NOMI va mos/mos emas (AD-7).
 A1.3/A1.4 so'rovlari forbidden_ok bilan yuboriladi: taqiqlangan fayl/katalog uchun
@@ -68,10 +69,13 @@ from sergak_active.rules import (BOOLEAN_FALSE, BOOLEAN_TRUE, boolean_consistent
 from sergak_active.rules import (body_redirects_to_probe, is_file_param, is_redirect_param,
                                  location_points_to_probe, OPEN_REDIRECT_PROBES,
                                  traversal_signature, TRAVERSAL_PAYLOADS)
+from sergak_active.rules import CMD_SLEEP_PAYLOADS, is_cmd_param
+import statistics
 
 MAX_SQLI_PARAMS = 5              # A2.2 har parametrga ko'p so'rov yuboradi — tig'izroq
 MAX_REDIRECT_PARAMS = 5          # A2.3 nomzod parametrlar chegarasi
 MAX_TRAVERSAL_PARAMS = 5         # A2.4 nomzod parametrlar chegarasi
+MAX_CMDINJ_PARAMS = 5           # A2.5 nomzod parametrlar chegarasi
 
 MAX_PARAM_PROBES = 30            # A2.1: jami (URL, parametr) so'rovlari chegarasi (AD-17)
 from sergak_active.scope import ScopeError, normalize_host
@@ -250,6 +254,39 @@ class ParamProbe:
 
 
 @dataclass
+class CmdInjProbe:
+    """A2.5: command injection signali (faqat time-based). AD-7: buyruq natijasi ham, tana
+    ham SAQLANMAYDI — faqat vaqt sonlari (baseline/payload medianasi), qaysi shell-metabelgi
+    varianti tasdiqladi va ishonch. Ishonch HAR DOIM o'rta."""
+    url: str
+    parameter: str
+    state: str = NOT_MEASURED        # response | not_measured
+    status: int | None = None
+    suspicious: bool = False
+    confidence: str | None = None    # medium yoki None (signal yo'q)
+    variant: str | None = None       # qaysi metabelgi tasdiqladi (semicolon/pipe/...)
+    baseline_ms: int | None = None   # toza javob medianasi (ms) — vaqt, mazmun emas
+    payload_ms: int | None = None    # tasdiqlagan payload medianasi (ms)
+    reason: str | None = None
+    probe_ids: list = field(default_factory=list)
+
+    @property
+    def measured(self) -> bool:
+        return self.state != NOT_MEASURED
+
+    @property
+    def signal(self) -> bool:
+        return self.confidence is not None
+
+    def to_dict(self) -> dict:
+        return {"url": self.url, "parameter": self.parameter, "state": self.state,
+                "measured": self.measured, "status": self.status, "suspicious": self.suspicious,
+                "confidence": self.confidence, "variant": self.variant,
+                "baseline_ms": self.baseline_ms, "payload_ms": self.payload_ms,
+                "reason": self.reason, "probe_ids": list(self.probe_ids)}
+
+
+@dataclass
 class RedirectProbe:
     """A2.3: open redirect signali. AD-7: faqat "Location/meta probe domenga ketdimi" —
     mexanizm (location/meta_js) va ishonch; javob tanasi saqlanmaydi."""
@@ -359,6 +396,7 @@ class Survey:
     sqli: list | None = None                 # A2.2: SqliProbe (None — A2 o'chiq/yetilmagan)
     redirects: list | None = None            # A2.3: RedirectProbe
     traversal: list | None = None            # A2.4: TraversalProbe
+    cmdinj: list | None = None               # A2.5: CmdInjProbe
 
     @property
     def variants(self) -> list:
@@ -387,7 +425,8 @@ class Survey:
                 "redirects": (None if self.redirects is None
                               else [p.to_dict() for p in self.redirects]),
                 "traversal": (None if self.traversal is None
-                              else [p.to_dict() for p in self.traversal])}
+                              else [p.to_dict() for p in self.traversal]),
+                "cmdinj": None if self.cmdinj is None else [p.to_dict() for p in self.cmdinj]}
 
 
 def redirect_target(base: str, location: str):
@@ -792,6 +831,61 @@ def _measure_traversal(transport, home_body, home_url, in_scope) -> list:
         home_body, home_url, in_scope, is_file_param, MAX_TRAVERSAL_PARAMS)]
 
 
+def _cmdinj_baseline(transport, url: str, ids: list):
+    """URL ning toza javob vaqtlari (TIME_BASELINE_REQUESTS marta). None — o'lchanmadi."""
+    times = []
+    for _ in range(TIME_BASELINE_REQUESTS):
+        ex = transport.request("GET", url)
+        ids.extend(ex.probe_ids)
+        if not ex.measured:
+            return None
+        times.append(ex.elapsed)
+    return times
+
+
+def _measure_cmdinj(transport, home_body, home_url, in_scope) -> list:
+    """FAQAT time-based. Baseline URL bo'yicha ULASHILADI (bir URL — bir baseline). Har
+    variant 3 payload, birinchi tasdiqlaganda to'xtaydi. Ishonch HAR DOIM o'rta."""
+    out, baselines = [], {}
+    for url, name in _candidate_params(home_body, home_url, in_scope, is_cmd_param,
+                                       MAX_CMDINJ_PARAMS):
+        probe = CmdInjProbe(url=url, parameter=name)
+        ids: list = []
+        if url not in baselines:
+            baselines[url] = _cmdinj_baseline(transport, url, ids)
+        baseline = baselines[url]
+        if baseline is None or len(baseline) < 2:
+            probe.probe_ids = ids
+            probe.reason = "baseline o'lchanmadi (budjet yoki tarmoq xatosi)"
+            out.append(probe)
+            continue
+        probe.state = RESPONSE
+        probe.baseline_ms = round(statistics.median(baseline) * 1000)
+        orig = param_value(url, name)
+        for variant, payload in CMD_SLEEP_PAYLOADS:
+            times, incomplete = [], False
+            for _ in range(TIME_PAYLOAD_REQUESTS):
+                ex = transport.request("GET", set_param(url, name, orig + payload))
+                ids.extend(ex.probe_ids)
+                if not ex.measured:
+                    incomplete = True
+                    break
+                probe.status = ex.status
+                times.append(ex.elapsed)
+            if incomplete:
+                probe.reason = "payload o'lchanmadi (budjet tugadi)"
+                break
+            if time_confirmed(baseline, times):
+                probe.suspicious = True
+                probe.confidence = "medium"          # HAR DOIM o'rta (hech qachon yuqori)
+                probe.variant = variant
+                probe.payload_ms = round(statistics.median(times) * 1000)
+                break
+        probe.probe_ids = ids
+        out.append(probe)
+    return out
+
+
 def _origin(url: str) -> str:
     parts = urlsplit(url)
     return f"{parts.scheme}://{parts.netloc}"
@@ -856,6 +950,7 @@ def collect(transport, target, survey: Survey | None = None, token: str | None =
         ins = transport.gate.in_scope
         s.redirects = _measure_redirects(transport, final.body, home.url, ins)
         s.traversal = _measure_traversal(transport, final.body, home.url, ins)
+        s.cmdinj = _measure_cmdinj(transport, final.body, home.url, ins)
     return s
 
 

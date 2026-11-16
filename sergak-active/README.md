@@ -72,8 +72,8 @@ raqami bilan; ular P/E/T va `T_cov(page)` ga **kirmaydi**.
 
 **A2 — zaiflik aniqlash (ixtiyoriy, standart o'chiq).** `--active-vuln` **va** `--i-understand`
 ikkalasi berilganda yoqiladi (AD-18). A2 birinchi marta **payload** yuboradi — lekin zararsiz,
-aniqlash darajasida. Asosiy tamoyil (AD-16): A2 "XSS topdim" demaydi, balki **signal + ishonch
-darajasini** (yuqori/past) qaytaradi.
+aniqlash darajasida. Asosiy tamoyil (AD-16): A2 "topdim" demaydi, balki **signal + ishonch
+darajasini** (yuqori/o'rta/past) qaytaradi. A2 oilasi to'liq: A2.1–A2.5.
 
 | check | nima qiladi | signal |
 |---|---|---|
@@ -81,6 +81,13 @@ darajasini** (yuqori/past) qaytaradi.
 | **A2.2** SQL injection (CWE-89) | o'sha parametrlarga (≤ 5) uch usul: **error** (zararsiz tirnoq → ma'lum DB xato imzosi), **boolean** (rost `' OR '1'='1` va yolg'on `' AND '1'='2` shart sahifani izchil o'zgartiradimi), **time** (faqat shubhaliga: `SLEEP(3)`/`pg_sleep(3)`/`WAITFOR` javobni statistik kechiktiradimi) | error → **o'rta**; boolean → **yuqori**; time → **yuqori** |
 | **A2.3** open redirect (CWE-601) | redirect-nomzod parametrlarga (nomi ro'yxatda yoki qiymati URL'ga o'xshaydi; ≤ 5) mavjud bo'lmagan probe domen `https://sgk-probe.invalid` | `Location` (3xx) probe domenga → **yuqori**; `<meta refresh>`/JS probe domenga → **o'rta** |
 | **A2.4** path traversal (CWE-22) | fayl-nomzod parametrlarga (nomi ro'yxatda yoki qiymati fayl yo'liga o'xshaydi; ≤ 5) o'qish payloadlari (`../../../../etc/passwd`, kodlangan, `win.ini`, `....//` bypass) | javob boshida `passwd`/`win.ini` imzosi → **yuqori** |
+| **A2.5** command injection (CWE-78) | buyruq-nomzod parametrlarga (nomi ro'yxatda yoki qiymati argumentga o'xshaydi; ≤ 5) FAQAT kechikish payloadlari: `;sleep 3`, `\|sleep 3`, `$(sleep 3)`, `` `sleep 3` ``, `& sleep 3`, `& timeout /t 3` | javob statistik kechiksa (A2.2 time bilan bir xil) → **o'rta** (hech qachon yuqori) |
+
+A2.5 faqat **time-based** (A2.2 vaqt statistikasini qayta ishlatadi): baseline URL bo'yicha
+ulashiladi, tasdiq `payload_mediana > baseline + max(2.5 s, 3×std)`. Ishonch **har doim
+o'rta** — shell kontekstiga kirish SQLi'dan kamroq aniq. **Faqat kechikish**: `sleep`/`timeout`
+— buyruq natijasi o'qilmaydi/saqlanmaydi, `cat`/`id`/`whoami`/`ping` va boshqa buyruq yo'q;
+`ping` ishlatilmaydi (tarmoqqa chiqadi), Windows uchun sof `timeout`. `sleep`/`timeout` ≤ 3 s.
 
 A2.3 **probe domenga so'rov yubormaydi**: `sgk-probe.invalid` hech qachon resolve qilinmaydi,
 redirect ergashilmaydi — faqat `Location`/meta/JS matni probe domenni ko'rsatadimi, shu o'qiladi.
@@ -185,8 +192,10 @@ SIGNAL  a2.3 open redirect signali [CWE-601] · ishonch yuqori
   - next (…/go?next=/x): yo'naltirish probe domenga ketadi — server-tomon (Location) — ishonch yuqori (CWE-601)
 SIGNAL  a2.4 path traversal signali [CWE-22] · ishonch yuqori
   - file (…/read?file=a.txt): fayl o'qildi — imzo /etc/passwd — ishonch yuqori (CWE-22). Fayl mazmuni saqlanmadi
+SIGNAL  a2.5 command injection signali [CWE-78] · ishonch o'rta
+  - host (…/ping?host=127.0.0.1): kechikish payloadi javobni kechiktirdi — variant ; (nuqtali vergul) — ishonch o'rta (CWE-78)
 
-So'rovlar: 28/150 · TO'LIQ
+So'rovlar: 36/150 · TO'LIQ
 ```
 
 ### `--scope`
@@ -222,13 +231,14 @@ cookie nomlari), `coverage` (`label: "T_cov(page)"`, `scope: "page_controls"`, `
 `t_cov_page`, har nazorat uchun `c`), `findings` (A0; Sergak `Finding` formati,
 `phase: "active"`, `probe_ids`), `a1_findings` (A1 nuqsonlari — alohida, `cwe` bilan; `coverage`
 ga kirmaydi), `a2_findings` (A2 zaifliklari — alohida: A2.1 `reflections`, A2.2 `injections`, A2.3 `redirects`
-[parametr, url, mexanizm], A2.4 `traversals` [parametr, url, imzo]; har biri `confidence` bilan;
-faqat `--active-vuln` bilan to'ladi), `active` (scope,
+[parametr, url, mexanizm], A2.4 `traversals` [parametr, url, imzo], A2.5 `commands` [parametr,
+url, variant]; har biri `confidence` bilan; faqat `--active-vuln` bilan to'ladi), `active`
+(scope,
 so'rovlar jurnali, budjet). `survey` da A1 uchun `options` (e'lon qilingan metodlar), `cors`
 (ACAO/ACAC qiymatlari), `verbose_error`, `dirs`, `files` va A2 uchun `params` (A2.1: parametr,
 kontekst, ishonch) va `sqli` (A2.2), `redirects`
-(A2.3: parametr, mexanizm, ishonch) va `traversal` (A2.4: parametr, imzo nomi, mos/mos emas —
-fayl mazmuni yo'q) ham bor. Javob tanasi, cookie qiymatlari va
+(A2.3: parametr, mexanizm, ishonch) va `traversal` (A2.4) va `cmdinj` (A2.5:
+parametr, variant, ishonch, baseline/payload medianasi ms — buyruq natijasi yo'q) ham bor. Javob tanasi, cookie qiymatlari va
 boshqa header'lar saqlanmaydi. Dastur diskka hech narsa yozmaydi.
 
 ### Chiqish kodlari

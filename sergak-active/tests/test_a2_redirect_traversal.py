@@ -385,7 +385,7 @@ def test_cli_json_a2_3_a2_4(clock, capsys):
     assert red["redirects"][0]["mechanism"] == "location"
     assert (trav["status"], trav["cwe"], trav["confidence"]) == ("misconfigured", "CWE-22", "high")
     assert trav["traversals"][0]["signature"] == "passwd"
-    assert doc["active_rules_version"] == "active-rules-v4"
+    assert doc["active_rules_version"] == "active-rules-v5"
     assert "a2" not in json.dumps(doc["coverage"])
     journal = {p["id"] for p in doc["active"]["probes"]}
     assert all(set(f.get("probe_ids", [])) <= journal for f in doc["a2_findings"])

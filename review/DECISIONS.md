@@ -1644,6 +1644,44 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     - ✔ Registrda 14 aktiv check (A0 5 + A1 5 + A2 4). Testlar: soxta sayt va `127.0.0.1` stendi.
       Tashqi saytga so'rov yuborilmagan.
 
+96. **A2.5 command injection — `sergak-active` 0.11.0 (2026-11-16). A2 TO'LIQ.** Talab —
+    muallifniki (AD-7, AD-9, AD-10, AD-16, AD-17; XAVFSIZLIK CHEGARASI). OXIRGI A2 check.
+    Faqat time-based (A2.2 vaqt infratuzilmasini qayta ishlatadi), lekin SHELL konteksti.
+    Yadroga tegilmagan.
+    - ✔ **A2.5 `a2_5_command_injection` (CWE-78).** Shell-metabelgili KECHIKISH payloadlari
+      asl qiymatga qo'shiladi (A2.2 kabi): `;sleep 3`, `|sleep 3`, `$(sleep 3)`, `` `sleep 3` ``,
+      `& sleep 3`, `& timeout /t 3 /nobreak` (6 variant). Har variant 3 payload, birinchi
+      tasdiqda to'xtaydi. Tasdiq — A2.2 `time_confirmed` (bir xil statistika):
+      `payload_mediana > baseline_mediana + max(2.5 s, 3×baseline_std)`.
+    - ✔ **Ishonch HAR DOIM o'rta** (hech qachon yuqori — metodologik qaror): shell kontekstiga
+      kirish SQLi'dan kamroq aniq, tarmoq/server jitteri ehtimoli katta. A2.5 da error/boolean
+      yo'q — faqat time.
+    - ✔ **XAVFSIZLIK: faqat kechikish.** `sleep`/`timeout` — buyruq natijasi O'QILMAYDI/
+      CHIQARILMAYDI; ma'lumot/fayl/tarmoq/boshqa buyruq yo'q (`FORBIDDEN_CMD_TOKENS` testi:
+      `cat`/`id`/`whoami`/`ls`/`ping`/`curl`/`>`/`<`/`&&` va h.k. hech bir payloadda yo'q).
+      `ping` ISHLATILMAYDI (tarmoqqa chiqadi) — Windows uchun sof kechikish `timeout /t 3`.
+      `sleep`/`timeout` ≤ 3 s. AD-7: javob tanasi ham, buyruq natijasi ham saqlanmaydi —
+      `CmdInjProbe` faqat vaqt sonlari (baseline/payload medianasi ms), qaysi variant va ishonch.
+    - ✔ **Baseline URL bo'yicha ULASHILADI** (muallif qarori): har URL uchun bir marta toza
+      GET (3 marta), o'sha URL'ning barcha nomzod parametrlari uchun ulashiladi — budjet
+      tejaladi. Har parametr o'z payloadlarini yuboradi.
+    - ✔ **Nomzod parametr (tejamli, AD-17).** `extract_parametrized` manbai; nomi `CMD_PARAMS`
+      da (`cmd, exec, command, run, ping, host, ip, domain, func, action, do, task`) yoki qiymati
+      buyruq argumentiga o'xshaydi (`^[\w.\-/]{1,64}$` — bo'shliqsiz token). `query`/`search`/
+      `name` ataylab olib tashlangan (juda umumiy). ≤ 5 parametr.
+    - ✔ **AD-9.** ZAIFLIKLAR bo'limida (CWE-78 + o'rta + variant) va `--json` `a2_findings` da
+      (`commands`: variant, ishonch); `coverage` ko'rmaydi (test). **AD-10:**
+      `ACTIVE_RULES_VERSION = "active-rules-v5"` (`active-rules-v4` efad74d ga mahkam; teg
+      push'dan keyin muallifda).
+    - ✔ Budjet: baseline 3 (URL bo'yicha) + har variant 3 (birinchi tasdiqda to'xtaydi), ≤ 5
+      parametr. Kichik skan default 150 ga sig'adi (test); oshsa `not_measured`,
+      `complete = false`. Kechikish skanni sekinlashtiradi — kutilgan. `/scanner` o'zgarmadi.
+    - ⚠ Cheklovlar: faqat time-based, GET, same-page; natija-ko'r (ishonch o'rtada qoladi);
+      jitter yuqori saytda false-negative. "Signal yo'q" ≠ "zaiflik yo'q".
+    - ✔ **Registrda 15 aktiv check (A0 5 + A1 5 + A2 5). A2 OILASI TO'LIQ**: A2.1 XSS, A2.2 SQLi,
+      A2.3 open redirect, A2.4 path traversal, A2.5 command injection. Testlar: soxta sayt va
+      `127.0.0.1` stendi (haqiqiy vaqt kechikishi bilan). Tashqi saytga so'rov yuborilmagan.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

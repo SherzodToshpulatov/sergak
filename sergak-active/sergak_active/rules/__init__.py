@@ -21,7 +21,7 @@ import re
 import secrets
 import statistics
 
-ACTIVE_RULES_VERSION = "active-rules-v4"
+ACTIVE_RULES_VERSION = "active-rules-v5"
 
 # --- A1.1: server e'lon qilgan HTTP metodlari (Allow) --------------------------
 # Holat o'zgartiruvchi yoki xavfli metodlar. Bu ro'yxat faqat Allow sarlavhasidagi
@@ -455,3 +455,39 @@ def traversal_signature(body):
         if pattern.search(head):
             return name
     return None
+
+
+# --- A2.5: command injection signali (DECISIONS.md: AD-16; XAVFSIZLIK CHEGARASI) ---
+# FAQAT time-based (A2.2 time infratuzilmasini qayta ishlatadi): shell-metabelgili KECHIKISH
+# payloadlari. ISHONCH HAR DOIM O'RTA (hech qachon yuqori — metodologik: shell kontekstiga
+# kirish SQLi'dan kamroq aniq, jitter ehtimoli katta).
+# XAVFSIZLIK: FAQAT KECHIKISH (sleep/timeout) — buyruq natijasi O'QILMAYDI/CHIQARILMAYDI;
+# ma'lumot/fayl/tarmoq/boshqa buyruq YO'Q (FORBIDDEN_CMD_TOKENS). ping ISHLATILMAYDI
+# (tarmoqqa chiqadi); Windows uchun sof kechikish `timeout`. sleep/timeout <= 3s.
+CWE_COMMAND_INJECTION = "CWE-78"
+CMD_PARAMS = frozenset({"cmd", "exec", "command", "run", "ping", "host", "ip", "domain",
+                        "func", "action", "do", "task"})
+# (variant-nomi, payload) — asl qiymatga QO'SHILADI. Faqat kechikish buyruqlari.
+CMD_SLEEP_PAYLOADS = (
+    ("semicolon", ";sleep 3"),
+    ("pipe", "|sleep 3"),
+    ("subshell", "$(sleep 3)"),
+    ("backtick", "`sleep 3`"),
+    ("background", "& sleep 3"),
+    ("windows_timeout", "& timeout /t 3 /nobreak"),
+)
+# Payloadlarda HECH QACHON bo'lmasligi kerak (test bilan qotiriladi): kechikishdan boshqa
+# buyruq, fayl/tarmoq/natija o'qish, yozish/exec.
+FORBIDDEN_CMD_TOKENS = ("cat", "id", "whoami", "ls", "dir", "type", "ping", "curl", "wget",
+                        "nc", "bash", "sh", "python", "rm", "del", ">", "<", "chmod", "&&")
+_CMD_ARG = re.compile(r"^[\w.\-/]{1,64}$")
+
+
+def looks_like_cmd_arg(value):
+    """Qiymat buyruq argumentiga o'xshaydimi: bo'shliqsiz bitta token (host/IP/fayl/arg)."""
+    v = value.strip()
+    return bool(v) and bool(_CMD_ARG.match(v))
+
+
+def is_cmd_param(name, value):
+    return name.lower() in CMD_PARAMS or looks_like_cmd_arg(value)

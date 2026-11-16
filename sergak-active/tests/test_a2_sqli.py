@@ -412,7 +412,7 @@ def test_cli_json_a2_2_findings(clock, capsys):
         "misconfigured", "CWE-89", "active", "medium")
     assert [(i["parameter"], i["methods"], i["confidence"]) for i in sq["injections"]] == [
         ("v", ["error"], "medium")]
-    assert doc["active_rules_version"] == "active-rules-v4"
+    assert doc["active_rules_version"] == "active-rules-v5"
     assert [(p["parameter"], p["methods"], p["suspicious"]) for p in doc["survey"]["sqli"]] == [
         ("v", ["error"], True), ("v", [], False)]
     assert "a2" not in json.dumps(doc["coverage"])

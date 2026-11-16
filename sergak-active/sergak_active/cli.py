@@ -48,6 +48,7 @@ from sergak_active.checks.a2_2 import SqlInjectionCheck, hits as sqli_hits
 from sergak_active.checks.a2_2 import overall_confidence as sqli_confidence
 from sergak_active.checks.a2_3 import OpenRedirectCheck, hits as redirect_hits
 from sergak_active.checks.a2_4 import PathTraversalCheck, hits as traversal_hits
+from sergak_active.checks.a2_5 import CommandInjectionCheck, hits as cmdinj_hits
 from sergak_active.core_rules import PAGE_CONTROL_IDS
 from sergak_active.rules import ACTIVE_RULES_VERSION
 from sergak_active.resolver import system_resolver
@@ -159,7 +160,8 @@ DEFECT_CHECKS = (HttpMethodsCheck, CorsCheck, ExposedFilesCheck, DirectoryListin
                  VerboseErrorsCheck)
 # A2 — zaiflik aniqlash: faqat --active-vuln bilan yuritiladi (AD-18). Registratsiya
 # har doim bor (server qo'riqlashi ko'rishi uchun), lekin CLI uni faqat bayroq bilan chaqiradi.
-VULN_CHECKS = (ReflectedXssCheck, SqlInjectionCheck, OpenRedirectCheck, PathTraversalCheck)
+VULN_CHECKS = (ReflectedXssCheck, SqlInjectionCheck, OpenRedirectCheck, PathTraversalCheck,
+               CommandInjectionCheck)
 VULN_WARNING = ("DIQQAT: --active-vuln yoqildi. A2 tekshiruvi mavjud GET parametrlariga "
                 "zararsiz, INERT belgi (sgk...) yuboradi — bu belgi bajarilmaydi va hech narsani "
                 "o'zgartirmaydi; faqat belgi qaysi kontekstda qaytishi o'qiladi.")
@@ -176,6 +178,7 @@ TITLES = {"a1_1_http_methods": "a1.1 e'lon qilingan HTTP metodlari",
           "a2_2_sql_injection": "a2.2 SQL injection signali",
           "a2_3_open_redirect": "a2.3 open redirect signali",
           "a2_4_path_traversal": "a2.4 path traversal signali",
+          "a2_5_command_injection": "a2.5 command injection signali",
           "a0_1_header_consistency": "a0.1 header izchilligi",
           "a0_2_inner_page_headers": "a0.2 ichki sahifalar header'lari",
           "a0_3_error_page_headers": "a0.3 xato sahifa header'lari",
@@ -324,6 +327,17 @@ def _survey_rows(survey) -> list[tuple[str, str, str, str]]:
         else:
             rows.append(("javob", "a2.4", f"{p.parameter} @ {p.url}",
                          f"{p.status} · imzo yo'q"))
+    for p in survey.cmdinj or []:
+        if not p.measured:
+            rows.append(("o'lchanmadi", "a2.5", f"{p.parameter} @ {p.url}",
+                         p.reason or "o'lchanmadi"))
+        elif p.signal:
+            rows.append(("SIGNAL", "a2.5", f"{p.parameter} @ {p.url}",
+                         f"{p.status} · kechikish [{p.variant}] {p.baseline_ms}→{p.payload_ms} ms "
+                         f"· ishonch o'rta"))
+        else:
+            rows.append(("javob", "a2.5", f"{p.parameter} @ {p.url}",
+                         f"{p.status} · kechikish yo'q"))
     return rows
 
 
@@ -361,6 +375,8 @@ def _vuln_confidence(check_id, survey):
         return "high" if any(p.confidence == "high" for p in hits) else "medium" if hits else None
     if check_id == "a2_4_path_traversal":
         return "high" if traversal_hits(survey) else None
+    if check_id == "a2_5_command_injection":
+        return "medium" if cmdinj_hits(survey) else None
     return None
 
 
@@ -465,6 +481,11 @@ def a2_findings_json(vulns, survey) -> list:
                      "confidence": p.confidence, "cwe": f.cwe} for p in traversal_hits(survey)]
             conf = "high" if trav else None
             out.append({**finding_to_dict(f), "confidence": conf, "traversals": trav})
+        elif f.check_id == "a2_5_command_injection":
+            cmds = [{"parameter": p.parameter, "url": p.url, "variant": p.variant,
+                     "confidence": p.confidence, "cwe": f.cwe} for p in cmdinj_hits(survey)]
+            conf = "medium" if cmds else None
+            out.append({**finding_to_dict(f), "confidence": conf, "commands": cmds})
         else:
             out.append(finding_to_dict(f))
     return out
