@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
 import Scan from './pages/Scan';
 import Ranking from './pages/Ranking';
+import LocalReport from './pages/LocalReport';
+import { isLocalRoute } from './local-report';
 import { MSG_UNREACHABLE, checkApi, onConnectionChange, onDemoModeChange } from './api/client';
 import { API_COMPAT, RULES_VERSION, SCHEMA_VERSION } from './model';
 
@@ -41,6 +43,7 @@ const NAV = [
   { to: '/', label: 'Boshqaruv paneli', glyph: '::' },
   { to: '/skan', label: 'Yangi skan', glyph: '>_' },
   { to: '/reyting', label: 'Saytlar reytingi', glyph: '##' },
+  { to: '/hisobot', label: 'Hisobotni ochish', glyph: '{}' },
 ];
 
 export default function App() {
@@ -49,15 +52,24 @@ export default function App() {
   const [compat, setCompat] = useState(null);
   useEffect(() => onDemoModeChange(setDemo), []);
   useEffect(() => onConnectionChange(setConnection), []);
+  // /hisobot — API'siz sahifa (fayl faqat brauzerda o'qiladi): unda /health so'ralmaydi
+  // va aloqa bannerlari chiqmaydi. Tekshiruv API kerak bo'lgan birinchi sahifada, bir marta.
+  const local = isLocalRoute(useLocation().pathname);
+  const mounted = useRef(true);
+  const checked = useRef(false);
   useEffect(() => {
-    let alive = true;
-    // Ishga tushganda: API versiyasi va sxemasi (shu so'rov uxlayotgan serverni ham uyg'otadi).
-    checkApi(EXPECTED)
-      .then((r) => alive && setCompat(r && { problems: r.problems }))
-      // Aloqa yo'qligi — alohida banner (connection = 'down'); qolganlari shu yerda.
-      .catch((e) => alive && e.message !== MSG_UNREACHABLE && setCompat({ error: e.message }));
-    return () => { alive = false; };
+    mounted.current = true;
+    return () => { mounted.current = false; };
   }, []);
+  useEffect(() => {
+    if (local || checked.current) return;
+    checked.current = true;
+    // API versiyasi va sxemasi (shu so'rov uxlayotgan serverni ham uyg'otadi).
+    checkApi(EXPECTED)
+      .then((r) => mounted.current && setCompat(r && { problems: r.problems }))
+      // Aloqa yo'qligi — alohida banner (connection = 'down'); qolganlari shu yerda.
+      .catch((e) => mounted.current && e.message !== MSG_UNREACHABLE && setCompat({ error: e.message }));
+  }, [local]);
 
   return (
     <div className="app">
@@ -91,11 +103,12 @@ export default function App() {
       </aside>
 
       <main className="main">
-        <StatusBanners connection={connection} compat={compat} demo={demo} />
+        {!local && <StatusBanners connection={connection} compat={compat} demo={demo} />}
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/skan/:scanId?" element={<Scan />} />
           <Route path="/reyting" element={<Ranking />} />
+          <Route path="/hisobot" element={<LocalReport />} />
           <Route path="/tarix" element={<Navigate to="/reyting" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

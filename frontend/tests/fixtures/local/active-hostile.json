@@ -1,0 +1,1255 @@
+{
+ "plugin_version": "0.11.0<svg onload=window.__pwned=1>",
+ "rules_version": "rules-v2.3.1",
+ "active_rules_version": "active-rules-v5",
+ "target": {
+  "requested": "javascript:window.__pwned=1//<script>window.__pwned=1</script>",
+  "host": "\"><img src=x onerror=window.__pwned=1>",
+  "port": 43891
+ },
+ "complete": true,
+ "stop_reason": "<script>window.__pwned=1</script>",
+ "variants": [
+  {
+   "url": "http://example.uz:43891/",
+   "host": "example.uz",
+   "state": "page",
+   "measured": true,
+   "status": 200,
+   "reason": null,
+   "location": null,
+   "location_in_scope": null,
+   "probe_ids": [
+    "p0001"
+   ],
+   "headers": {},
+   "results": {
+    "csp": [
+     "missing",
+     0.0
+    ],
+    "hsts": [
+     "missing",
+     0.0
+    ],
+    "xfo": [
+     "missing",
+     0.0
+    ],
+    "xcto": [
+     "missing",
+     0.0
+    ],
+    "referrer": [
+     "missing",
+     0.0
+    ]
+   }
+  },
+  {
+   "url": "http://www.example.uz:43891/",
+   "host": "www.example.uz",
+   "state": "not_measured",
+   "measured": false,
+   "status": null,
+   "reason": "scope'da emas: o'lchash uchun --scope ga www.example.uz ni qo'shing",
+   "location": null,
+   "location_in_scope": null,
+   "probe_ids": [],
+   "headers": {},
+   "results": {}
+  }
+ ],
+ "survey": {
+  "home": {
+   "kind": "home",
+   "url": "http://example.uz:43891/",
+   "state": "page",
+   "measured": true,
+   "status": 200,
+   "reason": null,
+   "location": null,
+   "location_in_scope": null,
+   "probe_ids": [
+    "p0002"
+   ],
+   "headers": {},
+   "results": {
+    "csp": [
+     "missing",
+     0.0
+    ],
+    "clickjacking": [
+     "missing",
+     0.0
+    ],
+    "xcto": [
+     "missing",
+     0.0
+    ],
+    "referrer": [
+     "missing",
+     0.0
+    ],
+    "permissions": [
+     "missing",
+     0.0
+    ],
+    "coop": [
+     "missing",
+     0.0
+    ],
+    "hsts": [
+     "missing",
+     0.0
+    ]
+   },
+   "cookies": [],
+   "q": null,
+   "weakened": [],
+   "stronger": [],
+   "listing": null
+  },
+  "chain": [
+   "http://example.uz:43891/"
+  ],
+  "error": {
+   "kind": "error",
+   "url": "http://example.uz:43891/sergak-2895178254d51a0e",
+   "state": "error_page",
+   "measured": true,
+   "status": 404,
+   "reason": null,
+   "location": null,
+   "location_in_scope": null,
+   "probe_ids": [
+    "p0003"
+   ],
+   "headers": {},
+   "results": {
+    "csp": [
+     "missing",
+     0.0
+    ],
+    "clickjacking": [
+     "missing",
+     0.0
+    ],
+    "xcto": [
+     "missing",
+     0.0
+    ],
+    "referrer": [
+     "missing",
+     0.0
+    ],
+    "permissions": [
+     "missing",
+     0.0
+    ],
+    "coop": [
+     "missing",
+     0.0
+    ],
+    "hsts": [
+     "missing",
+     0.0
+    ]
+   },
+   "cookies": [],
+   "q": 1.0,
+   "weakened": [],
+   "stronger": [],
+   "listing": null
+  },
+  "links": 3,
+  "pages": [
+   {
+    "kind": "inner",
+    "url": "http://example.uz:43891/search",
+    "state": "page",
+    "measured": true,
+    "status": 200,
+    "reason": null,
+    "location": null,
+    "location_in_scope": null,
+    "probe_ids": [
+     "p0004"
+    ],
+    "headers": {},
+    "results": {
+     "csp": [
+      "missing",
+      0.0
+     ],
+     "clickjacking": [
+      "missing",
+      0.0
+     ],
+     "xcto": [
+      "missing",
+      0.0
+     ],
+     "referrer": [
+      "missing",
+      0.0
+     ],
+     "permissions": [
+      "missing",
+      0.0
+     ],
+     "coop": [
+      "missing",
+      0.0
+     ],
+     "hsts": [
+      "missing",
+      0.0
+     ]
+    },
+    "cookies": [],
+    "q": 1.0,
+    "weakened": [],
+    "stronger": [],
+    "listing": null
+   },
+   {
+    "kind": "inner",
+    "url": "http://example.uz:43891/ping",
+    "state": "page",
+    "measured": true,
+    "status": 200,
+    "reason": null,
+    "location": null,
+    "location_in_scope": null,
+    "probe_ids": [
+     "p0005"
+    ],
+    "headers": {},
+    "results": {
+     "csp": [
+      "missing",
+      0.0
+     ],
+     "clickjacking": [
+      "missing",
+      0.0
+     ],
+     "xcto": [
+      "missing",
+      0.0
+     ],
+     "referrer": [
+      "missing",
+      0.0
+     ],
+     "permissions": [
+      "missing",
+      0.0
+     ],
+     "coop": [
+      "missing",
+      0.0
+     ],
+     "hsts": [
+      "missing",
+      0.0
+     ]
+    },
+    "cookies": [],
+    "q": 1.0,
+    "weakened": [],
+    "stronger": [],
+    "listing": null
+   },
+   {
+    "kind": "inner",
+    "url": "http://example.uz:43891/about",
+    "state": "page",
+    "measured": true,
+    "status": 200,
+    "reason": null,
+    "location": null,
+    "location_in_scope": null,
+    "probe_ids": [
+     "p0006"
+    ],
+    "headers": {},
+    "results": {
+     "csp": [
+      "missing",
+      0.0
+     ],
+     "clickjacking": [
+      "missing",
+      0.0
+     ],
+     "xcto": [
+      "missing",
+      0.0
+     ],
+     "referrer": [
+      "missing",
+      0.0
+     ],
+     "permissions": [
+      "missing",
+      0.0
+     ],
+     "coop": [
+      "missing",
+      0.0
+     ],
+     "hsts": [
+      "missing",
+      0.0
+     ]
+    },
+    "cookies": [],
+    "q": 1.0,
+    "weakened": [],
+    "stronger": [],
+    "listing": null
+   }
+  ],
+  "http": [],
+  "http_skipped": "bosh sahifa HTTPS emas: HTTPS'ga yo'naltirish o'lchanmaydi",
+  "options": {
+   "url": "http://example.uz:43891/",
+   "state": "declared",
+   "measured": true,
+   "status": 204,
+   "reason": null,
+   "allow": [
+    "GET",
+    "HEAD",
+    "OPTIONS"
+   ],
+   "probe_ids": [
+    "p0007"
+   ]
+  },
+  "cors": {
+   "url": "http://example.uz:43891/",
+   "origin": "https://probe.sergak.invalid",
+   "state": "response",
+   "measured": true,
+   "status": 200,
+   "reason": null,
+   "acao": [],
+   "acac": [],
+   "probe_ids": [
+    "p0008"
+   ]
+  },
+  "verbose_error": {
+   "url": "http://example.uz:43891/%ff",
+   "state": "response",
+   "measured": true,
+   "status": 404,
+   "size": 16,
+   "signature": null,
+   "matched": false,
+   "positive": false,
+   "reused": false,
+   "reason": null,
+   "probe_ids": [
+    "p0009"
+   ]
+  },
+  "dirs": [],
+  "files": [
+   {
+    "url": "http://example.uz:43891/.git/HEAD",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "git_head",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0010"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/.git/config",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "git_config",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0011"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/.env",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "dotenv",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0012"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/.svn/entries",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "svn_entries",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0013"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/.hg/requires",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "hg_requires",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0014"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/server-status",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "apache_status",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0015"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/.htaccess",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "htaccess",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0016"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/.DS_Store",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "ds_store",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0017"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/config.php.bak",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "php_source",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0018"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/wp-config.php.bak",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "php_source",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0019"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/.aws/credentials",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "aws_credentials",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0020"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/backup.sql",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "sql_dump",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0021"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/dump.sql",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "sql_dump",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0022"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/phpinfo.php",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "phpinfo",
+    "matched": false,
+    "positive": false,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0023"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/.well-known/security.txt",
+    "state": "response",
+    "measured": true,
+    "status": 404,
+    "size": 16,
+    "signature": "security_txt",
+    "matched": false,
+    "positive": true,
+    "reused": false,
+    "reason": null,
+    "probe_ids": [
+     "p0024"
+    ]
+   }
+  ],
+  "params": [
+   {
+    "url": "http://example.uz:43891/search?q=salom",
+    "parameter": "q",
+    "state": "response",
+    "measured": true,
+    "status": 200,
+    "html": true,
+    "context": "html_text",
+    "confidence": "high",
+    "reason": null,
+    "probe_ids": [
+     "p0025"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/ping?host=127.0.0.1",
+    "parameter": "host",
+    "state": "response",
+    "measured": true,
+    "status": 200,
+    "html": true,
+    "context": "none",
+    "confidence": null,
+    "reason": null,
+    "probe_ids": [
+     "p0026"
+    ]
+   }
+  ],
+  "sqli": [
+   {
+    "url": "http://example.uz:43891/search?q=salom",
+    "parameter": "q",
+    "state": "response",
+    "measured": true,
+    "status": 200,
+    "suspicious": false,
+    "confidence": null,
+    "methods": [],
+    "db": null,
+    "error_signature": null,
+    "reason": null,
+    "probe_ids": [
+     "p0027",
+     "p0028",
+     "p0029",
+     "p0030",
+     "p0031",
+     "p0032"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/ping?host=127.0.0.1",
+    "parameter": "host",
+    "state": "response",
+    "measured": true,
+    "status": 200,
+    "suspicious": false,
+    "confidence": null,
+    "methods": [],
+    "db": null,
+    "error_signature": null,
+    "reason": null,
+    "probe_ids": [
+     "p0033",
+     "p0034",
+     "p0035",
+     "p0036",
+     "p0037",
+     "p0038"
+    ]
+   }
+  ],
+  "redirects": [],
+  "traversal": [
+   {
+    "url": "http://example.uz:43891/ping?host=127.0.0.1",
+    "parameter": "host",
+    "state": "response",
+    "measured": true,
+    "status": 200,
+    "matched": false,
+    "signature": null,
+    "confidence": null,
+    "reason": null,
+    "probe_ids": [
+     "p0039",
+     "p0040",
+     "p0041",
+     "p0042"
+    ]
+   }
+  ],
+  "cmdinj": [
+   {
+    "url": "http://example.uz:43891/search?q=salom",
+    "parameter": "q",
+    "state": "response",
+    "measured": true,
+    "status": 200,
+    "suspicious": false,
+    "confidence": null,
+    "variant": null,
+    "baseline_ms": 2,
+    "payload_ms": null,
+    "reason": null,
+    "probe_ids": [
+     "p0043",
+     "p0044",
+     "p0045",
+     "p0046",
+     "p0047",
+     "p0048",
+     "p0049",
+     "p0050",
+     "p0051",
+     "p0052",
+     "p0053",
+     "p0054",
+     "p0055",
+     "p0056",
+     "p0057",
+     "p0058",
+     "p0059",
+     "p0060",
+     "p0061",
+     "p0062",
+     "p0063"
+    ]
+   },
+   {
+    "url": "http://example.uz:43891/ping?host=127.0.0.1",
+    "parameter": "host",
+    "state": "response",
+    "measured": true,
+    "status": 200,
+    "suspicious": true,
+    "confidence": "medium",
+    "variant": "semicolon",
+    "baseline_ms": 2,
+    "payload_ms": 404,
+    "reason": null,
+    "probe_ids": [
+     "p0064",
+     "p0065",
+     "p0066",
+     "p0067",
+     "p0068",
+     "p0069"
+    ]
+   }
+  ]
+ },
+ "coverage": {
+  "label": "T_cov(page)",
+  "scope": "page_controls",
+  "profile": "sergak-v2",
+  "E": 0.0,
+  "E_act": 0.0,
+  "t_cov_page": null,
+  "c": {
+   "csp": {
+    "c": 1.0,
+    "measured": 4,
+    "consistent": 4
+   },
+   "clickjacking": {
+    "c": 1.0,
+    "measured": 4,
+    "consistent": 4
+   },
+   "xcto": {
+    "c": 1.0,
+    "measured": 4,
+    "consistent": 4
+   },
+   "referrer": {
+    "c": 1.0,
+    "measured": 4,
+    "consistent": 4
+   },
+   "permissions": {
+    "c": 1.0,
+    "measured": 4,
+    "consistent": 4
+   },
+   "coop": {
+    "c": 1.0,
+    "measured": 4,
+    "consistent": 4
+   },
+   "hsts": {
+    "c": 1.0,
+    "measured": 4,
+    "consistent": 4
+   }
+  },
+  "variants": 4,
+  "reason": "<style>*{display:none}</style>"
+ },
+ "findings": [
+  {
+   "check_id": "a0_1_header_consistency",
+   "name": "Xavfsizlik header'lari izchilligi (A0.1)",
+   "status": "not_measured",
+   "quality": 0.0,
+   "observed": [
+    "http://example.uz:43891/ \u2014 sahifa (200): csp yo'q, hsts yo'q, xfo yo'q, xcto yo'q, referrer yo'q",
+    "http://www.example.uz:43891/ \u2014 o'lchanmadi: scope'da emas: o'lchash uchun --scope ga www.example.uz ni qo'shing"
+   ],
+   "issues": [
+    "<img src=x onerror=window.__pwned=1>"
+   ],
+   "recommendation": "Barcha host variantlari (apex, www; http, https) bir xil xavfsizlik header'larini bersin yoki bitta kanonik manzilga yo'naltirsin",
+   "cwe": "",
+   "owasp": "",
+   "phase": "active",
+   "probe_ids": [
+    "p0001"
+   ]
+  },
+  {
+   "check_id": "a0_2_inner_page_headers",
+   "name": "Ichki sahifalar xavfsizlik header'lari (A0.2)",
+   "status": "ok",
+   "quality": 1.0,
+   "observed": [
+    "http://example.uz:43891/search \u2014 sahifa (200): q = 1",
+    "http://example.uz:43891/ping \u2014 sahifa (200): q = 1",
+    "http://example.uz:43891/about \u2014 sahifa (200): q = 1"
+   ],
+   "issues": [],
+   "recommendation": "Xavfsizlik header'larini alohida sahifada emas, server yoki ilova darajasida barcha javoblarga qo'ying",
+   "cwe": "",
+   "owasp": "",
+   "phase": "active",
+   "probe_ids": [
+    "p0002",
+    "p0004",
+    "p0005",
+    "p0006"
+   ]
+  },
+  {
+   "check_id": "a0_3_error_page_headers",
+   "name": "Xato sahifa xavfsizlik header'lari (A0.3)",
+   "status": "ok",
+   "quality": 1.0,
+   "observed": [
+    "http://example.uz:43891/sergak-2895178254d51a0e \u2014 HTTP 404: q = 1"
+   ],
+   "issues": [],
+   "recommendation": "Xato sahifalar (404, 500) ham oddiy sahifalar bilan bir xil xavfsizlik header'lari bilan berilsin",
+   "cwe": "",
+   "owasp": "",
+   "phase": "active",
+   "probe_ids": [
+    "p0002",
+    "p0003"
+   ]
+  },
+  {
+   "check_id": "a0_4_deep_https_redirect",
+   "name": "Ichki yo'llarda HTTPS'ga yo'naltirish (A0.4)",
+   "status": "not_applicable",
+   "quality": 0.0,
+   "observed": [],
+   "issues": [
+    "bosh sahifa HTTPS emas: HTTPS'ga yo'naltirish o'lchanmaydi"
+   ],
+   "recommendation": "Barcha yo'llardagi HTTP so'rovlarini 301 bilan HTTPS'ga yo'naltiring",
+   "cwe": "",
+   "owasp": "",
+   "phase": "active"
+  },
+  {
+   "check_id": "a0_5_cookie_consistency",
+   "name": "Cookie bayroqlari izchilligi (A0.5)",
+   "status": "not_applicable",
+   "quality": 0.0,
+   "observed": [],
+   "issues": [
+    "cookie o'rnatadigan sahifalar: 0 ta \u2014 solishtirishga kamida 2 ta kerak"
+   ],
+   "recommendation": "Cookie bayroqlarini (Secure, HttpOnly, SameSite) bitta joyda \u2014 sessiya sozlamasida belgilang, toki har sahifa bir xil o'rnatsin",
+   "cwe": "",
+   "owasp": "",
+   "phase": "active"
+  }
+ ],
+ "a1_findings": [
+  {
+   "check_id": "a1_1_http_methods",
+   "name": "E'lon qilingan HTTP metodlari (A1.1)",
+   "status": "ok",
+   "quality": 1.0,
+   "observed": [
+    "<iframe src=\"https://evil.example/\"></iframe>",
+    "<a href=\"https://evil.example/\">havola</a>"
+   ],
+   "issues": [],
+   "recommendation": "Kerak bo'lmagan metodlarni (PUT, DELETE, PATCH, TRACE, CONNECT) veb-server sozlamasida o'chiring yoki faqat autentifikatsiyalangan API yo'llarida qoldiring",
+   "cwe": "CWE-650",
+   "owasp": "",
+   "phase": "active",
+   "probe_ids": [
+    "p0007"
+   ]
+  },
+  {
+   "check_id": "a1_2_cors",
+   "name": "CORS siyosati (A1.2)",
+   "status": "ok",
+   "quality": 1.0,
+   "observed": [
+    "GET http://example.uz:43891/ (Origin: https://probe.sergak.invalid) \u2014 200, ACAO: yo'q; ACAC: yo'q",
+    "CORS sarlavhalari yo'q: begona origin'ga ruxsat berilmagan"
+   ],
+   "issues": [],
+   "recommendation": "Access-Control-Allow-Origin ga faqat ishonchli origin'lar ro'yxatidan qiymat bering; Access-Control-Allow-Credentials: true ni ixtiyoriy origin yoki * bilan birga ishlatmang",
+   "cwe": "CWE-942",
+   "owasp": "",
+   "phase": "active",
+   "probe_ids": [
+    "p0008"
+   ]
+  },
+  {
+   "check_id": "a1_3_exposed_files",
+   "name": "Ochiq qolgan xizmat fayllari (A1.3)",
+   "status": "ok",
+   "quality": 1.0,
+   "observed": [
+    "15/15 yo'l o'lchandi; ochiq: 0"
+   ],
+   "issues": [],
+   "recommendation": "Xizmat fayllarini (.git, .env, zaxira nusxalar, phpinfo) veb-ildizdan olib tashlang yoki veb-serverda ularga kirishni taqiqlang; ochiq qolgan sirlarni (parol, kalit) almashtiring",
+   "cwe": "CWE-538",
+   "owasp": "",
+   "phase": "active",
+   "probe_ids": [
+    "p0010",
+    "p0011",
+    "p0012",
+    "p0013",
+    "p0014",
+    "p0015",
+    "p0016",
+    "p0017",
+    "p0018",
+    "p0019",
+    "p0020",
+    "p0021",
+    "p0022",
+    "p0023",
+    "p0024"
+   ]
+  },
+  {
+   "check_id": "a1_4_directory_listing",
+   "name": "Katalog ro'yxati (A1.4)",
+   "status": "not_applicable",
+   "quality": 0.0,
+   "observed": [],
+   "issues": [
+    "bosh sahifadagi ichki yo'llarning ota katalogi yo'q: tekshiradigan katalog yo'q"
+   ],
+   "recommendation": "Veb-serverda avtomatik katalog ro'yxatini o'chiring (Apache: Options -Indexes; nginx: autoindex off)",
+   "cwe": "CWE-548",
+   "owasp": "",
+   "phase": "active"
+  },
+  {
+   "check_id": "a1_5_verbose_errors",
+   "name": "Batafsil xato xabarlari (A1.5)",
+   "status": "ok",
+   "quality": 1.0,
+   "observed": [
+    "GET http://example.uz:43891/%ff \u2014 HTTP 404, 16 bayt: toza xato javobi"
+   ],
+   "issues": [],
+   "recommendation": "Ishlab chiqarish muhitida debug rejimini o'chiring va foydalanuvchiga umumiy xato sahifasini ko'rsating; tafsilotlar faqat server jurnaliga yozilsin",
+   "cwe": "CWE-209",
+   "owasp": "",
+   "phase": "active",
+   "probe_ids": [
+    "p0009"
+   ]
+  }
+ ],
+ "a2_findings": [
+  {
+   "check_id": "a2_1_reflected_xss",
+   "name": "<b onmouseover=window.__pwned=1>Aks etgan XSS</b>",
+   "status": "misconfigured",
+   "quality": 0.0,
+   "observed": [
+    "javob parchasi: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA<script>window.__pwned=1</script>",
+    "host (http://example.uz:43891/ping?host=127.0.0.1) \u2014 HTTP 200, html: reflection yo'q (none)"
+   ],
+   "issues": [
+    "bidi \u202etxet\u202c nol \u0000 zwsp \u200b bom \ufeff <script>window.__pwned=1</script>"
+   ],
+   "recommendation": "</code><script>window.__pwned=1</script><a href=\"javascript:alert(1)\">bosing</a>",
+   "cwe": "CWE-79",
+   "owasp": "",
+   "phase": "active",
+   "probe_ids": [
+    "p0025",
+    "p0026"
+   ],
+   "confidence": "high",
+   "reflections": [
+    {
+     "parameter": "q\"><script>alert(1)</script>",
+     "url": "https://evil.example/?q=<script>window.__pwned=1</script>&next=javascript:alert(1)",
+     "context": "html_text\u202egpj.exe",
+     "confidence": "high",
+     "cwe": "CWE-79"
+    }
+   ]
+  },
+  {
+   "check_id": "a2_2_sql_injection",
+   "name": "SQL injection signali (A2.2)",
+   "status": "ok",
+   "quality": 1.0,
+   "observed": [
+    "q (http://example.uz:43891/search?q=salom) \u2014 HTTP 200: signal yo'q",
+    "host (http://example.uz:43891/ping?host=127.0.0.1) \u2014 HTTP 200: signal yo'q"
+   ],
+   "issues": [],
+   "recommendation": "Foydalanuvchi kiritgan qiymatni SQL so'rovga parametrlangan so'rov (prepared statement) orqali bering; satrni so'rovga bevosita ulashtirmang va DB xatolarini foydalanuvchiga ko'rsatmang",
+   "cwe": "CWE-89",
+   "owasp": "",
+   "phase": "active",
+   "probe_ids": [
+    "p0027",
+    "p0028",
+    "p0029",
+    "p0030",
+    "p0031",
+    "p0032",
+    "p0033",
+    "p0034",
+    "p0035",
+    "p0036",
+    "p0037",
+    "p0038"
+   ],
+   "confidence": null,
+   "injections": []
+  },
+  {
+   "check_id": "a2_3_open_redirect",
+   "name": "Open redirect signali (A2.3)",
+   "status": "not_applicable",
+   "quality": 0.0,
+   "observed": [],
+   "issues": [
+    "redirect-nomzod parametr yo'q: sinaydigan parametr yo'q"
+   ],
+   "recommendation": "Yo'naltirish manzilini foydalanuvchi kiritgan qiymatdan olmang; faqat ichki yo'llar yoki ruxsat etilgan domenlar ro'yxatidan tanlang",
+   "cwe": "CWE-601",
+   "owasp": "",
+   "phase": "active",
+   "confidence": null,
+   "redirects": []
+  },
+  {
+   "check_id": "a2_4_path_traversal",
+   "name": "Path traversal signali (A2.4)",
+   "status": "ok",
+   "quality": 1.0,
+   "observed": [
+    "host (http://example.uz:43891/ping?host=127.0.0.1) \u2014 HTTP 200: imzo yo'q"
+   ],
+   "issues": [],
+   "recommendation": "Fayl nomini foydalanuvchi kiritgan qiymatdan olmang; yo'lni kanonik holatga keltirib ruxsat etilgan katalog ichidaligini tekshiring (allowlist), '..' va absolyut yo'llarni rad eting",
+   "cwe": "CWE-22",
+   "owasp": "",
+   "phase": "active",
+   "probe_ids": [
+    "p0039",
+    "p0040",
+    "p0041",
+    "p0042"
+   ],
+   "confidence": null,
+   "traversals": []
+  },
+  {
+   "check_id": "a2_5_command_injection",
+   "name": "Command injection signali (A2.5)",
+   "status": "misconfigured",
+   "quality": 0.0,
+   "observed": [
+    "q (http://example.uz:43891/search?q=salom) \u2014 HTTP 200: kechikish yo'q",
+    "host (http://example.uz:43891/ping?host=127.0.0.1) \u2014 HTTP 200: kechikish [semicolon] baseline 2 ms \u2192 payload 404 ms (ishonch o'rta)"
+   ],
+   "issues": [
+    "host (http://example.uz:43891/ping?host=127.0.0.1): kechikish payloadi javobni kechiktirdi \u2014 variant ; (nuqtali vergul) \u2014 ishonch o'rta (CWE-78)"
+   ],
+   "recommendation": "Foydalanuvchi kiritgan qiymatni shell buyrug'iga ulashtirmang; tizim buyruqlarini argument massivi bilan (shell'siz) chaqiring va kiritishni qat'iy allowlist bo'yicha tekshiring",
+   "cwe": "CWE-78",
+   "owasp": "",
+   "phase": "active",
+   "probe_ids": [
+    "p0043",
+    "p0044",
+    "p0045",
+    "p0046",
+    "p0047",
+    "p0048",
+    "p0049",
+    "p0050",
+    "p0051",
+    "p0052",
+    "p0053",
+    "p0054",
+    "p0055",
+    "p0056",
+    "p0057",
+    "p0058",
+    "p0059",
+    "p0060",
+    "p0061",
+    "p0062",
+    "p0063",
+    "p0064",
+    "p0065",
+    "p0066",
+    "p0067",
+    "p0068",
+    "p0069"
+   ],
+   "confidence": "medium",
+   "commands": [
+    {
+     "parameter": "host",
+     "url": "http://example.uz:43891/ping?host=127.0.0.1",
+     "variant": "semicolon",
+     "confidence": "medium",
+     "cwe": "CWE-78"
+    }
+   ]
+  }
+ ],
+ "active": {
+  "scope": {
+   "hosts": [
+    "example.uz"
+   ],
+   "wildcards": [],
+   "pinned": {
+    "example.uz": "127.0.0.1"
+   },
+   "allow_private": true
+  },
+  "probes": [
+   {
+    "id": "p0001",
+    "method": "GET",
+    "url": "http://example.uz:43891/",
+    "host": "example.uz",
+    "ip": "127.0.0.1",
+    "port": 43891,
+    "sent": true,
+    "outcome": "response",
+    "status": 200,
+    "bytes": 102,
+    "truncated": false,
+    "started_at": "2026-11-17T03:48:52.264+00:00",
+    "elapsed_ms": 1,
+    "error": null
+   },
+   {
+    "id": "p0002",
+    "method": "GET",
+    "url": "http://example.uz:43891/",
+    "host": "example.uz",
+    "ip": "127.0.0.1",
+    "port": 43891,
+    "sent": true,
+    "outcome": "response",
+    "status": 200,
+    "bytes": 102,
+    "truncated": false,
+    "started_at": "2026-11-17T03:48:52.465+00:00",
+    "elapsed_ms": 1,
+    "error": null
+   },
+   {
+    "id": "p0003",
+    "method": "GET",
+    "url": "http://example.uz:43891/sergak-2895178254d51a0e",
+    "host": "example.uz",
+    "ip": "127.0.0.1",
+    "port": 43891,
+    "sent": true,
+    "outcome": "response",
+    "status": 404,
+    "bytes": 16,
+    "truncated": false,
+    "started_at": "2026-11-17T03:48:52.667+00:00",
+    "elapsed_ms": 1,
+    "error": null
+   },
+   {
+    "id": "p0004",
+    "method": "GET",
+    "url": "http://example.uz:43891/search",
+    "host": "example.uz",
+    "ip": "127.0.0.1",
+    "port": 43891,
+    "sent": true,
+    "outcome": "response",
+    "status": 200,
+    "bytes": 28,
+    "truncated": false,
+    "started_at": "2026-11-17T03:48:52.868+00:00",
+    "elapsed_ms": 4,
+    "error": null
+   },
+   {
+    "id": "p0005",
+    "method": "GET",
+    "url": "http://example.uz:43891/ping",
+    "host": "example.uz",
+    "ip": "127.0.0.1",
+    "port": 43891,
+    "sent": true,
+    "outcome": "response",
+    "status": 200,
+    "bytes": 15,
+    "truncated": false,
+    "started_at": "2026-11-17T03:48:53.072+00:00",
+    "elapsed_ms": 4,
+    "error": null
+   },
+   {
+    "id": "p0006",
+    "method": "GET",
+    "url": "http://example.uz:43891/about",
+    "host": "example.uz",
+    "ip": "127.0.0.1",
+    "port": 43891,
+    "sent": true,
+    "outcome": "response",
+    "status": 200,
+    "bytes": 18,
+    "truncated": false,
+    "started_at": "2026-11-17T03:48:53.277+00:00",
+    "elapsed_ms": 4,
+    "error": null
+   }
+  ],
+  "budget": {
+   "limit": 150,
+   "used": 69,
+   "rate": 5.0,
+   "timeout": 10.0,
+   "complete": true,
+   "stop_reason": null
+  }
+ }
+}

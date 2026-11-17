@@ -38,8 +38,10 @@ export function reportJson(report) {
 }
 
 // deps — testlar uchun (document, URL); brauzerda standart obyektlar.
-export function downloadReport(report, { doc = globalThis.document, url = globalThis.URL } = {}) {
-  const blob = new Blob([reportJson(report)], { type: 'application/json' });
+// body — asl fayl baytlari (/hisobot): berilsa, o'zgarishsiz (baytma-bayt) qaytariladi;
+// aks holda hisobot obyekti (/skan: API'dan kelgan asl obyekt) JSON'ga yoziladi.
+export function downloadReport(report, { doc = globalThis.document, url = globalThis.URL, body } = {}) {
+  const blob = new Blob([body ?? reportJson(report)], { type: 'application/json' });
   const href = url.createObjectURL(blob);
   const a = doc.createElement('a');
   a.href = href;

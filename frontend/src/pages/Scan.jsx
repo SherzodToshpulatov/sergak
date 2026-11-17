@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { openScan, runScan } from '../api/client';
 import {
@@ -11,6 +11,7 @@ import {
 import {
   TheaterGauge, StatusChip, QualityPips, TheaterPill, ThresholdNote, ErrorBox,
 } from '../components/ui';
+import { sanitize, visible } from '../visible';
 
 const STATUS_TEXT = {
   queued: 'Navbatda… skan tez orada boshlanadi',
@@ -146,12 +147,13 @@ export default function Scan() {
   );
 }
 
-export function ReportActions({ report, meta }) {
+// report — asl obyekt (o'zgartirilmagan); source — asl fayl baytlari (/hisobot).
+export function ReportActions({ report, meta, source }) {
   const [copied, setCopied] = useState(null);   // null | 'ok' | havola matni (nusxalanmadi)
   const link = meta?.scan_id ? scanLink(meta.scan_id) : null;
   return (
     <div className="report-actions no-print" role="group" aria-label="Natijani saqlash">
-      <button className="btn btn-ghost" type="button" onClick={() => downloadReport(report)}>
+      <button className="btn btn-ghost" type="button" onClick={() => downloadReport(report, { body: source })}>
         JSON yuklab olish
       </button>
       <button className="btn btn-ghost" type="button" onClick={() => window.print()}>
@@ -192,7 +194,12 @@ export function PrintHeader({ report, meta, input }) {
   );
 }
 
-export function Report({ report, input, meta }) {
+// Ko'rsatish uchun nusxa `sanitize()` dan o'tadi (boshqaruv/bidi belgilari -> \uXXXX);
+// yuklab olishga asl obyekt (yoki source — asl fayl baytlari) boradi.
+export function Report({ report: original, input: rawInput, meta: rawMeta, source }) {
+  const report = useMemo(() => sanitize(original), [original]);
+  const meta = useMemo(() => sanitize(rawMeta), [rawMeta]);
+  const input = visible(rawInput ?? '');
   const v2 = report.scores['sergak-v2'];
   const v1 = report.scores['sergak-v1'];
   const layers = layersFromReport(report);
@@ -208,7 +215,7 @@ export function Report({ report, input, meta }) {
 
   return (
     <>
-      <ReportActions report={report} meta={meta} />
+      <ReportActions report={original} meta={rawMeta} source={source} />
       <PrintHeader report={report} meta={meta} input={input} />
       <div className="card" style={{ marginBottom: 16 }}>
         <div className="report-head">

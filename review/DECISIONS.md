@@ -1682,6 +1682,54 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       A2.3 open redirect, A2.4 path traversal, A2.5 command injection. Testlar: soxta sayt va
       `127.0.0.1` stendi (haqiqiy vaqt kechikishi bilan). Tashqi saytga so'rov yuborilmagan.
 
+97. **Frontend: lokal hisobot ko'ruvchi `/hisobot`, `X-Frame-Options` (2026-11-17).** Talab —
+    muallifniki. Yadro, API, `sergak-active` va `rules-v2.x` / `active-rules-v5` o'zgarmaydi.
+    - **Nima:** CLI chiqargan JSON (`sergak passive --json` yoki `sergak active --json`) brauzerda
+      tanlanadi yoki sudrab tashlanadi va **faqat brauzerda** o'qiladi (`File.text()` →
+      `JSON.parse`). Serverga yangi endpoint yo'q, CSP o'zgarmaydi. Veb orqali aktiv skan
+      ishga tushirish **qo'shilmadi** — sahifa faqat tayyor faylni ko'rsatadi.
+    - **Tarmoq yo'q:** `src/local-report.js` va `pages/LocalReport.jsx` API mijozini import
+      qilmaydi. `/hisobot` da `App` `/health` ni ham so'ramaydi va aloqa bannerlarini
+      ko'rsatmaydi (tekshiruv API kerak bo'lgan birinchi sahifada, bir marta) — aks holda
+      "fayl serverga yuborilmaydi" sahifasida "Server uyg'onmoqda" chiqardi.
+    - **Passiv** — `Scan.jsx` dagi `Report` komponenti o'zgarishsiz qayta ishlatiladi.
+      **Aktiv** — kelib chiqishi (`plugin_version`, `rules_version`, `active_rules_version`,
+      `target`), scope, `T_cov(page)` (yoki "hisoblanmadi" sababi) va `c_k`, A0, A1, A2
+      signallari ishonch darajasi bilan ("signal — isbot emas", AD-16). A1/A2 uchun holat
+      yorlig'i "nuqson / toza" va "signal / signal yo'q": yadroning "ishlamaydi" yorlig'i
+      zaiflik signaliga mos emas. Dizayn tokenlari o'zgarmadi (faqat yangi sinflar).
+    - **Fayl — ishonchsiz kirish** (boshqa odam yuborgan hisobot ham ochiladi): qiymatlar faqat
+      React matn tuguni; `dangerouslySetInnerHTML`, `<a>`/`href` yo'q — URL (`javascript:` ham)
+      oddiy matn. Boshqaruv va bidi belgilari (U+202E, U+2066, U+200B, ...) **faqat render
+      paytida** `\uXXXX` shakliga keltiriladi (`src/visible.js`, kalitlar ham) — matn
+      yo'nalishini almashtirib chalg'itib bo'lmaydi; `\n`/`\t` saqlanadi. Ma'lumot obyekti
+      o'zgarmaydi: `Report` ko'rsatish uchun nusxa oladi, "JSON yuklab olish" esa aslini
+      beradi — `/hisobot` da fayl baytlari (BOM va formatlash bilan, baytma-bayt), `/skan`
+      da API'dan kelgan obyekt. Shu sababli `/skan` ham endi bu belgilarni ko'rinadigan
+      shaklda chiqaradi (API javobi ham nishon sayt header'laridan kelgan matnni tashiydi). Uzun qiymatlar 160 belgidan keyin
+      qisqartiriladi, "to'liq ko'rsatish" bilan ochiladi. Render'ni yiqitadigan turlar
+      me'yorlashtiriladi, qolgani uchun `RenderGuard` (error boundary). Fayl chegarasi 5 MB.
+    - **Xatolar:** JSON emas / obyekt emas / Sergak hisoboti emas / `schema_version` tanilmadi
+      (butun bo'lmagan, manfiy) / majburiy maydon yo'q — aniq xabar. Yangiroq passiv sxema
+      (> 4) va tanilmagan `active_rules_version` — **rad emas, ogohlantirish** (lokal
+      tekshiruv vositasi; yadro `Report.from_dict` dan farqli — u yangi sxemani rad etadi).
+    - **Testlar:** vitest muhitida DOM kutubxonasi yo'q (yangi bog'liqlik qo'shilmadi):
+      `renderToStaticMarkup` + sof funksiyalar. "Skript ishlamaydi" — markup'dagi har bir teg
+      va atribut ruxsat ro'yxatida ekani bilan (React matnda `< > & " '` ni kodlaydi, demak
+      har bir haqiqiy teg — komponent yozgan teg). Qo'shimcha, qo'lda: production build +
+      `vercel.json` header'lari bilan headless Chrome'da payload'li fixture ochildi — skript
+      ishlamadi, `.main` da havola yo'q, faqat 127.0.0.1 dagi statik fayllar so'raldi.
+    - **`X-Frame-Options: DENY`** (`vercel.json`): framing'ni CSP `frame-ancestors 'none'`
+      allaqachon to'sadi, shuning uchun v2 da hech narsa o'zgarmaydi; header v1 izchilligi
+      uchun (v1 `xfo` ni alohida sanaydi). `X-XSS-Protection` ataylab qo'shilmadi (eskirgan).
+      sergak.dev (2026-11-17, deploy'dan oldin): P 100.0, E 93.3, T 0.07; v1 Sₙ 70
+      (`xfo`, `xxp` yo'q). Shu dalilga header qo'shib yadroda qayta baholash: P/E/T bir xil,
+      v1 Sₙ 90, `xfo` — ok. E < 100 sababi — DNS'dagi ikkita SPF yozuvi (frontend emas).
+    - ⚠ Ochiq ishlar: (1) aktiv hisobotda `schema_version` yo'q (`sergak-active`,
+      `render_json`) — ko'ruvchi uni shakl bo'yicha taniydi; maydon qo'shilishi kerak (alohida
+      commit, `sergak-active`). (2) SPF dubli tuzatilgach sergak.dev email qatlami qayta
+      skan qilinadi. (3) `X-Frame-Options` deploy'dan keyin jonli skan bilan tasdiqlanadi.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

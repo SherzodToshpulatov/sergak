@@ -28,8 +28,27 @@ backend javobidan olinadi. `src/model.js` dagi hisob faqat demo ma'lumotlar uchu
 | `/skan`    | Yangi skan       | `POST /scan` (sxemasiz ham, o'zgartirilmay) → holatni kuzatish → hisobot: asosiy o'lchov manzili (`https://<host>/`; HTTPS ishlamasa — sababi), HTTP tekshiruvi natijasi, kiritilgan manzil, o'lchangan vaqt, mavjud natija yoki boshqa yakuniy manzil haqida ogohlantirish, P/E o'lchagichi va T, `valid`/`complete`/sertifikat belgilari, qatlamlar, **P − E ga hissalar** (breakdown), topilmalar (holat: ishlaydi / qisman / ishlamaydi / yo'q / taalluqli emas / o'lchanmadi, q, dalil, muammolar, tavsiya, CWE), gigiyena, v1 taqqoslash |
 | `/skan/<scan_id>` | Skan natijasi | Shu skan `GET /scan/{id}` bilan ochiladi (tugamagan bo'lsa — 2 daqiqagacha kutiladi, oraliq 1.5 → 3 → 6 → 10 s; tugamasa "Skan hali tugamadi…"). To'g'ridan-to'g'ri kirish (yangi tab, refresh) — `vercel.json` SPA rewrite (`/(.*)` → `/index.html`; statik fayllar avval). Yangi skan tugaganda manzil satri shu havolaga o'tadi. Research skanlari, noma'lum va yaroqsiz id — API 404 (yaroqsiz id'da so'rov yuborilmaydi): "Skan topilmadi: havola noto'g'ri yoki bu natija ochiq emas…" |
 | `/reyting` | Saytlar reytingi | Faqat research hovuzi, faqat ochiq (`disclosure=open`) saytlar: E bo'yicha v2 reytingi, Sₙ bo'yicha v1 reytingi va o'rin farqi (Δ) |
+| `/hisobot` | Hisobotni ochish | Lokal ko'ruvchi: `sergak passive --json` yoki `sergak active --json` fayli tanlanadi / sudrab tashlanadi va **faqat brauzerda** o'qiladi — fayl serverga yuborilmaydi, sahifa API'ga murojaat qilmaydi (`/health` ham so'ralmaydi). Passiv — `/skan` dagi `Report` komponenti; aktiv — kelib chiqishi (`plugin_version`, `rules_version`, `active_rules_version`, `target`), scope, `T_cov(page)` va `c_k`, A0, A1, A2 signallari ishonch darajasi bilan. Aktiv skanni ishga tushirmaydi |
 
 `/tarix` eski havola sifatida `/reyting` ga yo'naltiriladi.
+
+### Lokal hisobot ko'ruvchi (`src/local-report.js`, `pages/LocalReport.jsx`)
+
+Fayl — ishonchsiz kirish (boshqa odam yuborgan hisobot ham ochilishi mumkin):
+
+- qiymatlar faqat matn: `dangerouslySetInnerHTML` yo'q, URL'lar (`javascript:` ham)
+  havola emas;
+- boshqaruv va bidi belgilari (U+202E, U+2066, U+200B, ...) `\uXXXX` shaklida ko'rsatiladi
+  — faqat render paytida (`src/visible.js`, `/skan` da ham); "JSON yuklab olish" aslini
+  beradi: `/hisobot` da faylni baytma-bayt, `/skan` da API'dan kelgan obyektni;
+- uzun qiymatlar (payload, javob parchasi) 160 belgidan keyin qisqartiriladi —
+  "to'liq ko'rsatish";
+- JSON emas, Sergak hisoboti emas, `schema_version` tanilmadi, majburiy maydon yo'q —
+  aniq xato; yangiroq passiv sxema yoki tanilmagan `active_rules_version` — ogohlantirish
+  bilan ko'rsatiladi; fayl chegarasi 5 MB.
+
+Aktiv hisobotda hozircha `schema_version` yo'q — u shakl bo'yicha taniladi
+(`plugin_version` + `active_rules_version`).
 
 ### Natijani saqlash va ulashish (`src/report-export.js`)
 
@@ -237,6 +256,7 @@ npm test
 | `tests/client.test.js` | demo faqat dev'da; production'da "uyg'onmoqda" holati, qayta urinish, timeout; JSON 503 va 429 — xato, demo emas; POST + polling oqimi; `/health` mosligi (fetch mock) |
 | `tests/deploy.test.jsx` | `vercel.json`: SPA rewrite, proksi yo'q, xavfsizlik header'lari va CSP (aniq API origin); build'da vercel.json origin == `VITE_API_BASE_URL` origin; holat bannerlari |
 | `tests/export.test.jsx` | JSON fayl nomi va mazmuni, Blob yuklab olish, havola va clipboard, `openScan` (404/research, yaroqsiz id), chop etish sarlavhasi va izohi, barcha tafsilotlar DOM'da, print CSS |
+| `tests/local-report.test.jsx` | `/hisobot`: o'qish va ko'rsatishda tarmoq chaqiruvi yo'q (`fetch`, XHR, WebSocket, `sendBeacon`), manbada API mijozi yo'q; passiv va aktiv render (kelib chiqishi, scope, `T_cov`, A0/A1/A2, ishonch); XSS va bidi payload'li fixture — har bir teg/atribut ruxsat ro'yxatida, havola yo'q, `\u202E` ko'rinadi; qisqartirish va "to'liq ko'rsatish"; yaroqsiz fayl va sxema xatolari; yuklab olish: `/hisobot` — kirish fayliga baytma-bayt teng, `/skan` — asl obyekt, sahifada esa `\u202E` |
 | `tests/contract.test.js` | `mock.js` shakli haqiqiy API javoblari bilan bir xil |
 | `tests/brand.test.jsx` | brend fayllari: PNG o'lchamlari (IHDR), `favicon.ico` kadrlari (16, 32), manifest havolalari va ranglari (token'lar), `index.html` teglari (ikonka, theme-color, Open Graph/Twitter), `vite.svg` yo'q, header va chop etish boshida belgi |
 
@@ -375,9 +395,11 @@ src/
   generated/profile.json — og'irliklar (scripts/export_profile.py; qo'lda tahrirlanmaydi)
   api/client.js        — sergak-api mijozi (POST /scan + polling, openScan, /stats), demo/xato siyosati
   report-export.js     — JSON yuklab olish, chop etish ma'lumotlari, /skan/<scan_id> havolasi
+  visible.js           — boshqaruv/bidi belgilarini ko'rsatish (faqat render; ma'lumot o'zgarmaydi)
+  local-report.js      — /hisobot: faylni o'qish, tekshirish, visible()/clip (tarmoqsiz)
   api/mock.js          — namunaviy hisobotlar va statistika (API shaklida)
   components/ui.jsx    — TheaterGauge (P/E/T), StatusChip, QualityPips, ...
-  pages/Dashboard.jsx  pages/Scan.jsx  pages/Ranking.jsx
+  pages/Dashboard.jsx  pages/Scan.jsx  pages/Ranking.jsx  pages/LocalReport.jsx
   index.css            — dizayn tokenlari; holatlar palitrasi CVD bo'yicha tekshirilgan
 tests/                 — vitest; fixtures/ (scripts/export_frontend_fixtures.py)
 brand/                 — belgi va og-image manbalari (SVG)
