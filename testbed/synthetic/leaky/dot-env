@@ -1,0 +1,4 @@
+# Placeholder for the Sergak testbed. Contains no secrets.
+APP_ENV=testbed
+APP_DEBUG=false
+TESTBED_TARGET=synthetic-leaky

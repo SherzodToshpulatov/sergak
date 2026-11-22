@@ -1731,6 +1731,57 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       commit, `sergak-active`). (2) SPF dubli tuzatilgach sergak.dev email qatlami qayta
       skan qilinadi.
 
+98. **Aniqlik infratuzilmasi: sinov stendi, ground truth, mustaqil baholash — `testbed/`
+    (2026-11-22).** Talab — muallifniki (dissertatsiyaning aniqlik bobi). Yadro, API,
+    `sergak-active`, `rules-v2.x` / `active-rules-v5` va mavjud testlar o'zgarmaydi;
+    `testbed/` — check emas, infratuzilma.
+    - **Stend** (`testbed/docker-compose.yml`, faqat lokal: har port
+      `${TESTBED_BIND:-127.0.0.1}` ga, image'lar digest bilan mahkamlangan): OWASP Juice
+      Shop v20.4.0; **DVWA ikki image** — A: `ghcr.io/digininja/dvwa:502ac15`,
+      `DISABLE_AUTHENTICATION=true`, `DEFAULT_SECURITY_LEVEL=low` (aniqlashning nazorat
+      bazasi); B: `vulnerables/web-dvwa` (2018), autentifikatsiya talab qilinadi — skaner
+      login qilmaydi, stend ham chetlab o'tmaydi (qamrov cheklovi, natija `NOT_ACCESSIBLE`,
+      aniqlash xatosi emas); to'qqizta synthetic nginx sayt (A0/A1 pozitiv/negativ holatlar,
+      rate-limit, `methods` — `Allow: PUT, DELETE`, `verbose` — soxta stack trace).
+    - **Ikki rejim.** *Direct* — Sergak nomzod parametrlarni o'zi ajratadi (bosh sahifa
+      `<a href>`, ko'pi 10 URL) va sinaydi: uchidan-uchigacha. *Seeded* — skanerda seed
+      interfeysi yo'q va nishon yo'li e'tiborga olinmaydi, shuning uchun har ground-truth URL
+      uchun alohida port'da seed proxy: `GET /` — bitta havolali statik sahifa, qolgani
+      ilovaga o'zgarishsiz uzatiladi (Host saqlanadi, Location qayta yozilmaydi, header
+      qo'shilmaydi). Seeded rejim kirishni almashtiradi, aniqlash dvigatelini emas; scope,
+      port siyosati, rozilik va budjet ikkala rejimda bir xil (`--allow-private` faqat lokal
+      stend uchun).
+    - **Ground truth** (`testbed/ground_truth.json`): faqat Sergak qamrab oladigan sinflar —
+      mavjud GET parametrlaridagi reflected XSS, SQLi, open redirect, path traversal,
+      command injection. 13 pozitiv holat (DVWA A — 6, DVWA B — 5, hammasi auth talab
+      qiladi; Juice Shop — 2), 26 e'lon qilingan negativ birlik, 17 A0/A1 kutilmasi. DOM,
+      stored, POST-only (DVWA `exec?ip` — `$_POST['Submit']` talab qiladi), yo'l segmenti
+      zaifliklari — sababi bilan `exclusions` da, recall maxrajiga kirmaydi.
+    - **Atamalar va metrikalar.** "Discovery" emas — **candidate-observation rate**
+      (parametr bosh sahifa havolasidan ajratilgan va kamida bitta A2 check navbatiga
+      tushgan; so'rov yuborilganini isbotlamaydi); seeded rejimda — seed ingestion rate.
+      Asosiy recall: direct — `recall_end_to_end`, seeded — `recall_detection_on_tested`
+      (faqat to'liq sinalganlar). Sinalmagan, qisman sinalgan (budjet — D5 xatti-harakati),
+      inconclusive va error hech qachon toza/FN/TN emas; 10-URL va 30-parametr chegarasida
+      kuzatilmagan holat — `INCONCLUSIVE`; faqat 404 qaytargan endpoint — `ERROR`
+      (deploy nuqsoni). Timeout va budjet farqi uchun manba — so'rovlar jurnali.
+    - **CWE-98 → CWE-22** faqat evaluator qatlamida va faqat ikkita DVWA `fi?page` holati
+      uchun; Sergak topilmalari qayta yozilmaydi.
+    - **Juice Shop `/redirect?to`** — haqqoniy FN sifatida qoldirildi: allowlist URL ichida
+      ruxsat etilgan URL bo'lishini talab qiladi, Sergak probe URL'i esa unday emas (406).
+    - **Budjet:** `--budget 500` tavsiya (kafolat emas). SQLi `' OR SLEEP(3)-- -` DVWA'da har
+      qator uchun ishlashi mumkin (≈15 s > standart 10 s timeout) — `--timeout 30` alohida
+      sezgirlik tajribasi; payload va standart timeout o'zgarmaydi.
+    - **Mustaqil baholash (AD-19):** `testbed/evaluate.py` (faqat stdlib, deterministik)
+      saqlangan `--json` fayllarni ground truth bilan tashqaridan solishtiradi; skanerni
+      ishga tushirmaydi va o'zgartirmaydi. `run_experiment.py` har tajribaga yangi papka
+      (ustiga yozmaydi): versiyalar, image'lar, konfiguratsiya xeshlari, manifest.
+    - **Holat:** lokal testlar o'tdi (`testbed/tests` 162). Docker bu mashinada yo'q —
+      `docker compose up`, jonli skanlar va natijalar **hali bajarilmagan**; CI'dagi `testbed`
+      job (testlar + `docker compose config`) sozlangan, **hali yugurmagan**. Tajriba
+      natijalari yo'q. Yo'riqnoma va cheklovlar: `testbed/README.md`,
+      `testbed/docs/methodology.md`.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

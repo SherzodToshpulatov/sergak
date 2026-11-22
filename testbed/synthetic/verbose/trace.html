@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>500 Internal Server Error</title></head>
+<body>
+<h1>Internal Server Error</h1>
+<!-- Static, fictitious traceback for the Sergak testbed (synthetic-verbose). No real paths or secrets. -->
+<pre>
+Traceback (most recent call last):
+  File "/srv/sergak-testbed/app/views.py", line 42, in handle_request
+    record = lookup(request.path)
+  File "/srv/sergak-testbed/app/store.py", line 17, in lookup
+    raise KeyError(path)
+KeyError: 'synthetic-verbose'
+</pre>
+</body></html>

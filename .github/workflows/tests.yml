@@ -94,6 +94,32 @@ jobs:
           sergak active https://t.example --scope t.example | tee out.txt
           test ${PIPESTATUS[0]} -eq 3 && grep -q "plagin topildi" out.txt
 
+  # Baholash stendi (testbed/): evaluator, ground truth, seed, synthetic va compose
+  # tuzilmasi. Konteyner ishga tushirilmaydi, skan yuborilmaydi — jonli tajriba
+  # Docker PC'da qo'lda (testbed/README.md). Plagin va PyYAML majburiy: testlar
+  # o'tkazib yuborilmasin (TESTBED_REQUIRE_*).
+  testbed:
+    name: testbed (baholash infratuzilmasi, jonli skansiz)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: O'rnatish (yadro + sergak-active + PyYAML)
+        run: python -m pip install -e ".[dev]" -e ./sergak-active "pyyaml==6.0.2"
+      - name: Seed fayllari ground truth bilan mos
+        run: python testbed/seed.py --check
+      - name: pytest testbed/tests
+        env:
+          TESTBED_REQUIRE_PLUGIN: "1"
+          TESTBED_REQUIRE_YAML: "1"
+        run: python -m pytest -q testbed/tests
+      - name: docker compose config (sintaksis; konteyner ishga tushmaydi)
+        run: |
+          cp testbed/.env.example testbed/.env
+          docker compose -f testbed/docker-compose.yml --profile all config --quiet
+
   # Server qo'riqlashining HAQIQIY plagin bilan isboti. Bu bir martalik muhit —
   # yetkaziladigan image EMAS (image job'i pastda, unda aktiv kod yo'q):
   # yadro + API + plagin birga o'rnatilsa, server ishga tushishdan bosh tortadi.

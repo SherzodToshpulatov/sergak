@@ -1,0 +1,5 @@
+# Local credentials for the DVWA database (copy from .env.example).
+.env
+# Experiment results are produced on the Docker PC and archived separately.
+results/*
+!results/README.md
