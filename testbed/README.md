@@ -74,8 +74,8 @@ flowchart LR
 |---|---|---|
 | Compose file, nginx configuration, ground truth, evaluator, tests | Created | Used as committed |
 | Structural tests, evaluator unit tests, scanner-contract tests | **Run** | Optional |
-| `docker compose config` | **NOT RUN — Docker unavailable**. Configured to run in CI; not yet executed. | Run |
-| CI job `testbed` | Configured to run in CI; not yet executed. | — |
+| `docker compose config` | **NOT RUN — Docker unavailable** locally. Syntax check passed in CI (run on 2026-11-22, commit 9c01374); no container was started. | Run |
+| CI job `testbed` | CI passed (run on 2026-11-22, commit 9c01374). | — |
 | `docker compose up`, live targets | **NOT RUN — Docker unavailable** | Run |
 | Live scans, live evaluation, results | **NOT RUN — Docker unavailable** | Run and archive |
 
@@ -300,7 +300,8 @@ re-running the runner always creates a new directory.
 Full list: [docs/methodology.md §11](docs/methodology.md#11-known-limitations-and-open-questions).
 The most important:
 
-- No live run has been performed and the CI job has not been executed yet.
+- No live run has been performed. CI passed (run on 2026-11-22, commit 9c01374): tests
+  and the `docker compose config` syntax check only; no container was started.
 - The ground truth is small (13 positive cases, 5 of them inaccessible by design; 26
   declared negative units).
 - Seeded mode measures detection only. Candidate observation in direct mode is

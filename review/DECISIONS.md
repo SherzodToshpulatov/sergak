@@ -1778,7 +1778,8 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       (ustiga yozmaydi): versiyalar, image'lar, konfiguratsiya xeshlari, manifest.
     - **Holat:** lokal testlar o'tdi (`testbed/tests` 162). Docker bu mashinada yo'q —
       `docker compose up`, jonli skanlar va natijalar **hali bajarilmagan**; CI'dagi `testbed`
-      job (testlar + `docker compose config`) sozlangan, **hali yugurmagan**. Tajriba
+      job (testlar + `docker compose config`) — CI passed (run on 2026-11-22, commit
+      9c01374): `docker compose config` CI'da syntax check passed, konteyner ko'tarilmagan. Tajriba
       natijalari yo'q. Yo'riqnoma va cheklovlar: `testbed/README.md`,
       `testbed/docs/methodology.md`.
 

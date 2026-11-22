@@ -383,8 +383,8 @@ paths or executable code.
 | Activity | Status |
 |---|---|
 | Local unit, contract and structural tests (`testbed/tests`, `seed.py --check`) | Passed on the development machine |
-| CI job `testbed` in `.github/workflows/tests.yml` (the same tests plus `docker compose config --quiet`) | Configured to run in CI; not yet executed |
-| `docker compose config` | Configured to run in CI; not yet executed. NOT RUN locally — Docker unavailable |
+| CI job `testbed` in `.github/workflows/tests.yml` (the same tests plus `docker compose config --quiet`) | CI passed (run on 2026-11-22, commit 9c01374) |
+| `docker compose config` | Syntax check passed in CI (run on 2026-11-22, commit 9c01374); no container was started. NOT RUN locally — Docker unavailable |
 | `docker compose up`, live scans, live evaluation | NOT RUN — Docker unavailable |
 
 The CI job starts no container and scans nothing; `docker compose config` only parses
