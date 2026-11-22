@@ -1722,13 +1722,14 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     - **`X-Frame-Options: DENY`** (`vercel.json`): framing'ni CSP `frame-ancestors 'none'`
       allaqachon to'sadi, shuning uchun v2 da hech narsa o'zgarmaydi; header v1 izchilligi
       uchun (v1 `xfo` ni alohida sanaydi). `X-XSS-Protection` ataylab qo'shilmadi (eskirgan).
-      sergak.dev (2026-11-17, deploy'dan oldin): P 100.0, E 93.3, T 0.07; v1 Sₙ 70
-      (`xfo`, `xxp` yo'q). Shu dalilga header qo'shib yadroda qayta baholash: P/E/T bir xil,
-      v1 Sₙ 90, `xfo` — ok. E < 100 sababi — DNS'dagi ikkita SPF yozuvi (frontend emas).
+      sergak.dev, jonli passiv skan (2026-11-17): deploy'dan oldin P 100.0, E 93.3, T 0.07,
+      v1 Sₙ 70 (`xfo`, `xxp` yo'q); deploy'dan keyin P 100.0, E 93.3, T 0.07 (o'zgarmadi),
+      v1 Sₙ 90 (`xxp` yo'q), `xfo` — ok (`DENY`). E < 100 sababi — DNS'dagi ikkita SPF
+      yozuvi (email qatlami E 66.7; frontend emas).
     - ⚠ Ochiq ishlar: (1) aktiv hisobotda `schema_version` yo'q (`sergak-active`,
       `render_json`) — ko'ruvchi uni shakl bo'yicha taniydi; maydon qo'shilishi kerak (alohida
       commit, `sergak-active`). (2) SPF dubli tuzatilgach sergak.dev email qatlami qayta
-      skan qilinadi. (3) `X-Frame-Options` deploy'dan keyin jonli skan bilan tasdiqlanadi.
+      skan qilinadi.
 
 ---
 
