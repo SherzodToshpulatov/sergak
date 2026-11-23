@@ -232,6 +232,10 @@ misollar:
   Lokal sinov stendi (xususiy IP):
     sergak active http://localhost:3000 --scope localhost --allow-private --i-understand --active-vuln --budget 500
 
+  Interaktiv rejim (faqat terminalda): savollarga javob berasiz, oxirida tuzilgan
+  buyruq ko'rsatiladi va tasdiqdan keyin ishga tushadi:
+    sergak active
+
 chiqish kodlari:
   0    skan to'liq bajarildi (PASS ham, FAIL ham — natija)
   1    kutilmagan xato (xabar stderr'da)
@@ -261,7 +265,19 @@ def _cmd_active(args) -> int:
     return 3
 
 
-def main(argv: list[str] | None = None) -> int:
+# URL'siz `sergak active` (interaktiv rejim) bilan birga berilmaydigan bayroqlar.
+_ACTIVE_FLAG_DEFAULTS = {"scope": None, "i_understand": False, "allow_private": False,
+                         "rate": None, "budget": None, "timeout": None, "json": False,
+                         "active_vuln": False}
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """`sergak` buyruq satri parseri. sergak-active interaktiv rejimi ham tuzgan
+    buyrug'ini shu parser orqali o'tkazadi (ko'rsatilgan buyruq = ishga tushgani)."""
+    return _build_parsers()[0]
+
+
+def _build_parsers():
     p = argparse.ArgumentParser(
         prog="sergak", description="Veb xavfsizlik auditi",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -302,11 +318,14 @@ def main(argv: list[str] | None = None) -> int:
         "active", help="aktiv skan (faqat ruxsat etilgan scope; sergak-active plagini kerak)",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         description=ACTIVE_DESCRIPTION, epilog=ACTIVE_EPILOG)
-    pa.add_argument("url", help="nishon, masalan https://example.uz (yo'l e'tiborga olinmaydi)")
-    pa.add_argument("--scope", required=True, metavar="HOSTLAR",
-                    help="so'rov yuborish mumkin bo'lgan host'lar, vergul bilan: aniq host "
-                         "(example.uz) yoki bir darajali wildcard (*.example.uz). www va "
-                         "subdomenlar avtomatik kirmaydi; nishon ham shu ro'yxatda bo'lishi shart")
+    pa.add_argument("url", nargs="?", default=None,
+                    help="nishon, masalan https://example.uz (yo'l e'tiborga olinmaydi); "
+                         "berilmasa - interaktiv rejim (faqat terminalda)")
+    pa.add_argument("--scope", metavar="HOSTLAR",
+                    help="URL bilan majburiy. So'rov yuborish mumkin bo'lgan host'lar, vergul "
+                         "bilan: aniq host (example.uz) yoki bir darajali wildcard "
+                         "(*.example.uz). www va subdomenlar avtomatik kirmaydi; nishon ham shu "
+                         "ro'yxatda bo'lishi shart")
     pa.add_argument("--i-understand", action="store_true",
                     help="ogohlantirishni o'qidim: sayt menga tegishli yoki ruxsat berilgan "
                          "(bu bayroqsiz terminalda tasdiq so'raladi; terminal bo'lmasa - "
@@ -335,8 +354,22 @@ def main(argv: list[str] | None = None) -> int:
                          "sleep): faqat ruxsat berilgan nishonda. Rozilik kerak "
                          "(--i-understand yoki terminalda tasdiq)")
     pa.set_defaults(func=_cmd_active)
+    return p, pp, pa
 
+
+def main(argv: list[str] | None = None) -> int:
+    p, pp, pa = _build_parsers()
     args = p.parse_args(argv)
+    if args.cmd == "active":
+        if args.url is not None and args.scope is None:
+            pa.error("the following arguments are required: --scope")   # argparse matni
+        if args.url is None:
+            given = sorted("--" + k.replace("_", "-") for k, v in _ACTIVE_FLAG_DEFAULTS.items()
+                           if getattr(args, k) != v)
+            if given:
+                pa.error(f"URL'siz (interaktiv rejimda) bayroq berilmaydi: {', '.join(given)}. "
+                         "To'g'ridan-to'g'ri skan uchun: sergak active <url> --scope <host,...>")
+            # Argumentsiz: boshqaruv plaginga (interaktiv rejim; TTY ni plagin tekshiradi).
     # Skan boshlanishidan oldin: tarmoqqa chiqib, keyin yozolmay qolmaslik uchun.
     if getattr(args, "sector", None) is not None and not args.research:
         pp.error("--sector faqat --research rejimida ishlatiladi (u research yozuviga saqlanadi)")

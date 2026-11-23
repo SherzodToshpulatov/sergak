@@ -531,7 +531,13 @@ def run_active(args, resolver=None, confirm=None, connector=None, clock=None,
                ssl_context=None) -> int:
     """`sergak active <url> --scope <host,...>` (bayroqlar: sergak active --help).
     resolver/confirm/connector/clock/ssl_context — testlar uchun injeksiya;
-    berilmasa tizim resolver'i va standart (mahkamlangan IP'ga) ulanish."""
+    berilmasa tizim resolver'i va standart (mahkamlangan IP'ga) ulanish.
+    URL berilmagan bo'lsa (`sergak active`) — interaktiv rejim (sergak_active.interactive):
+    u faqat argumentlarni to'playdi va shu funksiyani qayta chaqiradi."""
+    if getattr(args, "url", None) is None:
+        from sergak_active import interactive
+        return interactive.run(resolver=resolver, confirm=confirm, connector=connector,
+                               clock=clock, ssl_context=ssl_context)
     as_json = bool(getattr(args, "json", False))
     info_stream = sys.stderr if as_json else sys.stdout      # --json: stdout faqat JSON
 

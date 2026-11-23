@@ -1783,6 +1783,45 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       natijalari yo'q. Yo'riqnoma va cheklovlar: `testbed/README.md`,
       `testbed/docs/methodology.md`.
 
+99. **`sergak active` interaktiv rejimi — `sergak-active` 0.12.0 (2026-11-23).** Talab —
+    muallifniki (CLI qulayligi: begona foydalanuvchi bayroqlarni yodlamasdan buyruq tuzadi).
+    `rules-v2.x` / `active-rules-v5`, `RULES_VERSION`, passiv hisobot, skan mantig'i va
+    `tests/`, `api/tests/` dagi mavjud testlar o'zgarmaydi.
+    - **Yoqilishi:** `sergak active` — URL'siz va bayroqsiz — **va** stdin hamda stdout
+      terminal (TTY) bo'lsa. `sergak active <url> --scope …` — to'g'ridan-to'g'ri, avvalgidek.
+      Terminal bo'lmasa (quvur, CI, skript) savol berilmaydi: "interaktiv rejim terminal talab
+      qiladi; argumentlar bilan ishlating", kod 2. URL'siz bayroq (`sergak active --json`) —
+      parser xatosi, kod 2; URL bor, `--scope` yo'q — argparse'ning avvalgi xabari, kod 2.
+    - **Bo'linish:** yadro `sergak/cli.py` — faqat parser: `url` ixtiyoriy (`nargs="?"`),
+      `--scope` tekshiruvi argparse'dan qo'lda tekshiruvga ko'chdi (matn bir xil), parser
+      `build_parser()` ga ajratildi; URL'siz `active` avvalgi `_cmd_active` orqali plaginning
+      o'sha `run_active` iga uzatiladi (plagin yo'q — avvalgi "plagin o'rnatilmagan", kod 3).
+      Savollar — plaginda (`sergak_active/interactive.py`): A2 savollari plaginga tegishli.
+    - **Oqim:** URL (sxema majburiy, `sergak.target.parse`) → scope (`Scope.parse`, nishon
+      scope ichida; `host,www.host` taklifi; bo'sh = faqat nishon host; wildcard izohi) →
+      skan turi (1 = A0+A1 standart, 2 = A2) → **umumiy rozilik** (`WARNING` + `ha`; yo'q —
+      bekor, kod 3) → [A2] **alohida A2 rozilik** (kuchli ogohlantirish + `ha`; yo'q — A2
+      o'chadi, A0/A1 davom etadi) → lokal/xususiy `[y/N]` (`--allow-private` + eslatma) →
+      budjet `[150]`, 1..500 (A2 da "500 tavsiya") → JSON `[y/N]`. Noto'g'ri javob — sababi
+      bilan qayta so'raladi.
+    - **Buyruq ko'rsatiladi va AYNAN shu ishga tushadi:** javoblardan argv tuziladi (faqat
+      standartdan farq qiladigan bayroqlar), `"sergak " + shlex.join(argv)` ko'rsatiladi,
+      "Davom etamizmi? [Y/n]" (bu buyruqni ishga tushirish savoli, rozilik emas). Y/bo'sh →
+      argv yadroning `build_parser().parse_args()` idan o'tadi va hosil bo'lgan `Namespace`
+      `run_active` ga beriladi — qo'lda yozilgan buyruq bilan bir yo'l (o'rgatuvchi:
+      keyingi safar foydalanuvchi uni o'zi yozadi). `n` → bekor, kod 3, buyruq ekranda.
+    - **Himoya chetlab o'tilmaydi:** interaktiv rejim faqat argument to'playdi; skan avvalgi
+      yo'ldan: `prepare` → `WARNING` → `has_consent` → `validate_limits` → `ScopeGate` (DNS
+      mahkamlash, ichki manzil siyosati). Buyruqdagi `--i-understand` so'rovda haqiqatan
+      berilgan umumiy rozilikni ifodalaydi (A0/A1 uchun ham — avval terminalda `ha`
+      so'ralganidek; yakuniy standart-Y uni almashtirmaydi). Testlar: `--allow-private`siz
+      ichki manzil baribir rad etiladi, scope'dan tashqari host'ga so'rov yo'q.
+    - **Bekor qilish:** skan boshlanishidan oldin Ctrl+C — kod 130, traceback'siz, DNS ham
+      so'rov ham yo'q; EOF (Ctrl+D) — kod 3. Skan boshlangach — avvalgi kodlar.
+    - **Testlar:** `sergak-active/tests/test_interactive.py` (61; mock TTY/javoblar, soxta
+      resolver va sayt). `test_plugin.py` va `test_transport.py` dagi versiya pinlari 0.12.0
+      ga yangilandi; boshqa mavjud testlar o'zgarmagan.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
