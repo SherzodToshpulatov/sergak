@@ -200,7 +200,8 @@ def _cmd_stats(args) -> int:
 
 ACTIVE_DESCRIPTION = """\
 Aktiv skan: nishonga cheklangan sondagi so'rov yuboradi. Hamma so'rov GET, HEAD yoki
-OPTIONS, tanasiz; payload yo'q, forma yuborilmaydi, hech narsa o'zgartirilmaydi.
+OPTIONS, tanasiz; forma yuborilmaydi. Standart rejimda (A0, A1) payload yo'q;
+--active-vuln A2 payload'larini ham yoqadi (bayroq izohiga qarang).
   A0.1-A0.5  header izchilligi va qamrov: host variantlari (apex/www, http/https),
              ichki sahifalar va xato sahifa bosh sahifadagi xavfsizlik header'larini
              saqlaydimi; ichki yo'llar HTTPS'ga yo'naltiradimi; cookie bayroqlari
@@ -219,15 +220,25 @@ scope sintaksisi:
   --scope 'example.uz,*.example.uz'     example.uz va uning bir darajali subdomenlari
 
 misollar:
-  sergak active https://example.uz --scope example.uz,www.example.uz
-  sergak active https://example.uz --scope example.uz,www.example.uz --i-understand --json
-  sergak active http://127.0.0.1:8080 --scope 127.0.0.1 --allow-private --i-understand
+  Payload'siz aktiv skan (A0/A1 — qamrov va konfiguratsiya):
+    sergak active https://example.uz --scope example.uz,www.example.uz --i-understand
+
+  Xuddi shu, natija JSON ko'rinishida (stdout):
+    sergak active https://example.uz --scope example.uz,www.example.uz --i-understand --json
+
+  Zaiflik aniqlash bilan (A2 — XSS, SQLi, redirect, traversal, buyruq inyeksiyasi):
+    sergak active https://example.uz --scope example.uz --active-vuln --i-understand
+
+  Lokal sinov stendi (xususiy IP):
+    sergak active http://localhost:3000 --scope localhost --allow-private --i-understand --active-vuln --budget 500
 
 chiqish kodlari:
-  0  skan to'liq bajarildi (PASS ham, FAIL ham — natija)
-  2  rad etildi: scope, nishon, ichki manzil, DNS yoki chegaradan yuqori bayroq
-  3  rozilik yo'q, natija yo'q yoki plagin o'rnatilmagan
-  4  natija bor, lekin skan to'liq emas
+  0    skan to'liq bajarildi (PASS ham, FAIL ham — natija)
+  1    kutilmagan xato (xabar stderr'da)
+  2    rad etildi: scope, nishon, ichki manzil, DNS yoki chegaradan yuqori bayroq
+  3    rozilik yo'q, natija yo'q yoki plagin o'rnatilmagan
+  4    natija bor, lekin skan to'liq emas
+  130  foydalanuvchi to'xtatdi (Ctrl+C); shu paytgacha yig'ilgan natija chiqariladi
 
 ETIKA: aktiv skan nishonga so'rov yuboradi. Faqat o'zingizga tegishli yoki yozma
 ruxsat berilgan saytlarni skanerlang. Skaner haqida: https://sergak.dev/scanner"""
@@ -251,12 +262,19 @@ def _cmd_active(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="sergak", description="Veb xavfsizlik auditi")
+    p = argparse.ArgumentParser(
+        prog="sergak", description="Veb xavfsizlik auditi",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="Har buyruq bo'yicha batafsil yordam: sergak <buyruq> --help\n"
+               "Masalan:  sergak active --help")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    pp = sub.add_parser("passive", help="passiv skan (faqat GET)")
-    pp.add_argument("url")
-    pp.add_argument("--json", action="store_true")
+    pp = sub.add_parser("passive", help="passiv skan (faqat GET)",
+                        formatter_class=argparse.RawDescriptionHelpFormatter,
+                        epilog="Misol:  sergak passive https://example.uz")
+    pp.add_argument("url", help="nishon, masalan https://example.uz")
+    pp.add_argument("--json", action="store_true",
+                    help="natijani JSON ko'rinishida chiqarish (stdout)")
     pp.add_argument("--allow-private", action="store_true",
                     help="ichki manzillarga ruxsat (lokal sinov stendi uchun)")
     pp.add_argument("--vantage", default="", help="skan joyi, masalan 'Toshkent'")
@@ -291,22 +309,31 @@ def main(argv: list[str] | None = None) -> int:
                          "subdomenlar avtomatik kirmaydi; nishon ham shu ro'yxatda bo'lishi shart")
     pa.add_argument("--i-understand", action="store_true",
                     help="ogohlantirishni o'qidim: sayt menga tegishli yoki ruxsat berilgan "
-                         "(bu bayroqsiz terminalda tasdiq so'raladi)")
+                         "(bu bayroqsiz terminalda tasdiq so'raladi; terminal bo'lmasa - "
+                         "skript, CI - skan boshlanmaydi)")
     pa.add_argument("--allow-private", action="store_true",
-                    help="ichki tarmoq manzillariga ruxsat (faqat o'z lokal sinov stendingiz uchun)")
+                    help="ichki tarmoq manzillariga ruxsat (faqat o'z lokal sinov stendingiz "
+                         "uchun); --scope tekshiruvini chetlab o'tmaydi")
     pa.add_argument("--rate", type=float, default=None, metavar="N",
-                    help="soniyasiga so'rovlar (standart 2, ko'pi 5)")
+                    help="soniyasiga so'rovlar (standart 2, ko'pi 5); so'rovlar parallel "
+                         "emas, navbat bilan yuboriladi")
     pa.add_argument("--budget", type=int, default=None, metavar="N",
-                    help="bir skandagi so'rovlar soni (standart 150, ko'pi 500)")
+                    help="bir skandagi so'rovlar soni (standart 150, ko'pi 500); tugasa "
+                         "skan to'xtaydi va natija to'liq emas deb belgilanadi (kod 4)")
     pa.add_argument("--timeout", type=float, default=None, metavar="S",
-                    help="har so'rov uchun soniya (standart 10, ko'pi 30)")
+                    help="har so'rov uchun soniya (standart 10, ko'pi 30); javob kelmasa "
+                         "o'sha o'lchov \"o'lchanmadi\" deb belgilanadi")
     pa.add_argument("--json", action="store_true",
                     help="natijani JSON ko'rinishida chiqarish (stdout; xabarlar stderr'ga)")
     pa.add_argument("--active-vuln", action="store_true",
-                    help="A2 zaiflik aniqlashni yoqish (standart o'chiq): mavjud GET "
-                         "parametrlariga zararsiz inert belgi yuboradi, belgi qaysi kontekstda "
-                         "qaytishini o'qiydi (reflected XSS signali). --i-understand bilan birga "
-                         "kerak; belgi bajarilmaydi, hech narsa o'zgartirilmaydi")
+                    help="A2 zaiflik signallarini yoqish (standart o'chiq): bosh sahifa "
+                         "havolalaridagi mavjud GET parametrlariga sinov qiymatlari yuboradi "
+                         "- inert XSS belgisi, SQL tirnoq/mantiq va SLEEP(3) payload'lari, "
+                         "open redirect probe URL, ../ path traversal, sleep/timeout buyruq "
+                         "payload'lari. Natija - ishonch darajali signal, isbot emas. Zaif "
+                         "saytda payload server tomonida bajarilishi mumkin (SQL so'rovi, "
+                         "sleep): faqat ruxsat berilgan nishonda. Rozilik kerak "
+                         "(--i-understand yoki terminalda tasdiq)")
     pa.set_defaults(func=_cmd_active)
 
     args = p.parse_args(argv)
