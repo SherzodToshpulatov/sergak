@@ -19,8 +19,8 @@ const directives = (csp) => Object.fromEntries(csp.split(';').map((d) => {
 }));
 
 describe('vercel.json', () => {
-  it('bitta rewrite: hamma yo‘l -> /index.html', () => {
-    expect(vercel.rewrites).toEqual([{ source: '/(.*)', destination: '/index.html' }]);
+  it('bitta rewrite: /assets/ dan tashqari hamma yo‘l -> /index.html', () => {
+    expect(vercel.rewrites).toEqual([{ source: '/((?!assets/).*)', destination: '/index.html' }]);
   });
 
   it('tashqi manzilga (API’ga) proksi yo‘q', () => {
@@ -154,6 +154,18 @@ describe('to‘g‘ridan-to‘g‘ri kirish: /skan/<uuid> (yangi tab, refresh)',
   it('statik fayllar rewrite qilinmaydi', () => {
     expect(vercelRoute('/assets/index-abc.js', vercel, files)).toBe('/assets/index-abc.js');
   });
+
+  it('mavjud bo‘lmagan asset 404 (index.html emas): eski deploy chunk’i MIME xatosi bermaydi', () => {
+    for (const p of ['/assets/yoq.js', '/assets/index-eski.css', '/assets/a/b.js']) {
+      expect(vercelRoute(p, vercel, files), p).toBe(null);
+    }
+  });
+
+  it.each(['/statistika', '/reyting', '/hisobot', '/metodika', '/tarix', '/eski-havola', '/assets', '/assetsx/y'])(
+    '%s -> /index.html (yangi marshrutlar va eski havolalar)', (path) => {
+      expect(vercelRoute(path, vercel, files)).toBe('/index.html');
+    },
+  );
 
   it('header\'lar (CSP) /skan/<uuid> ga ham qo‘llanadi', () => {
     for (const h of vercel.headers) {
