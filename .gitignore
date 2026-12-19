@@ -11,6 +11,9 @@ research/
 review-private/
 review.zip
 
+# docs/ ning lokal arxiv nusxasi — manba git'dagi docs/
+docs.zip
+
 # review/ da faqat ochiq sinov saytlari (badssl.com) natijalari va qarorlar jurnali
 review/*
 !review/DECISIONS.md

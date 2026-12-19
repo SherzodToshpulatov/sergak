@@ -1,0 +1,165 @@
+# Discrepancies between code, tests and existing documentation
+
+Each entry states what the sources say, what the code does, and how this was
+verified. Severity is an editorial assessment for maintainers (`high` = can mislead a
+user about safety or results). None of these were changed as part of the
+documentation work.
+
+| ID | Topic | Severity |
+|---|---|---|
+| [D1](#d1-a2-opt-in-does-not-strictly-require---i-understand) | A2 two-flag opt-in | high |
+| [D2](#d2-help-text-and-warning-understate-a2-payloads) | Help text and warning understate A2 | high |
+| [D3](#d3-active-schema-version) | Active schema version | medium |
+| [D4](#d4-a21-high-confidence-does-not-test-filtering) | A2.1 "unfiltered" claim | high |
+| [D5](#d5-partially-measured-a2-parameters-are-reported-as-no-signal) | Partial measurement reported as clean | high |
+| [D6](#d6-misleading-not_measured-reasons-in-a22-and-a25) | Misleading reasons — **resolved** | low |
+| [D7](#d7-a24-linux_encoded-is-sent-double-encoded) | Double-encoded traversal | low |
+| [D8](#d8-candidate-selection-broader-than-described) | Candidate selection breadth | medium |
+| [D9](#d9-help-text-and-readme-omissions) | Help/README omissions | low |
+| [D10](#d10-design-records-describe-unimplemented-or-partial-features) | AD-11, AD-13, AD-17 | low |
+| [D11](#d11-outdated-module-docstrings-and-dead-code) | Stale docstrings, unused payloads | low |
+
+## D1. A2 opt-in does not strictly require `--i-understand`
+
+- **Sources:** `review/DECISIONS.md` AD-18 ("`--active-vuln` **and** `--i-understand`
+  both required; if one is missing A2 does not run"); `sergak-active/README.md`
+  ("`--active-vuln` va `--i-understand` ikkalasi berilganda yoqiladi"); `--active-vuln`
+  help ("--i-understand bilan birga kerak"); A2 `evaluate` messages
+  ("A2 o'chiq: --active-vuln va --i-understand kerak").
+- **Code:** `cli.py::has_consent` accepts `--i-understand` **or** interactive `ha`;
+  `run_active` checks no additional condition for A2.
+- **Verification:** calling `cli.run_active` with `active_vuln=True`,
+  `i_understand=False`, `confirm=lambda: True` on the A2 test site sent 4 marker
+  requests and printed the A2 section. The existing test
+  `tests/test_a2.py::test_cli_active_vuln_without_consent_does_not_run_anything` only
+  covers the case where the prompt is declined.
+
+## D2. Help text and warning understate A2 payloads
+
+- `sergak/cli.py::ACTIVE_DESCRIPTION` says every request is body-less
+  `GET`/`HEAD`/`OPTIONS` (true) and "payload yo'q … hech narsa o'zgartirilmaydi"
+  (no payloads, nothing is changed) without mentioning A2.
+- The `--active-vuln` help describes only the inert reflected-XSS marker and says
+  "nothing is changed", while A2.2–A2.5 send SQL tautologies, sleep functions,
+  traversal strings and shell `sleep` commands.
+- `cli.py::VULN_WARNING`, printed when `--active-vuln` is used, likewise describes only
+  the inert `sgk…` marker.
+
+## D3. Active schema version
+
+- AD-15 and `sergak/engine.py::ACTIVE_SCHEMA_VERSION = 5` define schema 5 for reports
+  with active content.
+- `cli.py::render_json` does not build a core `Report` and emits no `schema_version`.
+  `review/DECISIONS.md` entry 97 lists adding it as an open item. The frontend viewer
+  detects the format by `plugin_version` + `active_rules_version`.
+
+## D4. A2.1 "high" confidence does not test filtering
+
+- `checks/a2_1.py` docstring, the comment above `rules/__init__.py::CONFIDENCE` and the package README describe
+  `html_text` as "unfiltered HTML text" (`filtrlanmagan HTML matnida`) with high
+  confidence.
+- The marker is alphanumeric, so HTML escaping does not change it; a correctly escaping
+  site produces the same response and the same `high` result. `encoded` is detected
+  only when entities appear right next to the marker in the page's own text
+  (`tests/test_a2.py::reflect_encoded` builds exactly that case).
+- `tests/test_a2.py::test_escaped_attribute_is_low_confidence` uses a fixture that does
+  not escape the attribute value; the name suggests otherwise.
+- Verified by calling `rules.reflection_context` on sample strings.
+
+## D5. Partially measured A2 parameters are reported as "no signal"
+
+- In `survey.py`, A2.2–A2.5 probes switch to the measured state after their first
+  successful request (A2.5: after the baseline). If later requests are not sent or
+  fail, the probe keeps `confidence = None`, gets a `reason`, and still counts as
+  measured; `evaluate` then returns `ok`.
+- **Verified** with the existing test harnesses:
+  - A2.2, boolean-injectable handler `test_a2_sqli.py::h_boolean`, budget 24: the probe
+    was measured, `methods = []`, finding `ok`, observed "signal yo'q";
+    `complete = false`.
+  - A2.5, handler `test_a2_cmdinj.py::h_safe`, budget 36: no payload request was sent,
+    finding `ok`, observed "HTTP None: kechikish yo'q"; `complete = false`.
+- By code inspection, A2.3 and A2.4 follow the same pattern when a later payload is
+  not measured.
+- The scan-level `complete` flag and exit code 4 still reveal the incompleteness.
+
+## D6. Misleading `not_measured` reasons in A2.2 and A2.5
+
+- `survey.py::_measure_one_sqli` sets "skan budjeti tugadi: SQL tekshiruvi to'liq emas"
+  (scan budget exhausted) whenever a boolean or time request was not measured,
+  including timeouts and TLS errors.
+- `survey.py::_measure_cmdinj` sets "payload o'lchanmadi (budjet tugadi)" for any
+  unmeasured payload request.
+- A sleep payload that exceeds `--timeout` is therefore reported as a budget problem.
+
+**Status: resolved.** `survey.py::_stage_reason` now writes
+`"<cause>: <stage> o'lchanmadi — <transport error>"`, where `<cause>` is the
+transport `Exchange.outcome` (`budget_exhausted`, `timeout`, `tls_error`, `blocked`,
+`throttled`, …). A request refused because the scan was halted earlier (`stopped`)
+carries the halt cause from `transport.stopped`, or `stopped` if that is empty. A sleep
+payload that exceeds `--timeout` gets
+`"timeout: sleep payload javobi --timeout (N s) dan oshdi — o'lchanmadi, topilma emas"`;
+it is not a signal. When the probe was measured (baseline succeeded), A2.2/A2.5
+`observed` also shows the reason and, for a sleep-payload timeout, the note
+"baseline tez, payload timeout — qo'lda tekshirish tavsiya etiladi". Status,
+confidence and P/E/T are unchanged, so D5 (partial measurement reported as `ok`) is
+still open. Tests: `sergak-active/tests/test_a2_reasons.py`.
+
+**Follow-up (with the active `schema_version`, D3 / DECISIONS entry 97):** add a
+separate `reason_code` field to `SqliProbe` / `CmdInjProbe` JSON so consumers do not
+parse the reason prefix. It changes the probe field set (asserted by
+`test_a2_sqli.py` and `test_a2_cmdinj.py`) and the active JSON shape, so it belongs
+in the same change as the schema version.
+
+## D7. A2.4 `linux_encoded` is sent double-encoded
+
+- `rules.TRAVERSAL_PAYLOADS` defines `linux_encoded` as
+  `%2e%2e%2f…%2fpasswd`. `links.set_param` encodes `%` again, so the request contains
+  `%252e%252e%252f…`, and the application receives the literal `%2e%2e%2f…` after
+  normal decoding. The variant tests double decoding, not single-encoded traversal.
+- Verified by calling `links.set_param` directly.
+
+## D8. Candidate selection broader than described
+
+- `rules.looks_like_path` docstring: "an ordinary name (`page=about`) is not a file
+  candidate". `rules.is_file_param("page", "about")` returns `True` because `page` is
+  in `FILE_PARAMS` (as are `name`, `view`, `cat`).
+- README: A2.5 tests parameters whose value "looks like a command argument".
+  `rules.looks_like_cmd_arg` accepts any single token of `[\w.\-/]{1,64}`, so
+  `q=salom`, `lang=uz` and `id=5` are all A2.5 candidates.
+- Verified by calling the predicates directly.
+
+## D9. Help text and README omissions
+
+- The `--help` epilog lists exit codes 0, 2, 3, 4; the code also returns 130
+  (Ctrl+C) and, through the core CLI, 1 (unexpected error). The package README lists
+  130 but not 1.
+- Package README: "the whole scan sends at most 79 requests (default budget 150)" is
+  true for A0 + A1; with A2 the worst case is 334, which the default budget cannot
+  cover. Tests named `test_default_budget_fits_a_small_scan` cover only small sites.
+- Package README, developer section: lists `checks/a0_1.py` and `survey.py (A0.2–A0.5,
+  A1)` as the request-sending places and `rules/` as "A1 rules"; A2 also lives there.
+
+## D10. Design records describe unimplemented or partial features
+
+- AD-11: "POST only with `--allow-forms`" — the option does not exist; POST cannot be
+  sent. AD-17 correctly calls it future work.
+- AD-13: "A2 findings are confirmed with a baseline and re-measurement" — true only for
+  time-based detection (A2.2 time stage, A2.5); A2.1, A2.3, A2.4 and the A2.2
+  error/boolean stages decide from single responses (boolean uses two repetitions
+  but no baseline).
+- AD-17: "the `?param=` of URLs found by A0.2" — the code parses the home page's links
+  separately (`extract_parametrized`); A0.2 strips queries. The source document is the
+  same, but A0.2's results are not used.
+
+## D11. Outdated module docstrings and dead code
+
+- `survey.py` module docstring begins "the single network layer of A0.2–A0.5 and A1 …
+  payload yo'q"; the same module sends all A2 payloads (its numbered list does
+  include A2).
+- `rules/__init__.py` module docstring says the module evaluates only A1 declarations
+  and signatures.
+- `cli.py::a2_findings_json` docstring mentions only A2.1 and A2.2.
+- `rules.BOOLEAN_TRUE[1]` and `rules.BOOLEAN_FALSE[1]` are never sent.
+- `rules.response_fingerprint` computes a SHA-1 prefix that `boolean_consistent` never
+  compares.
+- `sergak_active/probes/__init__.py` is an empty skeleton.
