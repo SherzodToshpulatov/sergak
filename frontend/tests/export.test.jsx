@@ -259,7 +259,12 @@ describe('PDF: chop etish ko‘rinishi', () => {
     expect(print).toMatch(/\.ctl-weight, \.ctl \.ctl-detail, \.ctl \.ctl-detail\.collapsed \{ display: none; \}/);
     expect(print).toMatch(/\.report > \.layers-sec \{ order: 2; \}\s*\.report > \.fix-sec \{ order: 3; \}/);
     expect(print).toContain('.print-only { display: block; }');
-    expect(print).toMatch(/\.finding, \.layer-block[^{]*\{ break-inside: avoid/);
+    // nazorat qatorlari va tafsilot bloklari bo'linmaydi
+    const avoid = print.match(/([^{}]+)\{ break-inside: avoid; page-break-inside: avoid; \}/g).join(' ');
+    for (const sel of ['.ctl,', '.ctl-main,', '.ctl-detail,', '.finding,', '.finding-detail,', '.fix-row,', '.print-detail,', ' tr ']) {
+      expect(avoid, sel).toContain(sel);
+    }
+    expect(print).toContain(':root { color-scheme: light; }');
     expect(print).toMatch(/h1, h2, h3 \{ break-after: avoid/);
     expect(css).not.toMatch(/url\(\s*['"]?https?:/);                // tashqi resurs yo'q (CSP)
   });

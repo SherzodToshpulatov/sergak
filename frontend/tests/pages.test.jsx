@@ -41,7 +41,7 @@ describe('metodika: og‘irliklar profile.json dan', () => {
 describe('xulosa jumlasi', () => {
   it('T foizda, chegaralarda alohida matn', () => {
     expect(summarySentence({ P: 90, E: 40, T: 0.556 })).toBe('Himoyaning 56 foizi faqat nomida bor');
-    expect(summarySentence({ P: 90, E: 90, T: 0 })).toBe('Mavjud himoyaning hammasi ishlaydi');
+    expect(summarySentence({ P: 90, E: 90, T: 0 })).toBe('Barcha mavjud himoya ishlaydi');
     expect(summarySentence({ P: 0, E: 0, T: null })).toBe('Saytda o‘lchanadigan himoya nazorati topilmadi');
   });
 });

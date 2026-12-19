@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { PAIRS } from './contrast-pairs';
 import {
   THEME_KEY, applyTheme, effectiveTheme, initTheme, readStoredTheme, storeTheme, toggleTheme,
 } from '../src/theme';
@@ -29,19 +30,7 @@ const contrast = (a, b) => {
   return (x + 0.05) / (y + 0.05);
 };
 
-// [oldingi fon, orqa fon, minimal nisbat]: matn — 4.5, UI chegaralari/belgilar — 3
-const PAIRS = [
-  ['matn-asosiy', 'fon-sahifa', 4.5], ['matn-asosiy', 'fon-sirt', 4.5], ['matn-asosiy', 'fon-sirt-2', 4.5],
-  ['matn-ikkinchi', 'fon-sahifa', 4.5], ['matn-ikkinchi', 'fon-sirt', 4.5], ['matn-ikkinchi', 'fon-sirt-2', 4.5],
-  ['matn-yordamchi', 'fon-sahifa', 4.5], ['matn-yordamchi', 'fon-sirt', 4.5],
-  ['urgu-asosiy', 'fon-sahifa', 4.5], ['urgu-asosiy', 'fon-sirt', 4.5],
-  ['urgu-ustida', 'urgu-asosiy', 4.5], ['urgu-bosilgan', 'urgu-yumshoq', 4.5], ['matn-asosiy', 'urgu-yumshoq', 4.5],
-  ['nominal-asosiy', 'fon-sirt', 4.5], ['nominal-asosiy', 'nominal-yumshoq', 4.5], ['matn-asosiy', 'nominal-yumshoq', 4.5],
-  ['ogohlantirish-matn', 'ogohlantirish-fon', 4.5],
-  ['chiziq-kuchli', 'fon-sirt', 3], ['chiziq-kuchli', 'fon-sahifa', 3], // "yo'q" uzuq chizig'i, maydon chegarasi
-  ['urgu-asosiy', 'nominal-asosiy', 1], // tasma: rang farqi yetarli emas — shuning uchun shtrix (pastda)
-];
-
+// Juftliklar ro'yxati (ishlatilish joyi bilan) — tests/contrast-pairs.js
 describe('dizayn tokenlari (index.css)', () => {
   it('kunduzgi va tungi kolleksiyalarda nomlar bir xil', () => {
     expect(Object.keys(light).length).toBeGreaterThanOrEqual(16);
@@ -70,6 +59,23 @@ describe('dizayn tokenlari (index.css)', () => {
       }
     });
   }
+
+  it('tungi qiymatlar design/SPEC.md jadvalidan', () => {
+    expect(darkSystem).toMatchObject({
+      'urgu-bosilgan': '#7acde2', 'urgu-yumshoq': '#143643',
+      'ogohlantirish-fon': '#35290f', 'ogohlantirish-matn': '#f0c869', 'chiziq-kuchli': '#5b7387',
+    });
+  });
+
+  it('tasma: urg‘u va nominal rang farqi yetarli emas — shuning uchun shtrix', () => {
+    // rang ko'rmaydiganlar uchun farq shakl (shtrix) bilan beriladi, rang bilan emas
+    for (const p of [light, darkSystem]) expect(contrast(p['urgu-asosiy'], p['nominal-asosiy'])).toBeLessThan(3);
+  });
+
+  it('fokus halqasi: matn/asosiy (SPEC: tugma fokusi 3px)', () => {
+    expect(css).toMatch(/--fokus: var\(--matn-asosiy\);/);
+    expect(css).toMatch(/\.btn:focus-visible \{ outline: 3px solid var\(--fokus\);/);
+  });
 });
 
 // localStorage va <html> o'rnini bosuvchi soddalar

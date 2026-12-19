@@ -127,7 +127,7 @@ export function Footer() {
         </div>
         <div className="footer-right">
           <div>Model sergak-v2, qoidalar {RULES_VERSION}</div>
-          <Link to="/metodika#oshkor-qilish">Mas’uliyatli oshkor qilish tartibi</Link>
+          <a href="/scanner/">Mas’uliyatli oshkor qilish tartibi</a>
         </div>
       </div>
     </footer>

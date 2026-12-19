@@ -80,7 +80,9 @@ function measureLine(report, v2, meta) {
     ? `${controls.length} nazoratdan ${nm} tasi o‘lchanmadi`
     : `${controls.length} nazoratning hammasi o‘lchandi`;
   const flag = pageFlag(report);
-  return `${parts.join(', ')}. ${measured}, ${flag.ok ? 'TLS tasdiqlangan' : flag.label.charAt(0).toLowerCase() + flag.label.slice(1)}.`;
+  // design/SPEC.md: ikki qator — vaqt; o'lchov to'liqligi
+  return [`${parts.join(', ')}.`,
+    `${measured}, ${flag.ok ? 'TLS tasdiqlangan' : flag.label.charAt(0).toLowerCase() + flag.label.slice(1)}.`];
 }
 
 function BigNumbers({ v2 }) {
@@ -269,7 +271,7 @@ export function Report({ report: original, input: rawInput, meta: rawMeta, sourc
         <div className="report-head">
           <div className="report-id">
             <div className="t-kod-katta report-host break">{hostOf(evaluated)}</div>
-            <div className="report-meta screen-only">{measureLine(report, v2, meta)}</div>
+            {measureLine(report, v2, meta).map((line) => <div key={line} className="report-meta screen-only">{line}</div>)}
             {origin && <div className="report-meta screen-only">{origin}</div>}
             <div className="report-meta print-only">
               Baholangan: <span className="break">{evaluated || '—'}</span>&nbsp;&nbsp; Skan: {formatScanTime(report.evidence?.collected_at || meta?.created_at)}

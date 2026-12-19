@@ -5,8 +5,8 @@ import { LAYERS, LAYER_ORDER, LAYER_WEIGHTS, THEATER_MIN_P, THEATER_MIN_T, fmtNu
 import { StatusMark } from '../components/ui';
 
 const FORMULAS = [
-  { title: 'Nominal qamrov', f: 'P = Σ w·bor / Σ w', text: 'Mavjud nazoratlarning og‘irlikdagi ulushi, 0 dan 100 gacha.' },
-  { title: 'Samarali himoya', f: 'E = Σ w·q / Σ w', text: 'Xuddi shu hisob, lekin har bir nazorat sifati q bilan, 0 dan 1 gacha.' },
+  { title: 'Nominal qamrov', f: 'P = 100 · Σ w·bor / Σ w', text: 'Mavjud nazoratlarning og‘irlikdagi ulushi, 0 dan 100 gacha.' },
+  { title: 'Samarali himoya', f: 'E = 100 · Σ w·q / Σ w', text: 'Xuddi shu hisob, lekin har bir nazorat sifati q bilan, 0 dan 1 gacha.' },
   {
     title: 'Soxta xavfsizlik indeksi', f: 'T = (P − E) / P',
     text: `P kamida ${THEATER_MIN_P} va T kamida ${fmtNum(THEATER_MIN_T, 2)} bo‘lsa, sayt soxta xavfsizlik zonasida. Chegara dastlabki.`,
@@ -25,10 +25,13 @@ const STATES = [
 function layerWeightsText() {
   const groups = {};
   for (const l of LAYER_ORDER) (groups[LAYER_WEIGHTS[l]] ||= []).push(LAYERS[l].label.toLowerCase());
-  const parts = Object.entries(groups).sort((a, b) => b[0] - a[0])
-    .map(([w, ls]) => `${ls.join(' va ')} ${ls.length > 1 ? 'qatlamlari' : ''} ${fmtNum(Number(w), Number(w) % 1 ? 1 : 0)}`.replace(/\s+/g, ' '));
-  const s = parts.join(', ');
-  return `${s.charAt(0).toUpperCase()}${s.slice(1)} og‘irlikda. Foiz — nazoratning umumiy balldagi ulushi.`;
+  // design/SPEC.md: "...keyin qatlamlar o'rtachasi olinadi: brauzer 1, transport 1, email 0,5."
+  const parts = LAYER_ORDER.map((l) => {
+    const w = LAYER_WEIGHTS[l];
+    return `${LAYERS[l].label.toLowerCase()} ${fmtNum(w, w % 1 ? 1 : 0)}`;
+  });
+  return `P va E avval har bir qatlamda hisoblanadi, keyin qatlamlar o‘rtachasi olinadi: ${parts.join(', ')}. `
+    + 'Foiz — nazoratning umumiy balldagi ulushi.';
 }
 
 export default function Methodology() {
@@ -93,20 +96,7 @@ export default function Methodology() {
         </p>
       </section>
 
-      <section id="oshkor-qilish" className="band band-page" aria-labelledby="oshkor">
-        <h2 id="oshkor" className="t-sarlavha-bolim">Mas’uliyatli oshkor qilish</h2>
-        <p className="prose">
-          Tadqiqot to‘plamidagi saytlar sukut bo‘yicha anonimlashtiriladi: ular faqat jamlangan
-          ko‘rsatkichlarda (medianalar, ulushlar) hisobga olinadi va statistika yoki reytingda alohida
-          nuqta yoki qator sifatida chiqmaydi. Sayt nomi faqat natijasi ochiq deb belgilangan saytlar
-          uchun ko‘rsatiladi. Sergak.dev orqali qilingan skan natijasini uning havolasini bilgan kishi
-          ko‘ra oladi.
-        </p>
-        <p className="prose">
-          Sayt egalari uchun skaner haqida ma’lumot va bog‘lanish:{' '}
-          <a href="/scanner/">sergak.dev/scanner</a>.
-        </p>
-      </section>
+      {/* "Mas’uliyatli oshkor qilish" bo'limi matni tasdiqlanguncha chiqarilmaydi. */}
     </article>
   );
 }

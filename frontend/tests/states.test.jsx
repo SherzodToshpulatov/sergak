@@ -26,7 +26,7 @@ describe('Figma matnlari', () => {
     expect(STATE.notFound).toMatchObject({ title: 'Skan topilmadi', action: 'Yangi skan boshlash' });
     expect(STATE.invalidFile.title).toBe('Bu fayl Sergak hisoboti emas');
     expect(STATE.newerSchema.title).toBe('Hisobot yangiroq versiyada yaratilgan');
-    expect(STATE.badAddress).toBe('Manzilni sxema va domen bilan kiriting, masalan example.uz');
+    expect(STATE.badAddress).toBe('Domenni nuqta bilan yozing, masalan example.uz');
     expect(STATE.emptyStats).toMatchObject({ title: 'Hali natija yo‘q', action: 'Ochiq skanlarni ko‘rish' });
     expect(STATE.emptyRank).toMatchObject({ title: 'Bu filtrlarga mos sayt yo‘q', action: 'Filtrlarni tozalash' });
   });

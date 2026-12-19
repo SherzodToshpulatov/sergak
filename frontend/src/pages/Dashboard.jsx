@@ -151,7 +151,7 @@ function PerControl({ rows }) {
         })}
       </div>
       <p className="pc-foot">
-        “Faqat nomida” ustuni: mavjud nazoratlarning qancha qismi to‘liq ishlamaydi. Og‘irliklarga bog‘liq emas.
+        “Faqat nomida” ustuni: mavjud nazoratlarning qancha qismi to‘liq ishlamaydi. Shtrixga qisman ishlaydiganlar ham kiradi. Og‘irliklarga bog‘liq emas.
       </p>
     </div>
   );

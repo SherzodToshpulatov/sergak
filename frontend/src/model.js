@@ -407,7 +407,7 @@ export function summarySentence(v2) {
   if (!v2 || !v2.P) return 'Saytda o‘lchanadigan himoya nazorati topilmadi';
   if (v2.T === null || v2.T === undefined) return 'Himoya qanchalik ishlashini aniqlab bo‘lmadi';
   const pct = Math.round(v2.T * 100);
-  if (pct <= 0) return 'Mavjud himoyaning hammasi ishlaydi';
+  if (pct <= 0) return 'Barcha mavjud himoya ishlaydi';     // design/SPEC.md
   if (pct >= 100) return 'Himoyaning hammasi faqat nomida bor';
   return `Himoyaning ${pct} foizi faqat nomida bor`;
 }

@@ -44,7 +44,7 @@ export const STATE = {
     tone: 'warn', title: 'Hisobot yangiroq versiyada yaratilgan',
     text: 'Tanilgan maydonlar ko‘rsatildi, qolganlari tushib qolgan bo‘lishi mumkin.',
   },
-  badAddress: 'Manzilni sxema va domen bilan kiriting, masalan example.uz',
+  badAddress: 'Domenni nuqta bilan yozing, masalan example.uz',     // design/SPEC.md
   noAddress: 'Sayt manzilini kiriting, masalan: example.uz',
   emptyStats: {
     title: 'Hali natija yo‘q',
