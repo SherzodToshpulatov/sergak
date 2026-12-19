@@ -67,7 +67,7 @@ export default function ProtectionStrip({ findings, layerScores = {}, legend = t
         {model.layers.map((l) => {
           const sc = layerScores[l.layer];
           return (
-            <div key={l.layer} className="strip-layer" style={{ flexGrow: l.share }}>
+            <div key={l.layer} className={`strip-layer strip-layer-${l.layer}`} style={{ flexGrow: l.share }}>
               <div className="strip-segs">
                 {l.segments.map((s) => (
                   <div key={s.id} className={`strip-seg seg-${s.present && !pending ? 'present' : 'missing'}`}

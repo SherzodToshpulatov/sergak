@@ -452,6 +452,7 @@ code { font-size: 0.92em; }
   .strip-layer { flex: none !important; }
   .strip-cap { order: -1; margin: 0 0 var(--oraliq-8); padding: 0; border: 0; }
   .strip-segs { height: 56px; }
+  .strip-layer-email .strip-segs { height: 28px; }     /* SPEC: email qatlami og'irligi yarim */
   .strip-labels .lbl-hide-desk { visibility: visible; }
   .strip-labels .lbl-hide-mob { visibility: hidden; }
 }

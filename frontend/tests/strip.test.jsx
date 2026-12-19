@@ -126,3 +126,21 @@ describe('<ProtectionStrip>', () => {
     expect(src).not.toMatch(/dangerouslySetInnerHTML/);
   });
 });
+
+describe('mobil tasma balandligi (design/SPEC.md)', () => {
+  const css = readFileSync(join(__dirname, '..', 'src', 'index.css'), 'utf8');
+  const mobile = css.slice(css.indexOf('/* Figma "Himoya tasmasi (mobil)"'));
+
+  it('desktop 96, mobil 56, mobilda email qatlami 28', () => {
+    expect(css).toMatch(/\.strip-segs \{ display: flex; gap: 2px; height: 96px; \}/);
+    expect(mobile).toMatch(/\.strip-segs \{ height: 56px; \}/);
+    expect(mobile).toMatch(/\.strip-layer-email \.strip-segs \{ height: 28px; \}/);
+  });
+
+  it('qatlam klassi har bir qatlamda', () => {
+    const r = REPORTS.find(([, d]) => d.findings.some((f) => CONTROLS[f.check_id]?.layer === 'email'))[1];
+    const html = renderToStaticMarkup(<ProtectionStrip findings={r.findings} />);
+    for (const l of ['browser', 'transport', 'email']) expect(html).toContain(`class="strip-layer strip-layer-${l}"`);
+  });
+});
+
