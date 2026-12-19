@@ -161,11 +161,13 @@ const TAGS = new Set(['div', 'span', 'dl', 'dt', 'dd', 'button', 'table', 'thead
   // hisobot sahifasi (components/Report.jsx) — semantik teglar, URL atributi yo'q
   'article', 'section', 'h1', 'ol', 'pre',
   // himoya tasmasi (ProtectionStrip): komponentning o'z SVG'si, qiymatlari pastda qat'iy tekshiriladi
-  'figure', 'figcaption', 'ul', 'li', 'svg', 'defs', 'pattern', 'rect']);
+  'figure', 'figcaption', 'ul', 'li', 'svg', 'defs', 'pattern', 'rect',
+  // xabar belgisi (ui.jsx NoticeIcon): faqat qat'iy geometriya
+  'path', 'circle']);
 const ATTRS = new Set(['class', 'style', 'type', 'role', 'disabled', 'aria-expanded', 'aria-hidden',
   'aria-label', 'title', 'src', 'alt', 'width', 'height',
   'id', 'fill', 'x', 'patternunits', 'patterntransform', 'focusable', 'preserveaspectratio', 'data-id',
-  'aria-labelledby', 'aria-controls', 'aria-current']);
+  'aria-labelledby', 'aria-controls', 'aria-current', 'viewbox', 'd', 'cx', 'cy', 'r']);
 // SVG atributlari faqat komponent yozadigan qiymatlar bilan (hisobotdan qiymat kirmaydi)
 const ATTR_VALUE = {
   // komponent yozadigan id'lar: shtrix pattern, qatlam sarlavhasi, React useId (tafsilot)
@@ -180,6 +182,11 @@ const ATTR_VALUE = {
   patterntransform: /^rotate\(45\)$/,
   focusable: /^false$/,
   preserveaspectratio: /^none$/,
+  viewbox: /^0 0 24 24$/,
+  d: /^[MLlHhVvZz0-9 .,-]+$/,                 // faqat chiziq buyruqlari: URL yoki skript yo'q
+  cx: /^12$/,
+  cy: /^12$/,
+  r: /^9$/,
   'data-id': new RegExp(`^(${Object.keys(CONTROLS).join('|')})$`),
 };
 

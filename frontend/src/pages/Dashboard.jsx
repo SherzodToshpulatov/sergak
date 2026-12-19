@@ -10,6 +10,7 @@ import {
   THEATER_MIN_T, fmtNum, fmtT, groupPoints, openSites,
 } from '../model';
 import { Loading, ErrorBox } from '../components/ui';
+import { STATE } from '../messages';
 import { HatchDefs } from '../components/ProtectionStrip';
 
 const chartFont = { fontFamily: 'IBM Plex Sans', fontSize: 12, fill: 'var(--matn-ikkinchi)' };
@@ -21,6 +22,8 @@ export default function Dashboard() {
   const [pool, setPool] = useState('research');
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+
+  const empty = isEmptyStats(data);
 
   useEffect(() => {
     setData(null);
@@ -34,7 +37,7 @@ export default function Dashboard() {
         <div className="stats-head">
           <div>
             <h1 className="t-sarlavha-sahifa">Qaysi himoya faqat nomida bor</h1>
-            {data && <p className="sec-desc">{summaryLine(data)}</p>}
+            {data && !empty && <p className="sec-desc">{summaryLine(data)}</p>}
           </div>
           <div className="segmented" role="tablist" aria-label="Ma’lumotlar hovuzi">
             {[['research', 'Tadqiqot'], ['public', 'Ochiq skanlar']].map(([k, l]) => (
@@ -45,7 +48,8 @@ export default function Dashboard() {
         </div>
         {error && <ErrorBox>{error}</ErrorBox>}
         {!data && !error && <Loading>Statistika yuklanmoqda…</Loading>}
-        {data && (
+        {empty && <EmptyStats pool={pool} onPublic={() => setPool('public')} />}
+        {data && !empty && (
           <>
             {data.summary?.suppressed && <ErrorBox>{data.summary.reason}</ErrorBox>}
             <OtherRulesNote n={data.n_other_rules} version={data.rules_version} />
@@ -53,7 +57,7 @@ export default function Dashboard() {
           </>
         )}
       </section>
-      {data && (
+      {data && !empty && (
         <section className="band band-page stats-grid">
           <PEScatter sites={data.sites} pool={pool} nAnonymized={data.n_anonymized} />
           <div>
@@ -62,6 +66,26 @@ export default function Dashboard() {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+// To'plamda hali sayt yo'q (masalan, tadqiqot skanlari yuklanmagan).
+export function isEmptyStats(d) {
+  return Boolean(d) && !d.summary?.suppressed && !(d.n_sites > 0);
+}
+
+// Figma "Bo'sh statistika": tadqiqot bo'sh bo'lsa — ochiq skanlarga o'tish; ochiq skanlar
+// bo'sh bo'lsa — skan sahifasiga havola.
+export function EmptyStats({ pool, onPublic }) {
+  const st = pool === 'research' ? STATE.emptyStats : STATE.emptyPublic;
+  return (
+    <div className="empty empty-stats" role="status">
+      <h2 className="empty-title">{st.title}</h2>
+      <p className="empty-text">{st.text}</p>
+      {pool === 'research'
+        ? <button type="button" className="btn btn-ghost" onClick={onPublic}>{st.action}</button>
+        : <Link className="btn btn-ghost" to="/">{st.action}</Link>}
     </div>
   );
 }

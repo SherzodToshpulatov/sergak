@@ -109,8 +109,16 @@ describe('holat bannerlari', () => {
   const render = (p) => renderToStaticMarkup(<StatusBanners connection="ok" {...p} />);
 
   it('uyg‘onmoqda / aloqa yo‘q', () => {
-    expect(render({ connection: 'waking' })).toContain(MSG_WAKING);
-    expect(render({ connection: 'down' })).toContain(MSG_DOWN);
+    // Figma "Holatlar va xabarlar": sarlavha + matn
+    const waking = render({ connection: 'waking' });
+    expect(MSG_WAKING).toBe('Server uyg‘onmoqda. Birinchi so‘rovga 30 soniyagacha javob berishi mumkin. Avtomatik qayta urinilmoqda.');
+    expect(waking).toContain('<div class="notice-title">Server uyg‘onmoqda</div>');
+    expect(waking).toContain('Birinchi so‘rovga 30 soniyagacha javob berishi mumkin. Avtomatik qayta urinilmoqda.');
+    expect(waking).toContain('role="status"');
+    const down = render({ connection: 'down' });
+    expect(MSG_DOWN).toMatch(/^Server bilan aloqa yo‘q\./);
+    expect(down).toContain('<div class="notice-title">Server bilan aloqa yo‘q</div>');
+    expect(down).toContain('role="alert"');
     expect(render({})).toBe('');
   });
 

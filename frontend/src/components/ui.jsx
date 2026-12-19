@@ -1,5 +1,6 @@
 // Umumiy komponentlar — sergak-v2
 
+import { Link } from 'react-router-dom';
 import { STATUS, statusKey } from '../model';
 
 export { formatDate } from '../model';
@@ -74,6 +75,23 @@ export function Notice({ tone = 'info', title, children, action, role, className
         {children && <div className="notice-text">{children}</div>}
       </div>
       {action && <div className="notice-action">{action}</div>}
+    </div>
+  );
+}
+
+// Holat xabari (src/messages.js): Notice va uning ostida (bo'lsa) tugma — Figma
+// "Holatlar va xabarlar". Tugma — onAction (button) yoki actionTo (havola).
+export function StateNotice({ state, title, children, onAction, actionTo, role, className = '' }) {
+  const text = children ?? state.text;
+  const label = (onAction || actionTo) && state.action;
+  return (
+    <div className={`state-notice ${className}`}>
+      <Notice tone={state.tone} title={title ?? state.title} role={role ?? (state.tone === 'info' ? 'status' : 'alert')}>
+        {text}
+      </Notice>
+      {label && (actionTo
+        ? <Link className="btn btn-ghost no-print" to={actionTo}>{label}</Link>
+        : <button type="button" className="btn btn-ghost" onClick={onAction}>{label}</button>)}
     </div>
   );
 }

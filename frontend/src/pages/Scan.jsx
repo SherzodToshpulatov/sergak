@@ -5,7 +5,8 @@ import { copyText, scanLink, scanPath } from '../report-export';
 import { CONTROLS, LAYERS } from '../model';
 import ProtectionStrip, { Swatch, HatchDefs } from '../components/ProtectionStrip';
 import { Report } from '../components/Report';
-import { ErrorBox } from '../components/ui';
+import { StateNotice } from '../components/ui';
+import { STATE, scanErrorState } from '../messages';
 
 export { PrintHeader, Report, ReportActions } from '../components/Report';
 
@@ -97,7 +98,7 @@ const STATE_CARDS = [
   { kind: 'missing', title: 'Yo‘q', code: 'Permissions-Policy', text: 'Sayt bu sozlamani umuman yubormaydi.' },
 ];
 
-function Home({ url, setUrl, error, onSubmit }) {
+function Home({ url, setUrl, error, onSubmit, onRetry, onNew }) {
   const hatchId = 'hatchHome';
   return (
     <>
@@ -128,7 +129,14 @@ function Home({ url, setUrl, error, onSubmit }) {
         <p id="manzil-izoh" className="hero-note">
           Oddiy HTTP so‘rovlari, TLS ulanishi va ochiq DNS yozuvlari tekshiriladi. Saytga hujum yuborilmaydi.
         </p>
-        {error && !error.field && <div className="hero-error"><ErrorBox>{error.text}</ErrorBox></div>}
+        {error?.state && (
+          <div className="hero-error">
+            <StateNotice state={error.state} onAction={error.state.key === 'notFound' ? onNew : error.state.action ? onRetry : undefined}>
+              {error.state.text}
+              {error.state.detail && <> <span className="notice-detail">Sabab: <span className="break">{error.state.detail}</span></span></>}
+            </StateNotice>
+          </div>
+        )}
       </section>
 
       <section className="band band-page example" aria-labelledby="namuna">
@@ -171,7 +179,8 @@ export default function Scan() {
   const [report, setReport] = useState(null);
   const [meta, setMeta] = useState(null);
   const [input, setInput] = useState('');
-  const [error, setError] = useState(null);   // { text, field? }
+  const [error, setError] = useState(null);   // { field: true, text } | { state } (src/messages.js)
+  const [attempt, setAttempt] = useState(0);  // /skan/<id> ni qayta ochish
   const [startedAt, setStartedAt] = useState(null);
   const [runningSince, setRunningSince] = useState(null);
   const run = useRef(0);                        // eskirgan skan natijasi e'tiborsiz qoldiriladi
@@ -210,21 +219,21 @@ export default function Scan() {
       setPhase('done');
     }).catch((e) => {
       if (!alive) return;
-      setError({ text: e.message });
+      setError({ state: scanErrorState(e), source: 'open' });
       setPhase('idle');
     });
     return () => {
       alive = false;
       if (shown.current === scanId) shown.current = null;
     };
-  }, [scanId]);
+  }, [scanId, attempt]);
 
-  async function start() {
+  async function start(override) {
     // Kiritilgan manzil o'zgartirilmay yuboriladi: sxemasiz ham qabul qilinadi,
     // asosiy o'lchov https://<host>/, HTTP alohida tekshiriladi (backend, rules-v2.1).
-    const target = url.trim();
+    const target = (typeof override === 'string' ? override : url).trim();
     if (!/^(https?:\/\/)?[^\s/.]+\.[^\s]+$/i.test(target)) {
-      setError({ field: true, text: target ? 'Bu manzil emas. Masalan: example.uz yoki https://example.uz' : 'Sayt manzilini kiriting, masalan: example.uz' });
+      setError({ field: true, text: target ? STATE.badAddress : STATE.noAddress });
       return;
     }
     setInput(target);
@@ -250,9 +259,7 @@ export default function Scan() {
       }
     } catch (e) {
       if (me !== run.current) return;
-      setError({ text: e.status === 429
-        ? 'So‘rovlar limiti tugadi. Birozdan keyin qayta urinib ko‘ring.'
-        : e.message });
+      setError({ state: scanErrorState(e), source: 'start' });
       setPhase('idle');
     }
   }
@@ -260,6 +267,21 @@ export default function Scan() {
   useEffect(() => {
     if (status === 'running' && !runningSince) setRunningSince(Date.now());
   }, [status, runningSince]);
+
+  function retry() {
+    if (error?.source === 'open' && scanId) {
+      shown.current = null;
+      setAttempt((a) => a + 1);
+    } else {
+      start();
+    }
+  }
+
+  function startNew() {
+    setError(null);
+    shown.current = null;
+    if (scanId) navigate('/');
+  }
 
   function cancel() {
     run.current += 1;
@@ -277,6 +299,9 @@ export default function Scan() {
                 scanId={meta?.scan_id || scanId} onCancel={cancel} />
     );
   }
-  if (report) return <Report report={report} input={input} meta={meta} />;
-  return <Home url={url} setUrl={setUrl} error={error} onSubmit={start} />;
+  if (report) {
+    const again = meta?.scan_id ? () => { setUrl(input); start(input); } : undefined;
+    return <Report report={report} input={input} meta={meta} onRescan={again} />;
+  }
+  return <Home url={url} setUrl={setUrl} error={error} onSubmit={start} onRetry={retry} onNew={startNew} />;
 }

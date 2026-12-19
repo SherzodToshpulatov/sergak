@@ -5,7 +5,8 @@
 // Fayl ishonchsiz: har bir qiymat React matn tuguni sifatida chiqadi. Bu faylda
 // dangerouslySetInnerHTML, <a>/href va boshqa "bosiladigan" URL yo'q (testda tekshiriladi).
 import { Component, useRef, useState } from 'react';
-import { ErrorBox, Notice, QualityPips, StatusChip } from '../components/ui';
+import { ErrorBox, Notice, QualityPips, StateNotice, StatusChip } from '../components/ui';
+import { STATE } from '../messages';
 import { CONTROLS, fmtNum } from '../model';
 import { HatchDefs } from '../components/ProtectionStrip';
 import { CLIP, MSG_NOT_SENT, ReportError, clip, readReportFile } from '../local-report';
@@ -25,25 +26,27 @@ export default function LocalReport() {
   const picker = useRef(null);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);       // { state, text }
   const [loaded, setLoaded] = useState(null);       // {name, kind, report, warnings}
 
   async function open(file) {
     if (!file) return;
     setBusy(true);
-    setError('');
+    setError(null);
     setLoaded(null);
     try {
       setLoaded({ name: file.name || 'hisobot.json', ...(await readReportFile(file)) });
     } catch (e) {
-      setError(e instanceof ReportError ? visible(e.message) : MSG_RENDER_FAILED);
+      setError(e instanceof ReportError
+        ? { state: e.code === 'io' ? STATE.fileUnreadable : STATE.invalidFile, text: visible(e.message) }
+        : { state: STATE.invalidFile, text: MSG_RENDER_FAILED });
     } finally {
       setBusy(false);
       if (picker.current) picker.current.value = '';     // shu faylni qayta tanlash mumkin
     }
   }
 
-  const reset = () => { setLoaded(null); setError(''); };
+  const reset = () => { setLoaded(null); setError(null); };
 
   if (loaded) return <LocalReportView {...loaded} onReset={reset} />;
 
@@ -73,9 +76,7 @@ export default function LocalReport() {
         <label className="btn btn-primary" htmlFor="report-file">JSON faylni tanlash</label>
         {busy && <span className="small muted" role="status">O‘qilmoqda…</span>}
       </div>
-      {error && (
-        <Notice tone="error" role="alert" title="Faylni ochib bo‘lmadi" className="local-error">{error}</Notice>
-      )}
+      {error && <StateNotice state={error.state} className="local-error">{error.text}</StateNotice>}
 
       <div className="howto">
         <div>
@@ -106,7 +107,12 @@ export function LocalReportView({ name, kind, report, warnings, bytes, onReset }
   const again = onReset && (
     <button type="button" className="btn btn-ghost no-print" onClick={onReset}>Boshqa faylni ochish</button>
   );
-  const notes = warnings.map((w) => <Notice key={w} tone="warn" role="status" className="warn-box">{visible(w)}</Notice>);
+  // Tanilmagan sxema / qoidalar versiyasi: Figma "Notanish sxema" — sarlavha va aniq sabab
+  const notes = warnings.map((w) => (
+    <Notice key={w} tone="warn" role="status" title={STATE.newerSchema.title} className="warn-box">
+      {STATE.newerSchema.text} {visible(w)}
+    </Notice>
+  ));
   return (
     <RenderGuard key={name}>
       {kind === 'active'

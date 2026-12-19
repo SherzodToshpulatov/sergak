@@ -42,6 +42,16 @@ Taalluqli emas / o'lchanmadi — kenglik 0, tasmadan keyin teg ("Cookie bayroqla
 emas"; o'lchanmadi — ogohlantirish rangida). `tests/strip.test.jsx`: barcha fixture'larda
 rangli qismlar yig'indisi = E, rangli + shtrix = P (`report.scores` bilan).
 
+### Holatlar va xabarlar (`src/messages.js`)
+
+Figma "Holatlar va xabarlar" matnlari bir joyda; `StateNotice` (ui.jsx) — xabar va ostidagi tugma.
+Server uyg'onmoqda / aloqa yo'q (banner), yaqinda skan qilingan, to'liq emas ("14 nazoratdan
+N tasi o'lchanmadi" + "Qayta skan qilish"), sertifikat tasdiqlanmadi (HTTPS sahifa,
+`http_tls_verified: false`), sayt javob bermadi (skan `failed`) + "Qayta urinish", 429,
+skan topilmadi (404) + "Yangi skan boshlash", noto'g'ri manzil (maydon ostida), yaroqsiz fayl,
+tanilmagan sxema, bo'sh statistika (+ "Ochiq skanlarni ko'rish") va bo'sh reyting
+(+ "Filtrlarni tozalash"). `messages.js` API mijozini import qilmaydi (`/hisobot` tarmoqsiz).
+
 ### Mavzu (`src/theme.js`)
 
 Standart — tizim sozlamasi (`prefers-color-scheme`, faqat CSS). Foydalanuvchi tanlasa
@@ -280,6 +290,7 @@ npm test
 | `tests/strip.test.jsx` | tasma: Σ rangli = E, Σ rangli + shtrix = P, shtrix = breakdown, teglar, SVG pattern, ekran o'quvchi matni |
 | `tests/routes.test.jsx` | yuqori panel tartibi, faol havola, eski havolalar yo'naltirilishi, mavzu va menyu tugmalari, skip-link va footer |
 | `tests/pages.test.jsx` | metodika og'irliklari `profile.json` dan (CSP 12,5 · TLS 12,0 · DMARC 13,3), xulosa jumlasi, "Avval nimani tuzatish kerak" (kamayish tartibi, yig'indi 100 − E), anonim saytlar alohida chiqmasligi |
+| `tests/states.test.jsx` | holat matnlari va ohanglari, skan xatosi → holat (429, 404, 408, aloqa, failed), hisobot ogohlantirishlari (to'liq emas, TLS, yaqinda skan), lokal fayl xatolari, bo'sh statistika va reyting |
 | `tests/brand.test.jsx` | brend fayllari: PNG o'lchamlari (IHDR), `favicon.ico` kadrlari (16, 32), manifest havolalari va ranglari (token'lar), `index.html` teglari (ikonka, theme-color, Open Graph/Twitter), `vite.svg` yo'q, header va chop etish boshida belgi |
 
 ### Brauzerda sinov va skrinshotlar: tashqi so'rov yo'q

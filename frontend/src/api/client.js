@@ -300,7 +300,9 @@ async function pollScan(scanId, onStatus, { pollMs, onMeta, reused, next, pendin
       return { rules_version: null, ...s.report };
     }
     if (s.status === 'failed') {
-      throw new ApiError(500, s.error || 'Skan muvaffaqiyatsiz tugadi');
+      const e = new ApiError(500, s.error || 'Skan muvaffaqiyatsiz tugadi');
+      e.failed = true;                    // skan yakunlandi, sayt javob bermadi
+      throw e;
     }
     onStatus?.(s.status);
     const ms = nextWait();

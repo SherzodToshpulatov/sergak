@@ -196,6 +196,13 @@ export function resultNotice(input, report, meta) {
   return parts.join(' ');
 }
 
+// Yakuniy manzil kiritilgan host'dan farq qilsa — izoh (aks holda null).
+export function otherHostText(input, report) {
+  const finalUrl = report?.evidence?.final_url || report?.evidence?.url;
+  if (!finalUrl || hostKey(input) === hostKey(finalUrl)) return null;
+  return `Yakuniy manzil boshqa: ${finalUrl} — siz kiritgan ${input} emas; natija shu manzildagi sahifa bo‘yicha.`;
+}
+
 export function controlLabel(id, fallback) {
   return CONTROLS[id]?.label || HYGIENE[id]?.label || fallback || id;
 }

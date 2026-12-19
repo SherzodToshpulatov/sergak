@@ -24,7 +24,14 @@ export const ACTIVE_RULES_RE = /^active-rules-v\d+$/;
 export const MSG_NOT_SENT = 'Fayl serverga yuborilmaydi: u faqat shu brauzerda o‘qiladi '
   + 'va sahifa yopilganda unutiladi.';
 
-export class ReportError extends Error {}
+// code: 'invalid' — fayl Sergak hisoboti emas yoki buzilgan; 'io' — faylni o'qib bo'lmadi
+// (tanlanmadi, juda katta, o'qish xatosi). Sahifa sarlavhasi shunga qarab tanlanadi.
+export class ReportError extends Error {
+  constructor(message, code = 'invalid') {
+    super(message);
+    this.code = code;
+  }
+}
 
 // Qisqartirish: kod nuqtalari bo'yicha (surrogat juftini bo'lmaydi).
 export function clip(text, limit = CLIP) {
@@ -202,16 +209,16 @@ export function parseReport(text) {
 
 // File/Blob -> parseReport natijasi + bytes (asl fayl). Faqat brauzer xotirasida.
 export async function readReportFile(file) {
-  if (!file) throw new ReportError('Fayl tanlanmadi.');
+  if (!file) throw new ReportError('Fayl tanlanmadi.', 'io');
   if (file.size > MAX_FILE_BYTES) {
     throw new ReportError(`Fayl juda katta (${(file.size / 1048576).toFixed(1)} MB): `
-      + `chegara ${MAX_FILE_BYTES / 1048576} MB.`);
+      + `chegara ${MAX_FILE_BYTES / 1048576} MB.`, 'io');
   }
   let bytes;
   try {
     bytes = new Uint8Array(await file.arrayBuffer());
   } catch {
-    throw new ReportError('Faylni o‘qib bo‘lmadi.');
+    throw new ReportError('Faylni o‘qib bo‘lmadi.', 'io');
   }
   // bytes — asl fayl (yuklab olish uchun, o'zgarishsiz); matn faqat tahlil uchun.
   return { ...parseReport(new TextDecoder('utf-8').decode(bytes)), bytes };

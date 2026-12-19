@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getStats } from '../api/client';
+import { Link } from 'react-router-dom';
 import { ANON_NOTE, THEATER_MIN_T, fmtNum, openSites } from '../model';
+import { STATE } from '../messages';
 import { Loading, ErrorBox, formatDate } from '../components/ui';
 import { HatchDefs } from '../components/ProtectionStrip';
 
@@ -142,8 +144,10 @@ export default function Ranking() {
           </div>
           {shown.length === 0 && (
             <div className="empty">
-              <div className="empty-title">{rows.length ? 'Bu filtrlarga mos sayt yo‘q' : 'Hali natija yo‘q'}</div>
-              {rows.length > 0 && <button type="button" className="btn btn-ghost" onClick={clear}>Filtrlarni tozalash</button>}
+              <div className="empty-title">{rows.length ? STATE.emptyRank.title : STATE.emptyStats.title}</div>
+              {rows.length > 0
+                ? <button type="button" className="btn btn-ghost" onClick={clear}>{STATE.emptyRank.action}</button>
+                : <Link className="btn btn-ghost" to="/">{STATE.emptyPublic.action}</Link>}
             </div>
           )}
           <p className="pc-foot">

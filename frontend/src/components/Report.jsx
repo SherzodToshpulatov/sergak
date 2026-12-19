@@ -8,14 +8,15 @@
 import { useId, useMemo, useState } from 'react';
 import {
   CONTROLS, HYGIENE, LAYERS, LAYER_ORDER, STATUS, THEATER_MIN_P, THEATER_MIN_T, controlLabel, fixList,
-  fmtNum, layersFromReport, pageFlag, resultNotice, scanStart, sentHeaders, statusKey, stripModel, summarySentence,
+  fmtNum, layersFromReport, otherHostText, pageFlag, resultNotice, scanStart, sentHeaders, statusKey, stripModel, summarySentence,
 } from '../model';
 import {
   copyText, downloadReport, formatScanTime, printMeta, printNote, scanLink,
 } from '../report-export';
 import { sanitize, visible } from '../visible';
+import { STATE, incompleteTitle, tlsUnverified } from '../messages';
 import ProtectionStrip, { HatchDefs, Swatch } from './ProtectionStrip';
-import { Notice, StatusMark } from './ui';
+import { Notice, StateNotice, StatusMark } from './ui';
 
 const FIX_SHOWN = 5;
 
@@ -237,7 +238,7 @@ function LayerSection({ layer, items, report, scores, segs, hatchId }) {
 
 // Ko'rsatish uchun nusxa `sanitize()` dan o'tadi (boshqaruv/bidi belgilari -> \uXXXX);
 // yuklab olishga asl obyekt (yoki source — asl fayl baytlari) boradi.
-export function Report({ report: original, input: rawInput, meta: rawMeta, source, notices, origin, action }) {
+export function Report({ report: original, input: rawInput, meta: rawMeta, source, notices, origin, action, onRescan }) {
   const report = useMemo(() => sanitize(original), [original]);
   const meta = useMemo(() => sanitize(rawMeta), [rawMeta]);
   const input = visible(rawInput ?? '');
@@ -254,7 +255,8 @@ export function Report({ report: original, input: rawInput, meta: rawMeta, sourc
   const hygiene = findings.filter((f) => HYGIENE[f.check_id]);
   const evaluated = report.evidence?.final_url || report.evidence?.url || '';
   const start = scanStart(report);
-  const notice = resultNotice(input, report, meta);
+  const notice = resultNotice(input, report, meta) && { other: otherHostText(input, report) };
+  const nControls = findings.filter((f) => CONTROLS[f.check_id]).length;
   const nm = (v2.not_measured || []).map((id) => controlLabel(id));
   const pm = printMeta(report, meta, input);
 
@@ -279,17 +281,27 @@ export function Report({ report: original, input: rawInput, meta: rawMeta, sourc
 
         <div className="report-notices">
           {notices}
-          {notice && <Notice tone="info" role="status" title="Mavjud natija">{notice}</Notice>}
+          {notice && (
+            <StateNotice state={rawMeta?.reused ? STATE.reused : STATE.otherHost}>
+              {rawMeta?.reused
+                ? <>
+                    {STATE.reused.text}
+                    {meta?.requested_url && <> Bu natija uchun kiritilgan manzil: {meta.requested_url}.</>}
+                    {notice.other && <> {notice.other}</>}
+                  </>
+                : notice.other}
+            </StateNotice>
+          )}
           {!report.valid && (
-            <Notice tone="error" title="Hisobot yaroqsiz">Natijalar statistikaga kiritilmaydi.</Notice>
+            <Notice tone="error" role="alert" title="Hisobot yaroqsiz">Natijalar statistikaga kiritilmaydi.</Notice>
           )}
           {report.valid && !report.complete && (
-            <Notice tone="warn" title={`${nm.length || 'Ba’zi'} ta nazorat o‘lchanmadi`}>
-              {nm.length > 0 && <>{nm.join(', ')}. </>}
-              Ular xavfsizlik nuqsoni sifatida baholanmaydi va maxrajga kirmaydi — P, E va T
-              to‘liq o‘lchovda o‘zgarishi mumkin.
-            </Notice>
+            <StateNotice state={STATE.incomplete} title={incompleteTitle(nControls, nm.length)} onAction={onRescan}>
+              {nm.length > 0 && <>{nm.join(', ')} hisobga kirmadi (xavfsizlik nuqsoni sifatida baholanmaydi). </>}
+              {STATE.incomplete.text}
+            </StateNotice>
           )}
+          {tlsUnverified(report) && <StateNotice state={STATE.tls} />}
         </div>
 
         <h1 className="t-sarlavha-katta report-title">{summarySentence(v2)}</h1>

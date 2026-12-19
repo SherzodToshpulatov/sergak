@@ -9,12 +9,13 @@ import TopBar, { Footer } from './components/TopBar';
 import { isLocalRoute } from './local-report';
 import { MSG_UNREACHABLE, checkApi, onConnectionChange, onDemoModeChange } from './api/client';
 import { API_COMPAT, RULES_VERSION, SCHEMA_VERSION } from './model';
+import { STATE } from './messages';
+import { Notice } from './components/ui';
 
 export const EXPECTED = { api: API_COMPAT, schema: SCHEMA_VERSION, rules: RULES_VERSION };
 
-export const MSG_WAKING = 'Server uyg‘onmoqda… Uzoq ishlatilmagan server birinchi so‘rovga '
-  + '30 soniyagacha javob berishi mumkin — avtomatik qayta urinilmoqda.';
-export const MSG_DOWN = 'Server bilan aloqa yo‘q. Keyinroq sahifani yangilab ko‘ring.';
+export const MSG_WAKING = `${STATE.waking.title}. ${STATE.waking.text}`;
+export const MSG_DOWN = `${STATE.down.title}. ${STATE.down.text}`;
 
 // Holat qatori: aloqa ("Server uyg'onmoqda" / yo'q) va API versiyasi mosligi.
 export function StatusBanners({ connection, compat, demo }) {
@@ -26,16 +27,19 @@ export function StatusBanners({ connection, compat, demo }) {
           (research natijasi emas).
         </div>
       )}
-      {connection === 'waking' && <div className="banner" role="status">{MSG_WAKING}</div>}
-      {connection === 'down' && <div className="error-box banner-gap" role="alert">{MSG_DOWN}</div>}
-      {compat?.error && <div className="error-box banner-gap" role="alert">{compat.error}</div>}
+      {connection === 'waking' && (
+        <Notice tone="info" role="status" title={STATE.waking.title} className="page-notice">{STATE.waking.text}</Notice>
+      )}
+      {connection === 'down' && (
+        <Notice tone="error" role="alert" title={STATE.down.title} className="page-notice">{STATE.down.text}</Notice>
+      )}
+      {compat?.error && <Notice tone="error" role="alert" className="page-notice">{compat.error}</Notice>}
       {compat?.problems?.length > 0 && (
-        <div className="warn-box banner-gap" role="alert">
-          <strong>Frontend va API versiyalari mos emas</strong> — natijalar noto‘g‘ri
-          ko‘rsatilishi mumkin:
+        <Notice tone="warn" role="alert" title="Frontend va API versiyalari mos emas" className="page-notice">
+          Natijalar noto‘g‘ri ko‘rsatilishi mumkin:
           <ul>{compat.problems.map((p) => <li key={p}>{p}</li>)}</ul>
           Ikkala tomon bir xil relizdan deploy qilinganini tekshiring.
-        </div>
+        </Notice>
       )}
     </>
   );
