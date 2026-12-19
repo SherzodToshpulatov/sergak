@@ -16,7 +16,8 @@ const read = (p) => readFileSync(at(p));
 const html = read('index.html').toString('utf8');
 const manifest = JSON.parse(read('public/manifest.webmanifest').toString('utf8'));
 const css = read('src/index.css').toString('utf8');
-const token = (name) => css.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`))[1];
+const token = (name, from = css) => from.match(new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`))[1];
+const darkToken = (name) => token(name, css.slice(css.indexOf(":root[data-theme='dark']")));
 
 // <tag ...> lar atributlari bilan
 const tags = (name) => [...html.matchAll(new RegExp(`<${name}\\b([^>]*)>`, 'g'))].map(([, a]) => (
@@ -59,7 +60,7 @@ describe('public/ brend fayllari', () => {
     expect(svg).toBe(read('brand/mark.svg').toString('utf8'));
     expect(svg).toMatch(/viewBox="0 0 32 32"/);
     expect(svg).not.toMatch(/<text|font-family|<image|href=|@import|url\(/);
-    expect(svg).toContain(`fill="${token('teal')}"`);
+    expect(svg).toContain(`fill="${token('urgu-asosiy')}"`);
   });
 
   it('vite.svg yo‘q', () => {
@@ -78,8 +79,8 @@ describe('manifest.webmanifest', () => {
   });
 
   it('ranglar token’lardan', () => {
-    expect(manifest.theme_color).toBe(token('teal'));
-    expect(manifest.background_color).toBe(token('paper'));
+    expect(manifest.theme_color).toBe(token('urgu-asosiy'));
+    expect(manifest.background_color).toBe(token('fon-sahifa'));
   });
 
   it('ikonkalar mavjud fayllarga ishora qiladi, sizes fayl bilan mos; maskable bor', () => {
@@ -113,8 +114,8 @@ describe('index.html', () => {
 
   it('theme-color: yorug‘ va qorong‘i, token’lardan', () => {
     expect(meta('theme-color').map((m) => [m.media, m.content])).toEqual([
-      ['(prefers-color-scheme: light)', token('teal')],
-      ['(prefers-color-scheme: dark)', token('ink')],
+      ['(prefers-color-scheme: light)', token('urgu-asosiy')],
+      ['(prefers-color-scheme: dark)', darkToken('fon-sahifa')],
     ]);
   });
 

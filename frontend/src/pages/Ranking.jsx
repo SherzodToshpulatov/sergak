@@ -117,7 +117,7 @@ export default function Ranking() {
                     <td className="muted">{r.sector}</td>
                     <td className="mono">{r.P?.toFixed(1)}</td>
                     <td className="mono">{r.E?.toFixed(1)}</td>
-                    <td className="mono" style={r.is_theater ? { color: 'var(--theater)', fontWeight: 600 } : undefined}>{fmtT(r.T)}</td>
+                    <td className="mono" style={r.is_theater ? { color: 'var(--nominal-asosiy)', fontWeight: 600 } : undefined}>{fmtT(r.T)}</td>
                     <td className="mono muted">{r.sn_v1}</td>
                     <td className="mono">{r.rank_v2} <span className="muted small">/ v1: {r.rank_v1}</span></td>
                     <td className={`mono delta ${r.delta > 0 ? 'down' : r.delta < 0 ? 'up' : ''}`}>

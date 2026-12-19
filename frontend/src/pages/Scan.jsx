@@ -238,7 +238,7 @@ export function Report({ report: original, input: rawInput, meta: rawMeta, sourc
             </div>
           </div>
           <div className="t-big">
-            <div className="t-num mono" style={{ color: v2.is_theater ? 'var(--theater)' : 'var(--ink)' }}>
+            <div className="t-num mono" style={{ color: v2.is_theater ? 'var(--nominal-asosiy)' : 'var(--matn-asosiy)' }}>
               {fmtT(v2.T)}
             </div>
             <div className="t-cap">soxta xavfsizlik indeksi T</div>

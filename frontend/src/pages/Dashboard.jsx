@@ -13,7 +13,7 @@ import {
   StatCard, TheaterGauge, ThresholdNote, Loading, ErrorBox,
 } from '../components/ui';
 
-const chartFont = { fontFamily: 'IBM Plex Mono', fontSize: 11, fill: 'var(--ink-2)' };
+const chartFont = { fontFamily: 'IBM Plex Mono', fontSize: 11, fill: 'var(--matn-ikkinchi)' };
 const pct = (x) => (x === null || x === undefined ? '—' : `${Math.round(x * 100)}%`);
 
 const LAYER_WEIGHTS_TEXT = LAYER_ORDER
@@ -84,7 +84,7 @@ function DashboardBody({ data, pool }) {
           value={pct(s.theater_share)}
           label={THEATER_ZONE_LABEL}
           note={`median T = ${fmtT(s.median_T)}`}
-          accent={s.theater_share > 0 ? 'var(--theater)' : undefined}
+          accent={s.theater_share > 0 ? 'var(--nominal-asosiy)' : undefined}
         />
       </div>
 
@@ -247,10 +247,10 @@ function PEScatter({ sites, pool, nAnonymized }) {
       <h2 className="card-title">Saytlar: nominal qamrov (P) va samarali himoya (E)</h2>
       <ResponsiveContainer width="100%" height={300}>
         <ScatterChart margin={{ top: 8, right: 16, bottom: 22, left: -8 }}>
-          <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" />
+          <CartesianGrid stroke="var(--chiziq-oddiy)" strokeDasharray="3 3" />
           <XAxis
             type="number" dataKey="P" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]}
-            tick={chartFont} tickLine={false} axisLine={{ stroke: 'var(--line-strong)' }}
+            tick={chartFont} tickLine={false} axisLine={{ stroke: 'var(--chiziq-kuchli)' }}
             label={{ value: 'P — nominal qamrov', position: 'insideBottom', offset: -12, style: chartFont }}
           />
           <YAxis
@@ -260,35 +260,35 @@ function PEScatter({ sites, pool, nAnonymized }) {
           />
           <ReferenceLine
             segment={[{ x: 0, y: 0 }, { x: 100, y: 100 }]}
-            stroke="var(--ink-3)" strokeDasharray="4 4"
-            label={{ value: 'E = P', position: 'insideTopRight', style: { ...chartFont, fill: 'var(--ink-3)' } }}
+            stroke="var(--matn-yordamchi)" strokeDasharray="4 4"
+            label={{ value: 'E = P', position: 'insideTopRight', style: { ...chartFont, fill: 'var(--matn-yordamchi)' } }}
           />
           <ReferenceLine
             segment={[{ x: THEATER_MIN_P, y: THEATER_MIN_P * k }, { x: 100, y: 100 * k }]}
-            stroke="var(--theater)" strokeDasharray="2 3"
+            stroke="var(--nominal-asosiy)" strokeDasharray="2 3"
           />
           <ReferenceLine
             segment={[{ x: THEATER_MIN_P, y: 0 }, { x: THEATER_MIN_P, y: THEATER_MIN_P * k }]}
-            stroke="var(--theater)" strokeDasharray="2 3"
+            stroke="var(--nominal-asosiy)" strokeDasharray="2 3"
           />
           <Tooltip cursor={false} content={<SiteTip />} />
           <Scatter data={pts} isAnimationActive={false}>
             {pts.map((p) => (
               <Cell
                 key={`${p.P}|${p.E}`}
-                fill={p.is_theater ? 'var(--theater)' : 'var(--teal)'}
-                stroke="var(--surface)" strokeWidth={2} r={6}
+                fill={p.is_theater ? 'var(--nominal-asosiy)' : 'var(--urgu-asosiy)'}
+                stroke="var(--fon-sirt)" strokeWidth={2} r={6}
               />
             ))}
             {/* Cell'ning oq konturi label'ga ham o'tadi va matnni yopadi — o'chiriladi */}
             <LabelList dataKey="label" position="right" offset={8} stroke="none"
-                       style={{ ...chartFont, fill: 'var(--ink)', fontWeight: 600, stroke: 'none' }} />
+                       style={{ ...chartFont, fill: 'var(--matn-asosiy)', fontWeight: 600, stroke: 'none' }} />
           </Scatter>
         </ScatterChart>
       </ResponsiveContainer>
       <div className="legend" style={{ marginTop: 2 }}>
-        <span><i className="sw dot-sw" style={{ background: 'var(--teal)' }} /> sayt</span>
-        <span><i className="sw dot-sw" style={{ background: 'var(--theater)' }} /> soxta xavfsizlik zonasida</span>
+        <span><i className="sw dot-sw" style={{ background: 'var(--urgu-asosiy)' }} /> sayt</span>
+        <span><i className="sw dot-sw" style={{ background: 'var(--nominal-asosiy)' }} /> soxta xavfsizlik zonasida</span>
         <span className="muted">qizil chiziq ostidagi soha — P ≥ {THEATER_MIN_P}, T ≥ {THEATER_MIN_T}</span>
         {stacked && <span className="muted">×n — P va E bir xil n ta sayt bitta nuqtada</span>}
       </div>
@@ -312,7 +312,7 @@ function SiteTip({ active, payload }) {
         </div>
       ))}
       <div className="mono">P {g.P} · E {g.E} · T {fmtT(g.T)}</div>
-      {g.is_theater && <div style={{ color: 'var(--theater)' }}>soxta xavfsizlik</div>}
+      {g.is_theater && <div style={{ color: 'var(--nominal-asosiy)' }}>soxta xavfsizlik</div>}
     </div>
   );
 }

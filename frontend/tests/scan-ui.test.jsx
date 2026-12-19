@@ -36,8 +36,8 @@ describe('soxta xavfsizlik kartasi', () => {
 
   it('accent berilmasa (0%) rang qo‘llanmaydi', () => {
     expect(renderToStaticMarkup(<StatCard value="0%" label="x" />)).not.toContain('color');
-    expect(renderToStaticMarkup(<StatCard value="5%" label="x" accent="var(--theater)" />))
-      .toContain('color:var(--theater)');
+    expect(renderToStaticMarkup(<StatCard value="5%" label="x" accent="var(--nominal-asosiy)" />))
+      .toContain('color:var(--nominal-asosiy)');
   });
 });
 
