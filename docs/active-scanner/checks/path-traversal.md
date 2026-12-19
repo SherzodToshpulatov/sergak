@@ -79,11 +79,11 @@ for (url, name) in candidates:
     for variant, payload in TRAVERSAL_PAYLOADS:          # linux, linux_encoded, windows, nested_bypass
         ex = GET set_param(url, name, payload)
         if not ex.measured:
-            if not probe.matched: probe.reason = outcome
-            break
+            missed = "<cause>: payload (<variant>) o'lchanmadi — <error>"; break
         sig = traversal_signature(ex.body[:4096])        # returns "passwd", "win_ini" or None
         if sig: probe = matched(sig, confidence=high); break
-evaluate: misconfigured if any match; not_applicable / not_measured / ok
+    settle(probe, missed)          # D5: no match + missed -> not_measured
+evaluate: misconfigured if any signal; else not_applicable if no candidates; else not_measured if any probe not measured (D5); else ok
 ```
 
 ## E. False positives and false negatives

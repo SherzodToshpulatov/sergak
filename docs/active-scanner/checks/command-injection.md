@@ -95,14 +95,14 @@ for (url, name) in candidates:
     for variant, payload in CMD_SLEEP_PAYLOADS:
         times = [elapsed(GET set_param(url, name, orig + payload)) for 3 times]
         if any request unmeasured:
-            probe.reason = "<cause>: payload (<variant>) o'lchanmadi — <error>"; break
+            missed = "<cause>: payload (<variant>) o'lchanmadi — <error>"; break
             # timeout -> "timeout: sleep payload javobi --timeout (N s) dan oshdi — ..."
             # observed adds "baseline tez, payload timeout — qo'lda tekshirish tavsiya
             # etiladi"; status and confidence unchanged (no signal)
         if time_confirmed(base, times):
             probe.confidence = medium; probe.variant = variant
             probe.payload_ms = median(times); break
-evaluate: misconfigured if any signal; not_applicable / not_measured / ok
+evaluate: misconfigured if any signal; else not_applicable if no candidates; else not_measured if any probe not measured (D5); else ok
 ```
 
 ## E. False positives and false negatives
@@ -120,12 +120,10 @@ that was visible in the baseline.
 - Windows targets where `timeout` does not delay (see above).
 - A delay that pushes the response beyond `--timeout`: the request becomes a
   measurement error and the parameter is not confirmed.
-- **Partially measured parameters are reported as "no delay".** Once the baseline has
-  been measured the parameter counts as measured; if later payload requests are not
-  sent (budget) or fail, the check still reports `ok` for it. With a budget of 36 on
-  the test harness, a parameter with zero payload requests was reported as
-  `ok` / `kechikish yo'q`; only the scan-level `complete: false` revealed the gap
-  ([discrepancies.md](../discrepancies.md#d5-partially-measured-a2-parameters-are-reported-as-no-signal)).
+- Partially measured parameters (baseline measured, a payload request not sent or
+  failed) are `not_measured`, not "no delay" (D5,
+  [discrepancies.md](../discrepancies.md#d5-partially-measured-a2-parameters-are-reported-as-no-signal);
+  regression test `test_a2_partial.py::test_d5_cmdinj_safe_handler_budget_36_is_not_measured`).
 
 ## F. Safety controls and suitability
 

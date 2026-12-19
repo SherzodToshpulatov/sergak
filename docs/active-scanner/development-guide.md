@@ -47,8 +47,11 @@ This guide follows the conventions of the existing checks. Read
 4. **Measurement**: write `_measure_<name>(transport, home_body, home_url, in_scope)`
    using `_candidate_params(..., predicate, limit)` and `transport.request("GET",
    set_param(url, name, value))`. Record `ex.probe_ids`; on `not ex.measured` set
-   `reason` and stop. Decide whether a partially tested parameter should stay
-   `not_measured` (recommended; see [discrepancies.md](discrepancies.md#d5-partially-measured-a2-parameters-are-reported-as-no-signal)).
+   the reason with `_stage_reason(ex, transport, stage)` and stop; finish with
+   `settle(probe, missed)` so that a parameter with an unmeasured planned stage and no
+   signal is `not_measured` (D5). In the check, use the A2 priority (signal →
+   `misconfigured`; any not measured → `not_measured`; else `ok`) and
+   `unmeasured_line` / `unmeasured_issue` from `survey.py`.
 5. **Wire into `collect`** inside `if active_vuln:` after the existing stages.
 6. **Check module** (a new file in `sergak-active/sergak_active/checks/`, named like
    the existing `a2_1.py` … `a2_5.py`): subclass `Check`, `@register`, set

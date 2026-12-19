@@ -25,7 +25,8 @@ from sergak.evidence import Evidence
 from sergak.registry import register
 
 from sergak_active.rules import CWE_REFLECTED_XSS
-from sergak_active.survey import no_baseline
+from sergak_active.survey import (http_label, no_baseline, unmeasured_issue,
+                                   unmeasured_line)
 
 CHECK_ID = "a2_1_reflected_xss"
 _CONTEXT_LABEL = {"html_text": "filtrlanmagan HTML matnida", "attribute": "atribut qiymatida"}
@@ -56,7 +57,6 @@ class ReflectedXssCheck(Check):
         if probes is None:
             return self.unmeasured("A2 o'chiq: --active-vuln va --i-understand kerak")
         probe_ids = [i for p in probes for i in p.probe_ids]
-        measured = [p for p in probes if p.measured]
         unmeasured = [p for p in probes if not p.measured]
         signals = hits(survey)
         observed = [self._line(p) for p in probes]
@@ -68,10 +68,8 @@ class ReflectedXssCheck(Check):
         elif not probes:
             f = self.finding(present=False, applicable=False, issues=[
                 "bosh sahifada parametrli havola yo'q: sinaydigan parametr yo'q"])
-        elif not measured:
-            reasons = "; ".join(f"{p.parameter} — {p.reason}" for p in unmeasured[:3])
-            more = f" (yana {len(unmeasured) - 3} ta)" if len(unmeasured) > 3 else ""
-            f = self.unmeasured(f"birorta parametr o'lchanmadi: {reasons}{more}", observed=observed)
+        elif unmeasured:                 # D5: signal yo'q, biror parametr to'liq o'lchanmadi
+            f = self.unmeasured(unmeasured_issue(unmeasured, len(probes)), observed=observed)
         else:
             f = self.finding(present=True, quality=1.0, observed=observed)   # reflection yo'q
         f.probe_ids = probe_ids
@@ -80,9 +78,9 @@ class ReflectedXssCheck(Check):
     @staticmethod
     def _line(p) -> str:
         if not p.measured:
-            return f"{p.parameter} ({p.url}) — o'lchanmadi: {p.reason}"
+            return unmeasured_line(p)
         ct = "html" if p.html else "html emas"
         if p.confidence:
-            return (f"{p.parameter} ({p.url}) — HTTP {p.status}, {ct}: reflection "
+            return (f"{p.parameter} ({p.url}) — {http_label(p.status)}, {ct}: reflection "
                     f"{p.context} (ishonch {'yuqori' if p.confidence == 'high' else 'past'})")
-        return f"{p.parameter} ({p.url}) — HTTP {p.status}, {ct}: reflection yo'q ({p.context})"
+        return f"{p.parameter} ({p.url}) — {http_label(p.status)}, {ct}: reflection yo'q ({p.context})"

@@ -80,11 +80,11 @@ for (url, name) in candidates:
     for pv in ["https://sgk-probe.invalid", "//sgk-probe.invalid"]:
         ex = GET set_param(url, name, pv)                 # not followed
         if not ex.measured:
-            if no signal yet: probe.reason = outcome
-            break
+            missed = "<cause>: probe <n>/2 o'lchanmadi — <error>"; break
         if location_points_to_probe(ex.status, Location): probe = (location, high); break
         if no signal yet and body_redirects_to_probe(ex.body[:4096]): probe = (meta_js, medium)
-evaluate: misconfigured if any signal; not_applicable if no candidates; not_measured if none measured; else ok
+    settle(probe, missed)          # D5: no signal + missed -> not_measured; a signal stands
+evaluate: misconfigured if any signal; else not_applicable if no candidates; else not_measured if any probe not measured (D5); else ok
 overall confidence: high if any location signal, else medium
 ```
 

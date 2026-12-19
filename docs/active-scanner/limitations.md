@@ -53,8 +53,9 @@ All items describe the implementation at plugin 0.12.0 / `active-rules-v5`.
 
 ## 5. Reporting limitations
 
-- A2.2–A2.5 can report `ok` for parameters that were only partially tested
-  ([discrepancies.md](discrepancies.md#d5-partially-measured-a2-parameters-are-reported-as-no-signal)).
+- A0 and A1 checks return `ok` when at least one probe was measured, even if others
+  were not; A2 checks no longer do (D5 resolved,
+  [discrepancies.md](discrepancies.md#d5-partially-measured-a2-parameters-are-reported-as-no-signal)).
 - No severity, no deduplication across checks, no `schema_version` in the JSON.
 - Human-readable strings are in Uzbek only.
 
@@ -80,7 +81,7 @@ All items describe the implementation at plugin 0.12.0 / `active-rules-v5`.
 |---|---|
 | XSS context analysis | Send a second, non-executing probe with `<`, `"`, `'` around the marker to observe encoding; add JavaScript, comment and RCDATA contexts |
 | SQLi analysis | Numeric-context payloads; content-similarity comparison instead of length; avoid `OR`-based payloads or use `AND`-based time payloads to prevent per-row amplification and statement broadening |
-| Reporting | Treat partially measured parameters as `not_measured` (D5); add `schema_version` (DECISIONS entry 97) and a separate `reason_code` with it. Precise reasons (timeout vs budget) are done (D6) |
+| Reporting | Add `schema_version` (DECISIONS entry 97) and a separate `reason_code` with it. Done: precise reasons (D6), partially measured A2 parameters as `not_measured` (D5) |
 | Parameter discovery | GET forms, inner pages, sitemap; opt-in POST testing (`--allow-forms`, AD-11) |
 | Safety | Exclusion lists for sensitive parameter names and state-changing endpoints; masking of query values in output; stricter A2 opt-in matching AD-18; per-check opt-in for A2.5 |
 | Authentication | Opt-in session support for authorized tests |

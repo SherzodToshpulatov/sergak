@@ -1,7 +1,8 @@
 """D6: A2.2 / A2.5 o'lchanmagan so'rov sababi ajratiladi — budget_exhausted / timeout /
 tls_error / blocked / throttled (skan oldin to'xtagan bo'lsa — transport.stopped, u bo'sh
 bo'lsa "stopped"). Sleep payload --timeout dan oshsa — "timeout", signal EMAS.
-Bu o'zgarish faqat reason va observed matniga tegadi: status, confidence, P/E/T emas."""
+D6 faqat reason va observed matniga tegadi; D5 dan keyin to'liq o'lchanmagan probe —
+not_measured (test_a2_partial.py)."""
 import ssl
 from types import SimpleNamespace
 
@@ -72,7 +73,7 @@ def test_sqli_sleep_payload_over_timeout_is_timeout_not_budget(clock):
     assert p.reason.startswith(SLEEP_TIMEOUT_PREFIX) and "--timeout (10 s)" in p.reason
     assert "budjet" not in p.reason and "budget" not in p.reason
     assert t.used < t.budget and t.stopped is None          # budjet haqiqatan tugamagan
-    assert p.measured and p.confidence is None and not p.methods   # signal EMAS
+    assert not p.measured and p.confidence is None and not p.methods   # signal EMAS (D5)
 
 
 @pytest.mark.parametrize("code", sorted(FAILURES))
@@ -107,7 +108,7 @@ def test_cmdinj_sleep_payload_over_timeout_is_timeout_not_budget(clock):
     assert p.reason.startswith(SLEEP_TIMEOUT_PREFIX) and "--timeout (10 s)" in p.reason
     assert "budjet" not in p.reason
     assert t.used < t.budget and t.stopped is None
-    assert p.measured and not p.suspicious and p.confidence is None
+    assert not p.measured and not p.suspicious and p.confidence is None   # D5
 
 
 @pytest.mark.parametrize("code", sorted(FAILURES))
@@ -175,16 +176,15 @@ def test_non_sleep_timeout_is_plain_timeout_reason():
     assert not r.startswith(SLEEP_TIMEOUT_PREFIX)
 
 
-# --- observed izohi: faqat kuzatuv, status / confidence o'zgarmaydi ---------------------
+# --- observed izohi: faqat kuzatuv; status D5 bo'yicha NOT_MEASURED, confidence yo'q ------
 
 def test_cmdinj_payload_timeout_adds_manual_check_note_only(clock):
     s, _, _ = run_cmd(clock, {"/ping": failing(h_vuln, is_cmd_sleep, _timeout)},
                       ["/ping?host=1.1.1.1"])
     f = CommandInjectionCheck().evaluate(s)
     line = next(o for o in f.observed if "host" in o)
-    assert SLEEP_TIMEOUT_NOTE in line and "to'liq emas: timeout" in line
-    # status D6 dan oldingidek (D5 — alohida masala): izoh uni o'zgartirmaydi
-    assert (f.status, f.quality, f.issues) == (Status.OK, 1.0, [])
+    assert SLEEP_TIMEOUT_NOTE in line and "o'lchanmadi: timeout" in line
+    assert f.status == Status.NOT_MEASURED and "to'liq o'lchanmadi" in f.issues[0]   # D5
     assert all(p.confidence is None for p in s.cmdinj)
 
 
@@ -193,7 +193,7 @@ def test_sqli_payload_timeout_adds_manual_check_note_only(clock):
     f = SqlInjectionCheck().evaluate(s)
     line = next(o for o in f.observed if "(" in o)
     assert SLEEP_TIMEOUT_NOTE in line
-    assert (f.status, f.quality, f.issues) == (Status.OK, 1.0, [])
+    assert f.status == Status.NOT_MEASURED and "to'liq o'lchanmadi" in f.issues[0]
 
 
 def test_non_timeout_failure_has_no_manual_check_note(clock):
@@ -201,7 +201,7 @@ def test_non_timeout_failure_has_no_manual_check_note(clock):
                       ["/ping?host=1.1.1.1"])
     f = CommandInjectionCheck().evaluate(s)
     assert not any(SLEEP_TIMEOUT_NOTE in o for o in f.observed)
-    assert any("to'liq emas: tls_error" in o for o in f.observed)
+    assert any("o'lchanmadi: tls_error" in o for o in f.observed)
 
 
 def test_old_budget_texts_are_gone():

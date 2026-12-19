@@ -22,7 +22,8 @@ from sergak.evidence import Evidence
 from sergak.registry import register
 
 from sergak_active.rules import CWE_OPEN_REDIRECT
-from sergak_active.survey import no_baseline
+from sergak_active.survey import (http_label, no_baseline, unmeasured_issue,
+                                   unmeasured_line)
 
 CHECK_ID = "a2_3_open_redirect"
 _MECH = {"location": "server-tomon (Location)", "meta_js": "klient-tomon (meta/JS)"}
@@ -53,7 +54,6 @@ class OpenRedirectCheck(Check):
         if probes is None:
             return self.unmeasured("A2 o'chiq: --active-vuln va --i-understand kerak")
         probe_ids = [i for p in probes for i in p.probe_ids]
-        measured = [p for p in probes if p.measured]
         unmeasured = [p for p in probes if not p.measured]
         signals = hits(survey)
         observed = [self._line(p) for p in probes]
@@ -65,9 +65,8 @@ class OpenRedirectCheck(Check):
         elif not probes:
             f = self.finding(present=False, applicable=False, issues=[
                 "redirect-nomzod parametr yo'q: sinaydigan parametr yo'q"])
-        elif not measured:
-            reasons = "; ".join(f"{p.parameter} — {p.reason}" for p in unmeasured[:3])
-            f = self.unmeasured(f"birorta parametr o'lchanmadi: {reasons}", observed=observed)
+        elif unmeasured:                 # D5: signal yo'q, biror parametr to'liq o'lchanmadi
+            f = self.unmeasured(unmeasured_issue(unmeasured, len(probes)), observed=observed)
         else:
             f = self.finding(present=True, quality=1.0, observed=observed)   # signal yo'q
         f.probe_ids = probe_ids
@@ -76,8 +75,8 @@ class OpenRedirectCheck(Check):
     @staticmethod
     def _line(p) -> str:
         if not p.measured:
-            return f"{p.parameter} ({p.url}) — o'lchanmadi: {p.reason}"
+            return unmeasured_line(p)
         if p.signal:
-            return (f"{p.parameter} ({p.url}) — HTTP {p.status}: probe domenga "
+            return (f"{p.parameter} ({p.url}) — {http_label(p.status)}: probe domenga "
                     f"[{p.mechanism}] ishonch {_CONF[p.confidence]}")
-        return f"{p.parameter} ({p.url}) — HTTP {p.status}: probe e'tiborga olinmadi"
+        return f"{p.parameter} ({p.url}) — {http_label(p.status)}: probe e'tiborga olinmadi"

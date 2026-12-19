@@ -25,7 +25,8 @@ from sergak.evidence import Evidence
 from sergak.registry import register
 
 from sergak_active.rules import CWE_PATH_TRAVERSAL
-from sergak_active.survey import no_baseline
+from sergak_active.survey import (http_label, no_baseline, unmeasured_issue,
+                                   unmeasured_line)
 
 CHECK_ID = "a2_4_path_traversal"
 _SIG = {"passwd": "/etc/passwd", "win_ini": "windows/win.ini"}
@@ -56,7 +57,6 @@ class PathTraversalCheck(Check):
         if probes is None:
             return self.unmeasured("A2 o'chiq: --active-vuln va --i-understand kerak")
         probe_ids = [i for p in probes for i in p.probe_ids]
-        measured = [p for p in probes if p.measured]
         unmeasured = [p for p in probes if not p.measured]
         signals = hits(survey)
         observed = [self._line(p) for p in probes]
@@ -67,9 +67,8 @@ class PathTraversalCheck(Check):
         elif not probes:
             f = self.finding(present=False, applicable=False, issues=[
                 "fayl-nomzod parametr yo'q: sinaydigan parametr yo'q"])
-        elif not measured:
-            reasons = "; ".join(f"{p.parameter} — {p.reason}" for p in unmeasured[:3])
-            f = self.unmeasured(f"birorta parametr o'lchanmadi: {reasons}", observed=observed)
+        elif unmeasured:                 # D5: signal yo'q, biror parametr to'liq o'lchanmadi
+            f = self.unmeasured(unmeasured_issue(unmeasured, len(probes)), observed=observed)
         else:
             f = self.finding(present=True, quality=1.0, observed=observed)   # signal yo'q
         f.probe_ids = probe_ids
@@ -78,7 +77,7 @@ class PathTraversalCheck(Check):
     @staticmethod
     def _line(p) -> str:
         if not p.measured:
-            return f"{p.parameter} ({p.url}) — o'lchanmadi: {p.reason}"
+            return unmeasured_line(p)
         if p.signal:
-            return f"{p.parameter} ({p.url}) — HTTP {p.status}: fayl imzosi {p.signature} mos"
-        return f"{p.parameter} ({p.url}) — HTTP {p.status}: imzo yo'q"
+            return f"{p.parameter} ({p.url}) — {http_label(p.status)}: fayl imzosi {p.signature} mos"
+        return f"{p.parameter} ({p.url}) — {http_label(p.status)}: imzo yo'q"

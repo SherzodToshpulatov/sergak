@@ -25,8 +25,8 @@ second it has evaluation infrastructure (`testbed/`) but no live results yet.
   suite; a separate job installs the plugin next to the API and asserts that
   `sergak-api check-image` fails and that the API/worker refuse to start.
 
-State at the documented commit (`78e09b0` plus this documentation): **1150 passed**
-(869 code tests and 281 documentation-reference cases) in the development
+State at the documented commit (`78e09b0` plus this documentation): **1185 passed**
+(903 code tests and 282 documentation-reference cases) in the development
 environment, where `sergak_api` is installed. Without `sergak_api`,
 `tests/test_server_guard.py` is skipped; it runs in the CI guard job.
 
@@ -51,9 +51,10 @@ runs, including parametrizations (`pytest --collect-only`).
 | A2.3, A2.4 | `test_a2_redirect_traversal.py` | 27 | 27 |
 | A2.5 | `test_a2_cmdinj.py` | 22 | 22 |
 | A2.2/A2.5 not-measured reasons (D6) | `test_a2_reasons.py` | 16 | 25 |
+| A2.1–A2.5 partial measurement and check priority (D5) | `test_a2_partial.py` | 10 | 34 |
 | CLI behaviour, consent, exit codes, output | `test_cli.py` | 32 | 52 |
 | Interactive mode | `test_interactive.py` | 23 | 61 |
-| Documentation references (`path::symbol`, relative links and anchors in `docs/active-scanner/`) | `test_docs_refs.py` | 4 | one case per reference or link (281 at this commit) |
+| Documentation references (`path::symbol`, relative links and anchors in `docs/active-scanner/`) | `test_docs_refs.py` | 4 | one case per reference or link (282 at this commit) |
 | Server guard | `test_server_guard.py` | 4 | 4 (skipped without `sergak_api`) |
 
 Coverage of the topics requested for unit testing:

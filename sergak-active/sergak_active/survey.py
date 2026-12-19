@@ -503,16 +503,34 @@ def payload_timed_out(probe) -> bool:
     return bool(probe.reason) and probe.reason.startswith(SLEEP_TIMEOUT_PREFIX)
 
 
-def partial_note(probe) -> str:
-    """O'lchangan, lekin to'liq emas probe uchun observed qatoriga qo'shimcha: sabab va
-    (sleep payload timeout bo'lsa) qo'lda tekshirish izohi. Faqat KUZATUV — status,
-    confidence va P/E/T o'zgarmaydi."""
-    if not probe.reason:
-        return ""
-    note = f" — to'liq emas: {probe.reason}"
-    if payload_timed_out(probe):
-        note += f" — {SLEEP_TIMEOUT_NOTE}"
-    return note
+def settle(probe, missed: str | None) -> None:
+    """D5: probe faqat REJALASHTIRILGAN bosqichlarning HAMMASI o'lchanganda "o'lchangan".
+    Signal yo'q va biror so'rov o'lchanmagan (missed — D6 formatidagi sabab) bo'lsa —
+    not_measured, avval yig'ilgan qisman metadata (status, baseline_ms) saqlanadi.
+    O'lchangan javoblardan topilgan signal keyingi o'lchanmagan so'rov tufayli bekor
+    QILINMAYDI. Ataylab o'tkazib yuborilgan bosqich (masalan, shubhasiz parametrda SQLi
+    time) — rejada yo'q, missed emas."""
+    if missed is not None and not probe.signal:
+        probe.state, probe.reason = NOT_MEASURED, missed
+
+
+def unmeasured_line(probe) -> str:
+    """A2 observed: o'lchanmagan parametr qatori — sabab va (sleep payload timeout
+    bo'lsa) qo'lda tekshirish izohi. Faqat KUZATUV: confidence va P/E/T o'zgarmaydi."""
+    note = f" — {SLEEP_TIMEOUT_NOTE}" if payload_timed_out(probe) else ""
+    return f"{probe.parameter} ({probe.url}) — o'lchanmadi: {probe.reason}{note}"
+
+
+def http_label(status) -> str:
+    """'HTTP 200'; status yo'q bo'lsa 'javob' ('HTTP None' chiqmaydi)."""
+    return "javob" if status is None else f"HTTP {status}"
+
+
+def unmeasured_issue(unmeasured: list, total: int) -> str:
+    """A2 check'lari uchun NOT_MEASURED sababi: nechta parametr va birinchi 3 sabab."""
+    reasons = "; ".join(f"{p.parameter} — {p.reason}" for p in unmeasured[:3])
+    more = f" (yana {len(unmeasured) - 3} ta)" if len(unmeasured) > 3 else ""
+    return f"{len(unmeasured)}/{total} parametr to'liq o'lchanmadi: {reasons}{more}"
 
 
 # --- o'lchash -----------------------------------------------------------------
@@ -737,10 +755,10 @@ def _measure_one_sqli(transport, url: str, parameter: str) -> SqliProbe:
     error_sig, quote_5xx = None, False
     for payload in ERROR_PAYLOADS:
         ex = send(payload)
-        if not ex.measured:
+        if not ex.measured:                              # error bosqichi to'liq emas
             probe.probe_ids = ids
-            probe.reason = _stage_reason(ex, transport, "error-based (birinchi so'rov)")
-            return probe                                 # birinchi so'rov o'lchanmadi
+            settle(probe, _stage_reason(ex, transport, "error-based"))
+            return probe
         probe.state, probe.status = RESPONSE, ex.status
         error_sig = error_sig or sql_error_signature(ex.body)
         quote_5xx = quote_5xx or (ex.status is not None and ex.status >= 500)
@@ -798,8 +816,7 @@ def _measure_one_sqli(transport, url: str, parameter: str) -> SqliProbe:
                 break                                    # birinchi tasdiqlagan DB'da to'xtaydi
 
     probe.methods, probe.confidence, probe.probe_ids = methods, confidence, ids
-    if missed is not None and not methods:
-        probe.reason = missed                            # D6: haqiqiy sabab, status emas
+    settle(probe, missed)                                # D5: to'liq emas -> not_measured
     return probe
 
 
@@ -833,12 +850,13 @@ def _measure_one_redirect(transport, url: str, parameter: str) -> RedirectProbe:
     + meta/JS (→ o'rta). Probe domen MAVJUD EMAS: redirect ergashilmaydi (AD-7, xavfsizlik)."""
     probe = RedirectProbe(url=url, parameter=parameter)
     ids: list = []
-    for pv in OPEN_REDIRECT_PROBES:
+    missed = None
+    for n, pv in enumerate(OPEN_REDIRECT_PROBES, 1):
         ex = transport.request("GET", set_param(url, parameter, pv))
         ids.extend(ex.probe_ids)
         if not ex.measured:
-            if probe.confidence is None:
-                probe.reason = _unmeasured(ex)
+            missed = _stage_reason(ex, transport,
+                                   f"probe {n}/{len(OPEN_REDIRECT_PROBES)}")
             break
         probe.state, probe.status = RESPONSE, ex.status
         if location_points_to_probe(ex.status, ex.header("location")):
@@ -847,6 +865,7 @@ def _measure_one_redirect(transport, url: str, parameter: str) -> RedirectProbe:
         if probe.confidence is None and body_redirects_to_probe(ex.body):
             probe.mechanism, probe.confidence = "meta_js", "medium"
     probe.probe_ids = ids
+    settle(probe, missed)                                # D5
     return probe
 
 
@@ -855,12 +874,12 @@ def _measure_one_traversal(transport, url: str, parameter: str) -> TraversalProb
     Fayl mazmuni saqlanmaydi — faqat imzo mos/mos emas (AD-7, xavfsizlik)."""
     probe = TraversalProbe(url=url, parameter=parameter)
     ids: list = []
-    for _, payload in TRAVERSAL_PAYLOADS:
+    missed = None
+    for variant, payload in TRAVERSAL_PAYLOADS:
         ex = transport.request("GET", set_param(url, parameter, payload))
         ids.extend(ex.probe_ids)
         if not ex.measured:
-            if not probe.matched:
-                probe.reason = _unmeasured(ex)
+            missed = _stage_reason(ex, transport, f"payload ({variant})")
             break
         probe.state, probe.status = RESPONSE, ex.status
         sig = traversal_signature(ex.body)
@@ -868,6 +887,7 @@ def _measure_one_traversal(transport, url: str, parameter: str) -> TraversalProb
             probe.matched, probe.signature, probe.confidence = True, sig, "high"
             break                                        # fayl o'qildi: tasdiq
     probe.probe_ids = ids
+    settle(probe, missed)                                # D5
     return probe
 
 
@@ -913,8 +933,9 @@ def _measure_cmdinj(transport, home_body, home_url, in_scope) -> list:
         probe.state = RESPONSE
         probe.baseline_ms = round(statistics.median(baseline) * 1000)
         orig = param_value(url, name)
+        missed = None
         for variant, payload in CMD_SLEEP_PAYLOADS:
-            times, missed = [], None
+            times = []
             for _ in range(TIME_PAYLOAD_REQUESTS):
                 ex = transport.request("GET", set_param(url, name, orig + payload))
                 ids.extend(ex.probe_ids)
@@ -924,7 +945,6 @@ def _measure_cmdinj(transport, home_body, home_url, in_scope) -> list:
                 probe.status = ex.status
                 times.append(ex.elapsed)
             if missed is not None:
-                probe.reason = missed                # D6: haqiqiy sabab; status o'zgarmaydi
                 break
             if time_confirmed(baseline, times):
                 probe.suspicious = True
@@ -933,6 +953,7 @@ def _measure_cmdinj(transport, home_body, home_url, in_scope) -> list:
                 probe.payload_ms = round(statistics.median(times) * 1000)
                 break
         probe.probe_ids = ids
+        settle(probe, missed)                        # D5: to'liq emas -> not_measured
         out.append(probe)
     return out
 

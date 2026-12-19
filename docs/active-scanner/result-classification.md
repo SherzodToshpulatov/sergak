@@ -63,17 +63,23 @@ evidence, not from statistics across runs; no calibration against ground truth e
 
 ## 4. Reading `ok` correctly
 
-- A check is `ok` when at least one probe was measured and none produced a signal or
-  defect, **even if other probes were not measured**.
-- For A2.2–A2.5, a parameter counts as measured as soon as its first request
-  succeeded. If later payload requests were not sent (budget, block) or failed
-  (timeout), the parameter is still reported as "no signal". This was demonstrated
-  for A2.2 (a boolean-injectable test handler reported `ok` with a budget of 24) and
-  A2.5 (no payload request sent, reported `ok` with a budget of 36). See
-  [discrepancies.md](discrepancies.md#d5-partially-measured-a2-parameters-are-reported-as-no-signal).
-- Therefore always read `complete` and `stop_reason` together with the findings, and
-  check `survey.<section>[].reason` for individual probes. An `ok` in an incomplete
-  scan is not a negative result.
+For A2.1–A2.5 (since the D5 fix, `survey.py::settle` and each check's `evaluate`):
+
+- **Parameter (probe).** A parameter is measured only when **every planned stage**
+  was measured. A stage the algorithm skips on purpose is not planned (for example,
+  the A2.2 time stage for a parameter that is not suspicious, or the remaining
+  payloads after a confirmed signal). If there is no signal and a planned request
+  was not measured, the probe is `not_measured`; its `reason` names the cause in the
+  D6 format (`<cause>: <stage> o'lchanmadi — …`). A signal found in measured
+  responses stands even if a later request was not measured.
+- **Check.** Priority: (1) any parameter with a signal → `misconfigured`, even if
+  others are `not_measured`; (2) no signal and any parameter `not_measured` →
+  `not_measured` (issue `"<k>/<n> parametr to'liq o'lchanmadi: …"`); (3) every
+  parameter fully measured, no signal → `ok`. `observed` lists every parameter.
+- An `ok` from A2 is therefore a complete negative for the parameters it lists.
+  A0 and A1 checks keep their own rules; for the scan as a whole read `complete` and
+  `stop_reason`.
+- Tests: `sergak-active/tests/test_a2_partial.py`.
 - For A2, "no signal" never means "not vulnerable": it means the specific payloads did
   not trigger the specific detection rule.
 

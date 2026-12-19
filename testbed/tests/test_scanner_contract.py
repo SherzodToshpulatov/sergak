@@ -218,10 +218,10 @@ def test_clean_parameter_on_real_output_is_a_detection_negative(tmp_path, gt):
 
 def test_budget_exhaustion_on_real_output_is_never_a_clean_negative(tmp_path, gt):
     """Regression on real scanner output: when the budget cuts off A2.2 after its first
-    requests, the scanner's own finding is 'ok' (no signal) although later payloads were
-    never sent. A parameter with incomplete later-stage measurements must not be treated
-    as a clean negative: the evaluator classifies it as INCONCLUSIVE, not as
-    DISCOVERED_BUT_NOT_DETECTED."""
+    requests, later payloads are never sent. Since the D5 fix the scanner itself reports
+    the parameter and the finding as 'not_measured' (before it reported 'ok'). The
+    evaluator, which reads the journal rather than the verdict, still classifies the
+    parameter as INCONCLUSIVE, not as DISCOVERED_BUT_NOT_DETECTED."""
     _, full = scan(dvwa_sqli(gt, vulnerable=False), "http://127.0.0.1:8111")
     sqli_ids = full["survey"]["sqli"][0]["probe_ids"]
     first = [p["id"] for p in full["active"]["probes"]].index(sqli_ids[0])
@@ -229,7 +229,8 @@ def test_budget_exhaustion_on_real_output_is_never_a_clean_negative(tmp_path, gt
                      budget=first + 2)
     assert code == 4 and doc["complete"] is False
     sq = next(f for f in doc["a2_findings"] if f["check_id"] == "a2_2_sql_injection")
-    assert sq["status"] == "ok"                     # the scanner's own verdict
+    assert sq["status"] == "not_measured"           # the scanner's own verdict (D5)
+    assert doc["survey"]["sqli"][0]["state"] == "not_measured"
     result = evaluate_docs(tmp_path, gt, {("dvwa-noauth-seeded", "seed-dvwa-noauth-sqli"): doc})
     u = unit(result, "dvwa-modern-sqli-id", "dvwa-noauth-seeded")
     assert u["outcome"] == ev.INCONCLUSIVE, u

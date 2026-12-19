@@ -106,7 +106,7 @@ evaluate:
     signals = [p for p in probes if p.confidence]
     if signals:            misconfigured, quality 0, one issue per signal
     elif no probes:        not_applicable
-    elif none measured:    not_measured
+    elif any not measured: not_measured   # D5: one request per parameter
     else:                  ok
 overall confidence (JSON/table): "high" if any high signal else "low"
 ```

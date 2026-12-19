@@ -274,7 +274,10 @@ A signal found before the budget ran out still counts as detected. Regression te
 `tests/test_evaluate.py::test_partial_measurement_because_of_budget_is_inconclusive`
 (hand-built output) and
 `tests/test_scanner_contract.py::test_budget_exhaustion_on_real_output_is_never_a_clean_negative`
-(real scanner output, where the scanner itself reports `ok`).
+(real scanner output). Scanner output produced before the D5 fix reported such a
+parameter as `state = response` and the finding as `ok`; since D5 the scanner reports
+`not_measured` itself. The evaluator's classification does not depend on that verdict
+and is the same for both.
 
 **Reason text in the summary.** For a partial probe the evaluator writes its own
 classification first, derived from the request journal, and then quotes the scanner's

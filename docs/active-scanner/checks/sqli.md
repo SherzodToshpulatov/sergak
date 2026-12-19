@@ -107,7 +107,7 @@ for (url, name) in first 5 parameters of extract_parametrized(...):
     # 1. error
     for p in ["'", '"']:
         ex = GET set_param(url, name, orig + p)
-        if not ex.measured: return probe(not_measured, reason = "<cause>: error-based ...")
+        if not ex.measured: return settle(probe, "<cause>: error-based ...")   # not_measured
         error_sig = error_sig or sql_error_signature(ex.body[:4096])
         quote_5xx = quote_5xx or ex.status >= 500
         if error_sig: break
@@ -124,15 +124,16 @@ for (url, name) in first 5 parameters of extract_parametrized(...):
             times = [elapsed(GET orig + p) for 3 times]
             if time_confirmed(baseline, times): methods += ["time"]; db_found = db; break
     confidence = strongest of {error: medium, boolean: high, time: high}
-    if any request was unmeasured and methods is empty:
-        reason = "<cause>: <stage> o'lchanmadi — <transport error>"
+    if any planned request was unmeasured and methods is empty:     # settle (D5)
+        state = not_measured; reason = "<cause>: <stage> o'lchanmadi — <transport error>"
+        # time is planned only for a suspicious parameter: skipping it is not a gap
         # cause = Exchange.outcome (budget_exhausted | timeout | tls_error | blocked |
         #         throttled | ...); "stopped" -> transport.stopped, or "stopped" if empty.
         # SLEEP payload timeout -> "timeout: sleep payload javobi --timeout (N s) dan
         #         oshdi — o'lchanmadi, topilma emas" (not a signal; observed gets a
         #         manual-check note, status and confidence unchanged)
 
-evaluate: misconfigured if any probe has methods; then not_applicable / not_measured / ok
+evaluate: misconfigured if any signal; else not_applicable if no candidates; else not_measured if any probe not measured (D5); else ok
 ```
 
 ## E. False positives and false negatives

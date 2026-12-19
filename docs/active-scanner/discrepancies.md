@@ -11,7 +11,7 @@ documentation work.
 | [D2](#d2-help-text-and-warning-understate-a2-payloads) | Help text and warning understate A2 | high |
 | [D3](#d3-active-schema-version) | Active schema version | medium |
 | [D4](#d4-a21-high-confidence-does-not-test-filtering) | A2.1 "unfiltered" claim | high |
-| [D5](#d5-partially-measured-a2-parameters-are-reported-as-no-signal) | Partial measurement reported as clean | high |
+| [D5](#d5-partially-measured-a2-parameters-are-reported-as-no-signal) | Partial measurement reported as clean — **resolved** | high |
 | [D6](#d6-misleading-not_measured-reasons-in-a22-and-a25) | Misleading reasons — **resolved** | low |
 | [D7](#d7-a24-linux_encoded-is-sent-double-encoded) | Double-encoded traversal | low |
 | [D8](#d8-candidate-selection-broader-than-described) | Candidate selection breadth | medium |
@@ -82,6 +82,17 @@ documentation work.
   not measured.
 - The scan-level `complete` flag and exit code 4 still reveal the incompleteness.
 
+**Status: resolved.** `survey.py::settle`: a probe without a signal whose planned
+stages were not all measured is `not_measured`, with the reason in the D6 format; a
+signal from measured responses stands. A stage skipped on purpose (A2.2 time for a
+non-suspicious parameter) is not a gap. The same applies to A2.3 and A2.4; in A2.2 a
+failed second error-stage request also no longer leaves the probe measured. Check
+level, A2.1–A2.5: signal → `misconfigured`; else any parameter `not_measured` →
+`not_measured`; else `ok`. The observed line of an unmeasured parameter carries its
+reason and never prints `HTTP None`. Both scenarios above are regression tests in
+`sergak-active/tests/test_a2_partial.py`; the testbed contract test now expects the
+scanner's own verdict `not_measured`.
+
 ## D6. Misleading `not_measured` reasons in A2.2 and A2.5
 
 - `survey.py::_measure_one_sqli` sets "skan budjeti tugadi: SQL tekshiruvi to'liq emas"
@@ -101,8 +112,8 @@ payload that exceeds `--timeout` gets
 it is not a signal. When the probe was measured (baseline succeeded), A2.2/A2.5
 `observed` also shows the reason and, for a sleep-payload timeout, the note
 "baseline tez, payload timeout — qo'lda tekshirish tavsiya etiladi". Status,
-confidence and P/E/T are unchanged, so D5 (partial measurement reported as `ok`) is
-still open. Tests: `sergak-active/tests/test_a2_reasons.py`.
+confidence and P/E/T are unchanged (D6 alone). D5, resolved afterwards, makes such
+a probe `not_measured`; the note then appears on its `not_measured` line. Tests: `sergak-active/tests/test_a2_reasons.py`.
 
 **Follow-up (with the active `schema_version`, D3 / DECISIONS entry 97):** add a
 separate `reason_code` field to `SqliProbe` / `CmdInjProbe` JSON so consumers do not

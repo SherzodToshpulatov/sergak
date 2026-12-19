@@ -53,9 +53,11 @@ if no probe was measured:             return not_measured
 otherwise:                            return ok (quality 1.0)
 ```
 
-Note the last rule: a check returns `ok` if **at least one** probe was measured and
-none signalled, even if other probes were not measured. Whether the scan as a whole
-was complete is reported separately (`complete`, `stop_reason`). See
+A2.1–A2.5 use a stricter third rule (D5): `not_measured` if **any** parameter was not
+fully measured, and a parameter counts as measured only when every planned stage was
+measured. A0 and A1 checks keep the rule above, where `ok` needs at least one measured
+probe. Whether the scan as a whole was complete is reported separately (`complete`,
+`stop_reason`). See
 [result-classification.md](../result-classification.md#4-reading-ok-correctly).
 
 ## Request budget per check (maximum)
