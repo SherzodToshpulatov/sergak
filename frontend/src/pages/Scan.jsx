@@ -6,8 +6,9 @@ import {
 } from '../report-export';
 import {
   CONTROLS, HYGIENE, LAYERS, LAYER_ORDER, controlLabel, layersFromReport, fmtT,
-  breakdownEmptyText, pageFlag, resultNotice, scanStart,
+  breakdownEmptyText, pageFlag, resultNotice, scanStart, fmtNum,
 } from '../model';
+import ProtectionStrip from '../components/ProtectionStrip';
 import {
   TheaterGauge, StatusChip, QualityPips, TheaterPill, ThresholdNote, ErrorBox,
 } from '../components/ui';
@@ -258,7 +259,8 @@ export function Report({ report: original, input: rawInput, meta: rawMeta, sourc
           </div>
         )}
 
-        <TheaterGauge P={v2.P} E={v2.E} T={v2.T} />
+        <ProtectionStrip findings={findings} layerScores={layers}
+          caption={`Himoya tasmasi: P ${fmtNum(v2.P)}, E ${fmtNum(v2.E)}, T ${fmtNum(v2.T, 2)}`} />
         <div style={{ marginTop: 6 }}><ThresholdNote /></div>
       </div>
 

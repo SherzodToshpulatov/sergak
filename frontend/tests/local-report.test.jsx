@@ -9,7 +9,7 @@ import {
   readReportFile, sanitize, visible,
 } from '../src/local-report';
 import LocalReport, { ActiveFinding, ConfidenceChip, LocalReportView, LongText } from '../src/pages/LocalReport';
-import { SCHEMA_VERSION } from '../src/model';
+import { CONTROLS, SCHEMA_VERSION } from '../src/model';
 import { Report } from '../src/pages/Scan';
 import { downloadReport, reportJson } from '../src/report-export';
 import activeDoc from './fixtures/local/active.json';
@@ -154,9 +154,25 @@ describe('aktiv hisobot', () => {
 // React matn va atribut qiymatlarida < > & " ' ni kodlaydi: markup'dagi har bir haqiqiy
 // teg — komponent yozgan teg. Shuning uchun teg va atributlar ro'yxati qat'iy tekshiriladi.
 const TAGS = new Set(['div', 'span', 'dl', 'dt', 'dd', 'button', 'table', 'thead', 'tbody', 'tr',
-  'th', 'td', 'h2', 'code', 'strong', 'p', 'img', 'i', 'b']);
+  'th', 'td', 'h2', 'code', 'strong', 'p', 'img', 'i', 'b',
+  // himoya tasmasi (ProtectionStrip): komponentning o'z SVG'si, qiymatlari pastda qat'iy tekshiriladi
+  'figure', 'figcaption', 'ul', 'li', 'svg', 'defs', 'pattern', 'rect']);
 const ATTRS = new Set(['class', 'style', 'type', 'role', 'disabled', 'aria-expanded', 'aria-hidden',
-  'aria-label', 'title', 'src', 'alt', 'width', 'height']);
+  'aria-label', 'title', 'src', 'alt', 'width', 'height',
+  'id', 'fill', 'x', 'patternunits', 'patterntransform', 'focusable', 'preserveaspectratio', 'data-id']);
+// SVG atributlari faqat komponent yozadigan qiymatlar bilan (hisobotdan qiymat kirmaydi)
+const ATTR_VALUE = {
+  id: /^hatch[a-zA-Z0-9]+$/,
+  fill: /^url\(#hatch[a-zA-Z0-9]+\)$/,
+  x: /^[0-9.]+%$/,
+  width: /^([0-9.]+%?)$/,
+  height: /^([0-9.]+%?)$/,
+  patternunits: /^userSpaceOnUse$/,
+  patterntransform: /^rotate\(45\)$/,
+  focusable: /^false$/,
+  preserveaspectratio: /^none$/,
+  'data-id': new RegExp(`^(${Object.keys(CONTROLS).join('|')})$`),
+};
 
 function tags(html) {
   return [...html.matchAll(/<([a-zA-Z][\w-]*)((?:\s+[\w-]+(?:="[^"]*")?)*)\s*\/?>/g)].map((m) => ({
@@ -174,9 +190,10 @@ function expectInert(html) {
     for (const [k, v] of t.attrs) {
       expect(ATTRS.has(k), `atribut ${k} (<${t.name}>)`).toBe(true);
       if (k === 'src') expect(v).toBe('/favicon.svg');                    // faqat o'z belgimiz
+      if (ATTR_VALUE[k]) expect(v, `${k}="${v}" (<${t.name}>)`).toMatch(ATTR_VALUE[k]);
     }
   }
-  expect(html).not.toMatch(/<(script|a|iframe|svg|style|link|object|embed|form|base|meta)[\s>]/i);
+  expect(html).not.toMatch(/<(script|a|iframe|style|link|object|embed|form|base|meta|image|use|foreignObject|animate|set)[\s>]/i);
 }
 
 describe('ishonchsiz fayl: XSS va bidi payload’lar faqat matn', () => {

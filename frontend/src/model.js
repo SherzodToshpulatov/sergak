@@ -325,3 +325,68 @@ export function median(arr) {
   const m = Math.floor(a.length / 2);
   return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
 }
+
+// ------------------------------------------------------------
+// Himoya tasmasi: har bir bo'lak — bitta nazorat.
+//   kenglik = qatlam ulushi × nazoratning qatlam ichidagi ulushi × 100
+//           = (lw / Σ lw faol) × (w / Σ w taalluqli) × 100
+// Og'irliklar faqat profile.json dan (LAYER_WEIGHTS, CONTROLS); maxraj backend
+// (_score_layer, score_effectiveness) bilan bir xil: taalluqli emas va o'lchanmagan
+// nazoratlar kenglik olmaydi va alohida teg sifatida qaytadi.
+//   rangli (solid)  = kenglik × q          — yig'indisi E
+//   shtrix (hatch)  = kenglik × (1 − q)    — faqat mavjud nazorat; rangli + shtrix = P
+//   yo'q (missing)  = uzuq chiziq, kenglik bor, rangli ham shtrix ham 0
+// Yaxlitlanmagan qiymatlar; ko'rsatiladigan P/E/T backend javobidan olinadi.
+// ------------------------------------------------------------
+
+const SHORT_LABELS = {
+  csp: 'CSP', clickjacking: 'Clickjacking', cookies: 'Cookie', xcto: 'XCTO', referrer: 'Referrer',
+  permissions: 'Permissions', coop: 'COOP', tls_cert: 'Sertifikat', tls_protocol: 'TLS', hsts: 'HSTS',
+  https_redirect: 'HTTPS’ga', caa: 'CAA', dmarc: 'DMARC', spf: 'SPF',
+};
+
+export function shortLabel(id) {
+  return SHORT_LABELS[id] || controlLabel(id);
+}
+
+export function stripModel(findings) {
+  const byId = indexById(findings || []);
+  const layers = LAYER_ORDER.map((layer) => {
+    const applicable = Object.entries(V2.layers[layer])
+      .filter(([id]) => byId[id] && !EXCLUDED.includes(byId[id].status));
+    return { layer, applicable, total: applicable.reduce((a, [, w]) => a + w, 0) };
+  }).filter((l) => l.total > 0);
+  const lw = layers.reduce((a, l) => a + LAYER_WEIGHTS[l.layer], 0);
+
+  const out = layers.map(({ layer, applicable, total }) => {
+    const share = (100 * LAYER_WEIGHTS[layer]) / lw;
+    const segments = applicable.map(([id, w]) => {
+      const f = byId[id];
+      const present = isPresent(f);
+      const q = present ? Math.min(1, Math.max(0, f.quality || 0)) : 0;
+      const width = (share * w) / total;
+      return {
+        id, label: controlLabel(id, f.name), short: shortLabel(id),
+        status: statusKey(f.status, q), q, present,
+        width, // butun tasmaga nisbatan, %
+        inLayer: (100 * w) / total, // qatlam ichida, %
+        solid: width * q,
+        hatch: present ? width * (1 - q) : 0,
+      };
+    });
+    return { layer, share, segments };
+  });
+
+  const excluded = CONTROL_ORDER
+    .filter((id) => byId[id] && EXCLUDED.includes(byId[id].status))
+    .map((id) => ({ id, label: controlLabel(id, byId[id].name), status: byId[id].status }));
+
+  const sum = (k) => out.reduce((a, l) => a + l.segments.reduce((b, s) => b + s[k], 0), 0);
+  return { layers: out, excluded, E: sum('solid'), P: sum('solid') + sum('hatch') };
+}
+
+// O'nlik vergul bilan (Figma: 87,5; 0,37). null/undefined — "—".
+export function fmtNum(x, digits = 1) {
+  if (x === null || x === undefined || !Number.isFinite(x)) return '—';
+  return x.toFixed(digits).replace('.', ',').replace(/^-/, '−');
+}
