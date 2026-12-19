@@ -77,7 +77,7 @@ Coverage of the topics requested for unit testing:
 | TLS with real certificates on localhost | Yes | `test_transport_localhost.py::test_tls_sni_and_certificate_use_host_name_while_connecting_to_ip` |
 | OWASP Juice Shop | Infrastructure only | `testbed/docker-compose.yml`; no live run yet |
 | DVWA | Infrastructure only | `testbed/docker-compose.yml` (DVWA A without, DVWA B with authentication); no live run yet |
-| Other deliberately vulnerable applications or containers | Infrastructure only | Nine synthetic nginx targets (`testbed/synthetic/`, `testbed/nginx/synthetic.conf`); no live run yet |
+| Other deliberately vulnerable applications or containers | Infrastructure only | Thirteen synthetic nginx targets (`testbed/synthetic/`, `testbed/nginx/synthetic.conf`), eight of them the T_cov(page) stand (`testbed/docs/methodology.md` §13); no live run yet |
 
 The local stands are purpose-built Python handlers that implement exactly the
 behaviour a test expects. They verify plumbing and decision logic, not behaviour

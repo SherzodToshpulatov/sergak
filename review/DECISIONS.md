@@ -1822,6 +1822,44 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       resolver va sayt). `test_plugin.py` va `test_transport.py` dagi versiya pinlari 0.12.0
       ga yangilandi; boshqa mavjud testlar o'zgarmagan.
 
+100. **T_cov(page) laboratoriya stendi — `testbed/` 1.1.0, evaluator 1.2.0 (2026-12-19).**
+    Maqsad — passiv E bir xil, T_cov(page) esa qurilishi bo'yicha farq qiladigan saytlarda
+    metrikani ground truth bilan tekshirish. Skaner (`sergak-active`) o'zgarmaydi.
+    - **Nishonlar (sakkizta, har birida 6 ichki sahifa + 404 = 7 variant):** consistent
+      (nazorat, 7 + 1), split-www, home-only, bare-404 (mavjudlari, 6 ichki sahifagacha
+      to'ldirildi) va yangi 8210–8213: S1 blog-inherit (`location /blog/` o'z
+      `add_header`i bilan server darajasidagi header'larni meros olmaydi), S4 stricter-csp,
+      S5 csp-unsafe-inline, S7 cookie-inner (`sgk_sid` — HttpOnly bilan va siz; A0.5).
+    - **Kutilgan qiymatlar** (aniq kasr; E = 50 hamma joyda: http, HSTS va HTTPS
+      yo'naltirish yo'q, TLS/DNS o'lchanmaydi → transport qatlami 0): consistent = S4 =
+      split-www = S7 = 0 < bare-404 1/7 (0.14) < S5 30/91 (0.33) < S1 3/7 (0.43) <
+      home-only 1 (1.00).
+    - **S5** — "bitta nazorat (CSP) zaiflashgan", daraja emas: c_k sahifa bo'yicha ikkilik,
+      `'unsafe-inline'` yadroda q = 0.
+    - **Ataylab qayd etilgan cheklovlar:** split-www — T_cov(page) host variantlarini
+      qamramaydi (A0.1 topadi, T_cov 0); T_cov sahifalar soniga bog'liq (xato sahifasi
+      nuqsoni 1/(n+1)), shuning uchun stenddagi tartib tanlangan sahifalar soniga bog'liq.
+      Asosiy tasdiq — ground truth bilan aniq moslik va passiv E o'zgarmasligi.
+    - **S7 cookie nomi:** yadro HttpOnly'ni faqat sessiyaga o'xshash nomlarda talab qiladi
+      (`sess|sid|auth|token|jwt|login`); dastlabki `sgk_lab` nomida ikkala qator ham ok
+      bo'lib A0.5 ok qaytardi (haqiqiy plagin bilan emulyatsiyada aniqlandi) — nom `sgk_sid`.
+    - **Mustaqil qayta hisoblash:** `evaluate.py` `sergak`/`sergak_active`ni import
+      qilmaydi; sahifa natijalaridan c_k, E, E_act, T_cov(page) ni `Fraction` bilan
+      `ground_truth.json` dagi `tcov_model` (sergak-v2 og'irliklari qayta yozilgan) bo'yicha
+      hisoblaydi. Uch solishtirish: implementatsiya (hisoblangan ↔ skaner), ssenariy
+      (skaner ↔ ground truth), tartib (`tcov_order`). Natijalar: `MATCH` / `MISMATCH` /
+      `NOT_COMPUTED` / `ERROR`.
+    - **Takroriy ishga tushirish va passiv E:** `run_experiment.py --repeat N` (1–5; stend
+      uchun 3), manifestda `repetition`; T_cov nishonlari uchun har takrorda
+      `sergak passive URL --json --allow-private` (faqat GET). A2/A0/A1 kutilmalari faqat
+      1-takrorda baholanadi; `coverage.repeatability` (`IDENTICAL`/`DIFFERENT`) va
+      `coverage.passive_E` (`PASS`/`FAIL`/`NOT_AVAILABLE`). Chiqish sxemasi
+      `sergak-testbed-evaluation/3` (faqat qo'shimcha maydonlar).
+    - **Holat:** haqiqiy plagin (0.12.0) in-process emulyatsiyada, 3 takror: 24/24 `MATCH`,
+      tartib `PASS`, `IDENTICAL` (`testbed/tests/test_tcov_contract.py`). Jonli nginx
+      konteyneri va passiv E — **hali bajarilmagan** (bu mashinada Docker'ga ruxsat yo'q).
+      Tag stend natijalari olingandan keyin. Hujjat: `testbed/docs/methodology.md` §13.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

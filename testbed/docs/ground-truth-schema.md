@@ -20,6 +20,9 @@ needs only the Python standard library.
 | `negatives` | list | Declared non-vulnerable (endpoint, parameter, checks) |
 | `configuration_expectations` | list | Expected A0/A1 results on synthetic targets |
 | `scan_expectations` | list | Expected scanner behaviour (completion, stop reason) |
+| `tcov_model` | object | Restated sergak-v2 model used to recompute T_cov(page) (required when `coverage_expectations` is not empty) |
+| `coverage_expectations` | list | Expected c_k, E, E_act and T_cov(page) per synthetic target |
+| `tcov_order` | list of lists | Expected order of the coverage targets: groups of tied targets, ascending |
 | `exclusions` | list | Known vulnerabilities outside the scanner's scope, with reasons |
 
 ## Entities
@@ -69,6 +72,21 @@ Predictions are documentation for discussion; the evaluator does not use them.
 **Exclusion** — `application`, `method`, `endpoint`, `parameter` (or null), `cwe`,
 `reason`.
 
+**T_cov model** (`tcov_model`) — `profile` (`sergak-v2`), `page_controls` (the
+controls compared per page), `layers` (`{layer: {control: weight}}`), `layer_weights`,
+`excluded_statuses` (statuses that are not comparable and drop out of E),
+`expected_home_controls` (`{control: [status, q]}` the home page must show for every
+page control), `fixed_controls` (`[status, q]` of every other weighted control on these
+targets; together with `page_controls` they partition the weighted controls),
+`rounding` (documentation), `tolerance` (`E`, `c`, `t_cov_page`), `rationale`.
+
+**Coverage expectation** — `id`, `target` (a direct target; one expectation per
+target), `scenario`, `title`, `variants` (`{inner_pages, error_page}`), `expected_c`
+(`{control: "p/q"}` as exact fraction strings; controls not listed are `"1"`),
+`expected_E`, `expected_E_act`, `expected_t_cov_page` (rounded as the scanner reports
+them), `expected_t_cov_exact` (fraction string), `rationale`. Evaluation:
+[methodology §13](methodology.md#13-t_covpage-stand).
+
 **CWE equivalence** — `id`, `from`, `to`, `cases` (the only cases it applies to),
 `rationale`. The validator rejects a case whose CWE could never match its check
 without an equivalence, and an equivalence listing a case with a different CWE.
@@ -86,17 +104,18 @@ without an equivalence, and an equivalence listing a case with a different CWE.
 Scanner findings are normalised with the same functions before matching. Matching key:
 (target, endpoint, parameter, check, CWE ∈ comparison set of the case).
 
-## Current content (testbed 1.0.0)
+## Current content (testbed 1.1.0)
 
 | Kind | Count |
 |---|---|
-| Applications | 12 (DVWA A, DVWA B, Juice Shop, nine synthetic sites) |
-| Targets | 15 (6 application targets in two modes, 9 synthetic) |
+| Applications | 16 (DVWA A, DVWA B, Juice Shop, thirteen synthetic sites) |
+| Targets | 19 (6 application targets in two modes, 13 synthetic) |
 | Seeds | 13 |
 | Positive cases | 13 (6 DVWA A, 5 DVWA B, 2 Juice Shop) |
 | Declared negatives | 6 entries, 26 (negative, check) units |
-| Configuration expectations | 17 |
+| Configuration expectations | 23 |
 | Scan expectations | 1 |
+| Coverage expectations | 8 (in 5 order groups) |
 | Exclusions | 10 |
 
 Changing the ground truth requires re-running `python testbed/seed.py` (the seed

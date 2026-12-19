@@ -6,8 +6,9 @@ computed. It describes the evaluation design; it reports no results. Results exi
 only after a live run on the Docker PC (see the [README](../README.md#part-b--live-experiment-on-the-docker-pc)).
 
 Scanner under evaluation: `sergak-active` 0.11.0 (`active-rules-v5`) with core `sergak`
-0.5.0 (`rules-v2.3.1`). Evaluator: `testbed/evaluate.py` 1.1.0, output schema
-`sergak-testbed-evaluation/2` (§12).
+0.5.0 (`rules-v2.3.1`). Evaluator: `testbed/evaluate.py` 1.2.0, output schema
+`sergak-testbed-evaluation/3` (§12). The T_cov(page) stand (§13) was validated with
+`sergak-active` 0.12.0 output (in-process emulation only).
 
 ## 1. Research questions and principles
 
@@ -364,20 +365,26 @@ reported as `KNOWN_EXCLUDED_FINDING`, neither TP nor FP.
 
 ## 9. Synthetic targets
 
-Nine static nginx sites (`nginx/synthetic.conf`, files in `synthetic/`), each on its
-own port and identified by an `X-Sergak-Testbed` response header:
+Thirteen static nginx sites (`nginx/synthetic.conf`, files in `synthetic/`), each on
+its own port and identified by an `X-Sergak-Testbed` response header. The last four,
+and the six-inner-page layout of split-www, home-only and bare-404, belong to the
+T_cov(page) stand (§13):
 
 | Target | Port | Construction | Expectation |
 |---|---|---|---|
-| split-www | 8201 | `split.sergak.test` sends the security headers, `www.split.sergak.test` none | A0.1 defect |
-| home-only | 8202 | Headers only in `location = /index.html` | A0.2 defect, A0.3 defect |
-| bare-404 | 8203 | `add_header` without `always` | A0.2 clean, A0.3 defect |
+| split-www | 8201 | `split.sergak.test` sends the security headers, `www.split.sergak.test` none; six inner pages | A0.1 defect; T_cov(page) 0 |
+| home-only | 8202 | Headers only in `location = /index.html`; six inner pages | A0.2 defect, A0.3 defect; T_cov(page) 1.00 |
+| bare-404 | 8203 | `add_header` without `always`; six inner pages | A0.2 clean, A0.3 defect; T_cov(page) 0.14 |
 | leaky | 8204 | `/.git/HEAD`, `/.env` (placeholder content), autoindex on `/uploads/` | A1.3 defect, A1.4 defect |
 | cors-reflect | 8205 | ACAO = request Origin, ACAC = true | A1.2 defect |
 | consistent | 8206 | One header set with `always`; five parameterised links to static files | A0.2, A0.3, A1.1–A1.5 clean; A2 declared negatives |
 | rate-limited | 8207 | `limit_req` 1 r/min, burst 2, status 429, `Retry-After: 1` | Scan halts, `stop_reason = throttled` |
 | methods | 8208 | `OPTIONS` → 204 with `Allow: PUT, DELETE`; real PUT/DELETE → 405 | A1.1 defect |
 | verbose | 8209 | 400/404 replaced by a static, fictitious Python traceback (status 500) | A1.5 defect |
+| blog-inherit (S1) | 8210 | Server-level header snippet; `location /blog/` has its own `add_header`, so the three `/blog/` pages inherit none of it | A0.2 defect, A0.3 clean; T_cov(page) 0.43 |
+| stricter-csp (S4) | 8211 | Inner pages send `default-src 'none'; frame-ancestors 'none'` | A0.2 clean; T_cov(page) 0 |
+| csp-unsafe-inline (S5) | 8212 | Inner pages send a CSP with `'unsafe-inline'`; every other header unchanged | A0.2 defect; T_cov(page) 0.33 |
+| cookie-inner (S7) | 8213 | `sgk_sid` set with `HttpOnly` on `/page-1.html`, without it on `/page-2.html`; headers unchanged | A0.5 defect, A0.2 clean; T_cov(page) 0 |
 
 The A1 bodies are checked against the plugin's own signatures in
 `tests/test_synthetic.py` and, through an in-process emulation, in
@@ -392,6 +399,8 @@ paths or executable code.
 | CI job `testbed` in `.github/workflows/tests.yml` (the same tests plus `docker compose config --quiet`) | CI passed (run on 2026-11-22, commit 9c01374) |
 | `docker compose config` | Syntax check passed in CI (run on 2026-11-22, commit 9c01374); no container was started. NOT RUN locally — Docker unavailable |
 | `docker compose up`, live scans, live evaluation | NOT RUN — Docker unavailable |
+| T_cov(page) stand on real plugin output against in-process emulations, 3 repetitions (`tests/test_tcov_contract.py`) | Passed on the development machine (`sergak-active` 0.12.0): 24 of 24 units `MATCH`, order `PASS`, repetitions `IDENTICAL`; passive E not part of this run |
+| T_cov(page) stand on the live nginx container, with passive E | NOT RUN — Docker unavailable |
 
 The CI job starts no container and scans nothing; `docker compose config` only parses
 and interpolates the file. Live scanning is a manual experiment on the Docker PC.
@@ -435,8 +444,23 @@ and interpolates the file. Live scanning is a manual experiment on the Docker PC
 - **Diagrams.** The Mermaid diagram in the README has not been rendered or visually
   validated.
 - **No comparison scanner.** A ZAP adapter was considered and not implemented.
+- **T_cov(page) emulation.** `tests/tcov_sites.py` reproduces the nginx header
+  inheritance rules of the four new server blocks by hand (it reads the header values
+  from the real snippets). Whether the live nginx container behaves the same is only
+  shown by the Docker run; see §13 for the blind spots of the metric itself.
 
 ## 12. Output schema changes
+
+`sergak-testbed-evaluation/3` (evaluator 1.2.0) adds, without changing any `/2` field:
+
+| Field | Meaning |
+|---|---|
+| `coverage` | `null` unless the experiment scanned a target of `coverage_expectations`; otherwise `units` (one per target and repetition), `order`, `repeatability`, `passive_E` (§13) |
+| `scans[].repetition` | 1 unless the manifest records repetitions |
+
+Manifest records may carry `repetition` (default 1) and `passive_output`. Every A2,
+A0/A1 and behaviour expectation is evaluated on repetition 1 only, so repetitions never
+change the `/2` metrics.
 
 `sergak-testbed-evaluation/2` (evaluator 1.1.0) replaces `/1`, which was never used
 for a live experiment:
@@ -450,3 +474,99 @@ for a live experiment:
 | — | per-scan `timeout_s`, read from the scan's `active.budget.timeout`; `null` if absent or invalid (never assumed); shown as "timeout (s)" in `summary.md` |
 | all-404 public endpoint → `NOT_ACCESSIBLE` | → `ERROR` ("endpoint missing in deployment") |
 | unobserved case with 10 candidate URLs → `NOT_DISCOVERED` | → `INCONCLUSIVE` ("10-URL cap") |
+
+## 13. T_cov(page) stand
+
+**Question.** Does T_cov(page) — the share of the home page's effectiveness E that is
+not carried by the inner pages and the error page — separate sites whose passive score
+is identical? The stand answers it on eight synthetic targets whose passive E is the
+same by construction and whose T_cov(page) differs by construction.
+
+**Metric (sergak-active `coverage.py`).** For each page control k (csp, clickjacking,
+xcto, referrer, permissions, coop, hsts) c_k is the share of comparable variants with
+q_k(v) ≥ q_k(home); variants are the inner pages linked from the home page and the
+error page. E_act is E with every q_k multiplied by c_k, and
+T_cov(page) = (E − E_act) / E. Cookies are not a page control.
+
+**Why E = 50 on every target.** The targets are plain HTTP on loopback. On the home
+page the six header controls are present and rated ok (browser layer 100; cookies not
+applicable, no cookie is set on the home page); there is no TLS and no DNS evidence,
+so tls_cert, tls_protocol, caa, dmarc and spf are not measured and drop out, while
+HSTS and the HTTPS redirect are missing (q = 0). The transport layer is therefore
+measured at 0, and E = (1 · 100 + 1 · 0) / 2 = 50. With the transport layer at 0,
+T_cov(page) reduces to Σ w_k (1 − c_k) / 65 over the six header controls
+(65 = 25 + 15 + 10 + 5 + 5 + 5), which is how the ground truth was derived by hand
+(`tests/test_tcov.py::test_expected_values_follow_from_a_hand_formula`).
+
+**Targets and expected values** (6 inner pages + the 404 page = 7 variants, except
+`consistent` with 7 + 1; ground truth `coverage_expectations`):
+
+| Target | Scenario | Construction | c_k ≠ 1 | E_act | T_cov(page) (exact) |
+|---|---|---|---|---|---|
+| consistent | control | `always` snippet everywhere | — | 50.0 | 0 |
+| stricter-csp | S4 | inner CSP stricter than home | — | 50.0 | 0 |
+| split-www | blind spot | www host header-less, apex pages consistent | — | 50.0 | 0 |
+| cookie-inner | S7 | cookie flags differ between inner pages | — | 50.0 | 0 |
+| bare-404 | error page | 404 page without headers | six controls 6/7 | 42.9 | 0.14 (1/7) |
+| csp-unsafe-inline | S5 | one control (CSP) weakened on six inner pages | csp 1/7 | 33.5 | 0.33 (30/91) |
+| blog-inherit | S1 | three `/blog/` pages lose every header | six controls 4/7 | 28.6 | 0.43 (3/7) |
+| home-only | home only | no variant carries the headers | six controls 0 | 0.0 | 1.00 (1) |
+
+Expected order: consistent = stricter-csp = split-www = cookie-inner = 0 < bare-404 <
+csp-unsafe-inline < blog-inherit < home-only.
+
+**S5: one control, not a degree.** "Partially weakened" means that one control (CSP)
+is weakened, not that the CSP is weakened to some degree. c_k is binary per page — a
+variant either reaches the home page's q_k or it does not — and core rates a CSP that
+allows `'unsafe-inline'` scripts misconfigured with q = 0. A weaker-but-not-zero CSP
+would count exactly like a missing one. T_cov(page) expresses how many pages and which
+controls fall below the home page, weighted by the control weights.
+
+**Blind spot: host variants (split-www).** T_cov(page) compares pages of the scanned
+host only. The www host of split-www sends no security header at all, which A0.1
+reports, yet T_cov(page) is 0 because every page of the apex host matches its home
+page. This is a deliberately recorded limitation of the metric, not an error of the
+stand.
+
+**T_cov(page) depends on the number of pages.** A defect confined to the error page
+gives 1/(n + 1) for n inner pages (here 1/7); with one inner page the same defect would
+give 1/2. The order of the targets on this stand therefore follows from the page counts
+chosen for it (six inner pages everywhere) and is not a general property of the
+scenarios. The main confirmation is not the order but (a) an exact match between the
+scanner's c_k, E, E_act and T_cov(page) and the ground truth, recomputed independently,
+and (b) an unchanged passive E across all eight targets.
+
+**Evaluation** (`evaluate.py`, section `coverage`). The evaluator does not import
+`sergak` or `sergak_active`. From each scan's per-page results (`survey.home`,
+`survey.pages[]` with state `page`, `survey.error` with state `error_page`) it
+recomputes c_k, E, E_act and T_cov(page) with exact fractions and the restated
+sergak-v2 weights in `tcov_model`, rounds them as the scanner does (E to 0.1,
+T_cov(page) from the rounded E and E_act to 0.01), and reports per target and
+repetition:
+
+| Outcome | Meaning |
+|---|---|
+| `MATCH` | reported = recomputed (implementation) and reported = expected (scenario), variant count and home-page evidence as in the model |
+| `MISMATCH` | any of these differs; the reason names each difference (`implementation: …` for the scanner against the recomputation) |
+| `NOT_COMPUTED` | the scanner computed no T_cov(page) (e.g. home page not measured) |
+| `ERROR` | scan output missing or unreadable |
+
+Tolerances: c ±0.001 (the JSON rounds c to 3 decimals), E ±0.1, T_cov(page) ±0.01; the
+recomputed exact T_cov(page) must equal the ground-truth fraction exactly. `order` is
+`PASS` when, on repetition 1, the targets within a group are tied and every group is
+below the next; `INCOMPLETE` when a value is missing. `repeatability` is `IDENTICAL`
+when every repetition reports the same c_k, E, E_act and T_cov(page). `passive_E`
+compares E (profile sergak-v2) of `sergak passive URL --json --allow-private` over every
+target and repetition: `PASS` if all values are equal, `FAIL` otherwise, `NOT_AVAILABLE`
+if any passive document is missing. The passive value itself is not prescribed (it may
+differ from the active scanner's E); it must not change between targets.
+
+**Procedure** (Docker PC, after B.4; three repetitions, each a fresh scan):
+
+```bash
+python testbed/run_experiment.py --groups synthetic --modes direct --repeat 3 --evaluate
+```
+
+This runs the thirteen synthetic scans three times (39 active scans, A2 only on
+`consistent`) and, for the eight T_cov(page) targets, one passive scan per repetition
+(24, GET only). A0/A1 and behaviour expectations are evaluated on repetition 1.

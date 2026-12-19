@@ -27,7 +27,7 @@ scanner (decision AD-19).
 | `ground_truth.json` | Targets, seeds, positive cases, declared negatives, A0/A1 expectations, exclusions |
 | `seed.py` | Generates the seed-proxy nginx configuration and `seeds/seeds.json` from the ground truth |
 | `nginx/` | Shared `nginx.conf`, synthetic targets (`synthetic.conf`), header snippets, generated seed proxies |
-| `synthetic/` | Static files of the nine synthetic targets |
+| `synthetic/` | Static files of the thirteen synthetic targets (eight of them form the T_cov(page) stand) |
 | `run_experiment.py` | Runs the live scans on the Docker PC and records metadata (standard library only) |
 | `evaluate.py` | Independent evaluator: saved scans + ground truth → `evaluation.json`, `summary.md` (standard library only) |
 | `tests/` | Unit, contract and structural tests (no Docker, no network) |
@@ -45,7 +45,7 @@ flowchart LR
             SJ["seed-juice-shop<br/>:3101-3102"]
             SA["seed-dvwa-noauth<br/>:8111-8116"]
             SB["seed-dvwa-auth<br/>:8121-8125"]
-            SY["synthetic<br/>:8201-8209"]
+            SY["synthetic<br/>:8201-8213"]
         end
     end
     S -- "direct mode" --> JS
@@ -104,7 +104,7 @@ runs the Sergak API or worker (they refuse to start when the plugin is present).
 | Python | 3.10 or newer (`sergak-active` requirement; the evaluator uses the standard library only) |
 | Sergak | core `sergak` 0.5.0 (`rules-v2.3.1`) and `sergak-active` 0.11.0 (`active-rules-v5`) from this repository |
 | CPU architecture | amd64 recommended: `vulnerables/web-dvwa` (DVWA B) is amd64-only and runs under emulation elsewhere |
-| Network | Ports 3000, 3101–3102, 8081, 8083, 8111–8116, 8121–8125 and 8201–8209 free on the bind address. Internet access is needed only to pull images. |
+| Network | Ports 3000, 3101–3102, 8081, 8083, 8111–8116, 8121–8125 and 8201–8213 free on the bind address. Internet access is needed only to pull images. |
 
 Install Sergak in a dedicated virtual environment:
 
@@ -192,6 +192,9 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3000/                 
 curl -s -D - -o /dev/null http://127.0.0.1:8206/ | grep -i x-sergak-testbed        # consistent
 curl -s -o /dev/null -w '%{http_code}\n' -X OPTIONS http://127.0.0.1:8208/         # 204
 curl -s -o /dev/null -w '%{http_code}\n' http://split.sergak.test:8201/            # 200
+curl -s -D - -o /dev/null http://127.0.0.1:8210/blog/post-1.html | grep -ci content-security-policy  # 0 (S1)
+curl -s -D - -o /dev/null http://127.0.0.1:8212/page-1.html | grep -i content-security-policy    # ... 'unsafe-inline' (S5)
+curl -s -D - -o /dev/null http://127.0.0.1:8213/page-2.html | grep -i set-cookie                 # sgk_sid=1 without HttpOnly (S7)
 ```
 
 ## B.5 Scans
@@ -213,7 +216,7 @@ cut off by the budget as "no signal". The evaluator classifies such parameters a
 metadata):
 
 ```bash
-python testbed/run_experiment.py --dry-run          # print the 25 commands, send nothing
+python testbed/run_experiment.py --dry-run          # print the 29 commands (+ 8 passive), send nothing
 python testbed/run_experiment.py --evaluate         # all targets, both modes, then evaluate
 ```
 
@@ -225,7 +228,13 @@ python testbed/run_experiment.py --groups dvwa-noauth --modes direct     # DVWA 
 python testbed/run_experiment.py --groups dvwa-auth                      # DVWA B, both modes
 python testbed/run_experiment.py --groups juice-shop
 python testbed/run_experiment.py --groups synthetic                      # A0/A1 and negatives
+python testbed/run_experiment.py --groups synthetic --modes direct --repeat 3   # T_cov(page) stand
 ```
+
+For the eight T_cov(page) targets the runner also records
+`sergak passive <url> --json --allow-private` (GET only) so that the evaluator can
+check that the passive E does not change
+([methodology §13](docs/methodology.md#13-t_covpage-stand)).
 
 **Individual commands** (what the runner executes; all options exist in the current
 CLI, `sergak active --help`):
@@ -244,6 +253,7 @@ sergak active http://127.0.0.1:3101 --scope 127.0.0.1 --allow-private --i-unders
 # Synthetic targets (A0/A1; the consistent site also carries the A2 negatives)
 sergak active http://split.sergak.test:8201 --scope split.sergak.test,www.split.sergak.test --allow-private --i-understand --json --budget 500
 sergak active http://127.0.0.1:8206 --scope 127.0.0.1 --allow-private --i-understand --json --budget 500 --active-vuln
+sergak active http://127.0.0.1:8210 --scope 127.0.0.1 --allow-private --i-understand --json --budget 500   # T_cov S1
 ```
 
 Redirect stdout to a file per scan; scanner messages go to stderr. A manual run can be
@@ -259,7 +269,7 @@ for the sensitivity analysis run, as a separate experiment ID,
 
 Expected duration: the default rate is 2 requests/s, so a full A2 scan of one seed
 URL takes several minutes; time-based A2.2 and A2.5 payloads add delays of 3 s per
-confirming request. The whole plan (25 scans) can take more than an hour.
+confirming request. The whole plan (29 scans) can take more than an hour.
 
 ## B.6 Evaluation
 
@@ -286,10 +296,11 @@ Each experiment directory (`testbed/results/<experiment-id>/`) contains:
 | File | Content |
 |---|---|
 | `metadata.json` | Experiment ID, start and finish time (UTC), Sergak versions (from the first scan output), testbed version, ground-truth SHA-256, SHA-256 of every configuration file, declared image digests, running images and health as reported by `docker compose ps`, scan configuration (budget, rate, timeout, groups, modes), DVWA modes, warnings |
-| `manifest.json` | One record per scan: target, seed, exact command, scope, exit code, timestamps, output paths |
+| `manifest.json` | One record per scan: target, seed, repetition, exact command, scope, exit code, timestamps, output paths; for T_cov(page) targets also the passive command, exit code and output path |
 | `ground_truth.json`, `seeds.json` | Copies of the ground truth and of the seeds supplied to the scanner |
 | `scans/<scan-id>.json` | Raw scanner output, including the full request journal and per-parameter probe states (the candidate-observation and test evidence) |
 | `scans/<scan-id>.stderr.txt` | Scanner messages and warnings |
+| `scans/<scan-id>.passive.json`, `.passive.stderr.txt` | Passive scan of a T_cov(page) target (`sergak passive --json`) |
 | `evaluation.json`, `summary.md` | Evaluator output |
 
 The results directory is ignored by git. Archive each experiment directory unchanged;

@@ -85,7 +85,7 @@ All items describe the implementation at plugin 0.12.0 / `active-rules-v5`.
 | Parameter discovery | GET forms, inner pages, sitemap; opt-in POST testing (`--allow-forms`, AD-11) |
 | Safety | Exclusion lists for sensitive parameter names and state-changing endpoints; masking of query values in output; stricter A2 opt-in matching AD-18; per-check opt-in for A2.5 |
 | Authentication | Opt-in session support for authorized tests |
-| Lab coverage | Built: `testbed/` (Juice Shop, DVWA, nine synthetic nginx targets, DECISIONS entry 98). Live runs and results do not exist yet |
+| Lab coverage | Built: `testbed/` (Juice Shop, DVWA, thirteen synthetic nginx targets — eight of them the T_cov(page) stand — DECISIONS entries 98 and 100). Live runs and results do not exist yet |
 | Accuracy evaluation | Evaluator and ground truth built (`testbed/evaluate.py`, `testbed/ground_truth.json`); measured precision/recall await the live runs |
 | Tool comparison | Reproducible OWASP ZAP comparison on the same reachable inputs |
 | Local Agent | `UNVERIFIED`: no "Local Agent" component exists in the repository; any integration would be new design work |
