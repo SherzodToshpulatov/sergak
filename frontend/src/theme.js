@@ -1,7 +1,8 @@
 // Mavzu: standart — tizim sozlamasi (index.css dagi prefers-color-scheme, skriptsiz).
 // Foydalanuvchi tanlasa — localStorage ga yoziladi va <html data-theme> orqali
-// qo'llanadi. CSP inline skriptga ruxsat bermaydi: tanlov asosiy modul ishga
-// tushishi bilan (main.jsx, render'dan oldin) qo'llanadi. Chop etishda tungi
+// qo'llanadi. CSP inline skriptga ruxsat bermaydi: tanlov birinchi bo'yalishdan oldin
+// tashqi public/theme.js (<head> boshida, sinxron) bilan, keyin yana asosiy modul
+// ishga tushishi bilan (main.jsx, render'dan oldin) qo'llanadi. Chop etishda tungi
 // tokenlar umuman ishlamaydi (ular faqat @media screen ichida).
 
 export const THEME_KEY = 'sergak-theme';

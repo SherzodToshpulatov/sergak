@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { PAIRS } from './contrast-pairs';
 import {
   THEME_KEY, applyTheme, effectiveTheme, initTheme, readStoredTheme, storeTheme, toggleTheme,
@@ -130,5 +131,40 @@ describe('mavzu (src/theme.js)', () => {
     applyTheme('dark', root);
     applyTheme(null, root);
     expect(root.a).toEqual({});
+  });
+});
+
+// public/theme.js — birinchi bo'yalishdan oldin (index.html <head> boshida, sinxron)
+describe('public/theme.js', () => {
+  const code = readFileSync(new URL('../public/theme.js', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+  function run(getItem) {
+    const attrs = {};
+    const ctx = {
+      window: { localStorage: { getItem } },
+      document: { documentElement: { setAttribute: (k, v) => { attrs[k] = v; } } },
+    };
+    vm.runInNewContext(code, ctx);
+    return attrs['data-theme'] ?? null;
+  }
+
+  it('faqat light | dark; boshqa qiymat va xato e’tiborsiz', () => {
+    expect(run(() => 'dark')).toBe('dark');
+    expect(run(() => 'light')).toBe('light');
+    for (const v of [null, '', 'Dark', 'blue', 'dark ', '<x>']) expect(run(() => v)).toBe(null);
+    expect(run(() => { throw new Error('SecurityError'); })).toBe(null);
+  });
+
+  it('kalit THEME_KEY bilan bir xil', () => {
+    expect(code).toContain(`getItem('${THEME_KEY}')`);
+  });
+
+  it('<head> boshida, defer/async’siz, tashqi fayl (inline skript yo‘q)', () => {
+    const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'));
+    const first = head.match(/<script[^>]*>/)[0];
+    expect(first).toBe('<script src="/theme.js">');
+    expect(head.indexOf(first)).toBeLessThan(head.indexOf('<meta name="viewport"'));
+    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);   // inline skript yo'q
   });
 });
