@@ -34,7 +34,7 @@ describe('tarmoq: fayl serverga yuborilmaydi', () => {
 
     for (const doc of [passiveDoc, activeDoc, hostileDoc]) {
       const parsed = await readReportFile(new Blob([text(doc)], { type: 'application/json' }));
-      expect(view(parsed)).toContain('faqat shu brauzerda');
+      expect(view(parsed)).toContain('serverga yuborilmagan');
     }
     renderToStaticMarkup(<LocalReport />);
     await expect(readReportFile(new Blob(['{buzuq']))).rejects.toThrow(ReportError);
@@ -62,7 +62,7 @@ describe('tarmoq: fayl serverga yuborilmaydi', () => {
     expect(['/', '/skan', '/reyting', '/hisobotlar', ''].map(isLocalRoute)).toEqual([false, false, false, false, false]);
     const app = code('../src/App.jsx');
     expect(app).toMatch(/if \(local \|\| checked\.current\) return;/);
-    expect(app).toContain('{!local && <StatusBanners');
+    expect(app).toContain('{!local && <div className="page-banners"><StatusBanners');
     expect(code('../src/components/TopBar.jsx')).toContain("{ to: '/hisobot', label: 'Hisobotni ochish' }");
     expect(app).toContain('<Route path="/hisobot" element={<LocalReport />} />');
   });
@@ -75,8 +75,9 @@ describe('passiv hisobot — mavjud Scan sahifasi komponentlari bilan', () => {
     expect(parsed.warnings).toEqual([]);
     const html = view(parsed);
     expect(html).toContain('passiv skan hisoboti');
-    expect(html).toContain('soxta xavfsizlik indeksi T');
-    expect(html).toContain('P − E qayerdan kelyapti');
+    expect(html).toContain('Soxta xavfsizlik indeksi, T');
+    expect(html).toContain('Avval nimani tuzatish kerak');
+    expect(html).toContain('class="strip"');
     expect(html).toContain(passiveDoc.rules_version);
     expect(html).not.toContain('Yakuniy manzil boshqa');       // bo'sh "kiritilgan manzil" ogohlantirishi yo'q
   });
@@ -115,16 +116,18 @@ describe('aktiv hisobot', () => {
     expect(activeDoc.coverage.t_cov_page).toBeNull();
     expect(html).toContain('hisoblanmadi');
     expect(html).toContain('E = 0: aniqlanmagan');
-    expect(html).toContain('<td class="mono">csp</td>');
+    expect(html).toContain('Content-Security-Policy<span class="visually-hidden"> (csp)</span>');
+    expect(html).toContain('<td class="num">4 / 4</td>');
     const withValue = parseReport(text({ ...activeDoc, coverage: { ...activeDoc.coverage, t_cov_page: 0.25, E: 40, E_act: 30, reason: null } }));
-    expect(view(withValue)).toContain('T_cov(page) = 0.25');
-    expect(view(withValue)).toContain('<div class="t-num mono">0.25</div>');
+    expect(view(withValue)).toContain('<dd class="t-raqam-katta num-t-hot">0,25</dd>');
+    expect(view(withValue)).toContain('Qamrov indeksi, T_cov(page)');
+    expect(view(withValue)).toContain('Bosh sahifadagi himoyaning 25 foizi boshqa sahifalarda yo‘qoladi');
   });
 
   it('A0, A1 topilmalari va A2 signallari ishonch darajasi bilan', () => {
-    expect(html).toContain('A0 · izchillik');
-    expect(html).toContain('A1 · konfiguratsiya nuqsonlari');
-    expect(html).toContain('A2 · zaiflik signallari (2 ta signal)');
+    expect(html).toContain('Izchillik tekshiruvlari (A0)');
+    expect(html).toContain('Konfiguratsiya nuqsonlari (A1)');
+    expect(html).toContain('Zaiflik signallari (A2): 2 ta signal');
     expect(html).toContain('Signal — isbot emas');
     for (const f of [...activeDoc.findings, ...activeDoc.a1_findings, ...activeDoc.a2_findings]) {
       expect(html).toContain(f.name.replace(/'/g, '&#x27;'));
@@ -146,7 +149,7 @@ describe('aktiv hisobot', () => {
     const { a1_findings: _a, a2_findings: _b, ...old } = activeDoc;
     const p = parseReport(text(old));
     expect([p.report.a1, p.report.a2]).toEqual([[], []]);
-    expect(view(p)).not.toContain('A2 · zaiflik signallari');
+    expect(view(p)).not.toContain('Zaiflik signallari (A2)');
     expect(renderToStaticMarkup(<LocalReport />)).not.toMatch(/Skanni boshlash|--active-vuln|i-understand/);
   });
 });
@@ -155,14 +158,20 @@ describe('aktiv hisobot', () => {
 // teg — komponent yozgan teg. Shuning uchun teg va atributlar ro'yxati qat'iy tekshiriladi.
 const TAGS = new Set(['div', 'span', 'dl', 'dt', 'dd', 'button', 'table', 'thead', 'tbody', 'tr',
   'th', 'td', 'h2', 'code', 'strong', 'p', 'img', 'i', 'b',
+  // hisobot sahifasi (components/Report.jsx) — semantik teglar, URL atributi yo'q
+  'article', 'section', 'h1', 'ol', 'pre',
   // himoya tasmasi (ProtectionStrip): komponentning o'z SVG'si, qiymatlari pastda qat'iy tekshiriladi
   'figure', 'figcaption', 'ul', 'li', 'svg', 'defs', 'pattern', 'rect']);
 const ATTRS = new Set(['class', 'style', 'type', 'role', 'disabled', 'aria-expanded', 'aria-hidden',
   'aria-label', 'title', 'src', 'alt', 'width', 'height',
-  'id', 'fill', 'x', 'patternunits', 'patterntransform', 'focusable', 'preserveaspectratio', 'data-id']);
+  'id', 'fill', 'x', 'patternunits', 'patterntransform', 'focusable', 'preserveaspectratio', 'data-id',
+  'aria-labelledby', 'aria-controls', 'aria-current']);
 // SVG atributlari faqat komponent yozadigan qiymatlar bilan (hisobotdan qiymat kirmaydi)
 const ATTR_VALUE = {
-  id: /^hatch[a-zA-Z0-9]+$/,
+  // komponent yozadigan id'lar: shtrix pattern, qatlam sarlavhasi, React useId (tafsilot)
+  id: /^(hatch[a-zA-Z0-9]+|qatlam-(browser|transport|email)|tuzatish|:[rR][0-9a-zA-Z]+:)$/,
+  'aria-labelledby': /^(qatlam-(browser|transport|email)|tuzatish)$/,
+  'aria-controls': /^:[rR][0-9a-zA-Z]+:$/,
   fill: /^url\(#hatch[a-zA-Z0-9]+\)$/,
   x: /^[0-9.]+%$/,
   width: /^([0-9.]+%?)$/,
@@ -352,7 +361,7 @@ describe('yaroqsiz fayl va tanilmagan sxema — tushunarli xato', () => {
       confidence: { x: 1 }, reflections: ['satr', { url: 5, parameter: null }] };
     const out = view(parseReport(JSON.stringify(doc)));
     expectInert(out);
-    expect(out).toContain('hisobotda coverage yo‘q');
+    expect(out).toContain('Hisobotda qamrov (coverage) ma’lumoti yo‘q');
   });
 
   it('juda katta fayl o‘qilmaydi', async () => {
@@ -449,8 +458,8 @@ describe('yuklab olish asl ma’lumotni beradi, sahifa esa \\uXXXX ko‘rsatadi'
   });
 
   it('manba: tugma asl obyekt va asl baytlarni oladi; tahlil ma’lumotni tozalamaydi', () => {
-    const scan = code('../src/pages/Scan.jsx');
-    expect(scan).toContain('<ReportActions report={original} meta={rawMeta} source={source} />');
+    const scan = code('../src/components/Report.jsx');
+    expect(scan).toContain('<ReportActions report={original} meta={rawMeta} source={source} extra={action} />');
     expect(scan).toContain('downloadReport(report, { body: source })');
     expect(code('../src/pages/LocalReport.jsx')).toContain('source={bytes}');
     expect(code('../src/local-report.js')).not.toMatch(/sanitize\(/);

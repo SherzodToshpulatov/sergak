@@ -390,3 +390,80 @@ export function fmtNum(x, digits = 1) {
   if (x === null || x === undefined || !Number.isFinite(x)) return '—';
   return x.toFixed(digits).replace('.', ',').replace(/^-/, '−');
 }
+
+// ------------------------------------------------------------
+// Hisobot sahifasi
+// ------------------------------------------------------------
+
+// Xulosa jumlasi (sahifa sarlavhasi): T — P dagi ishlamaydigan ulush.
+export function summarySentence(v2) {
+  if (!v2 || !v2.P) return 'Saytda o‘lchanadigan himoya nazorati topilmadi';
+  if (v2.T === null || v2.T === undefined) return 'Himoya qanchalik ishlashini aniqlab bo‘lmadi';
+  const pct = Math.round(v2.T * 100);
+  if (pct <= 0) return 'Mavjud himoyaning hammasi ishlaydi';
+  if (pct >= 100) return 'Himoyaning hammasi faqat nomida bor';
+  return `Himoyaning ${pct} foizi faqat nomida bor`;
+}
+
+// "Avval nimani tuzatish kerak": har bir nazorat tuzatilsa E necha ballga oshadi.
+//   mavjud, q < 1  -> breakdown (P − E ga hissa, backend javobidan; bo'lmasa tasmadan)
+//   yo'q           -> tasmadagi kengligi (to'liq o'rnatilsa E shuncha oshadi)
+// Kamayish tartibida; teng bo'lsa — nazoratlar tartibida.
+export function fixList(findings, v2) {
+  const strip = stripModel(findings);
+  const byId = indexById(findings || []);
+  const items = strip.layers.flatMap((l) => l.segments)
+    .filter((s) => !s.present || s.q < 1)
+    .map((s) => ({
+      id: s.id, label: s.label, kind: s.present ? 'hatch' : 'missing',
+      gain: s.present ? (v2?.breakdown?.[s.id] ?? s.hatch) : s.width,
+      recommendation: byId[s.id]?.recommendation || '',
+    }));
+  const order = Object.fromEntries(CONTROL_ORDER.map((id, i) => [id, i]));
+  return items.filter((x) => x.gain > 0).sort((a, b) => b.gain - a.gain || order[a.id] - order[b.id]);
+}
+
+// "Server yuborgan qiymat": nazoratga tegishli HTTP sarlavhalari (evidence.headers —
+// [nom, qiymat] juftlari). Sarlavhaga bog'lanmagan nazorat (TLS, DNS) — bo'sh ro'yxat.
+const SENT_HEADERS = {
+  csp: ['content-security-policy'],
+  clickjacking: ['x-frame-options', 'content-security-policy'],
+  cookies: ['set-cookie'],
+  xcto: ['x-content-type-options'],
+  referrer: ['referrer-policy'],
+  permissions: ['permissions-policy'],
+  coop: ['cross-origin-opener-policy'],
+  hsts: ['strict-transport-security'],
+  disclosure: ['server', 'x-powered-by'],
+  xxp: ['x-xss-protection'],
+};
+
+export function sentHeaders(report, checkId) {
+  const names = SENT_HEADERS[checkId];
+  const headers = report?.evidence?.headers;
+  if (!names || !Array.isArray(headers)) return [];
+  return headers
+    .filter((h) => Array.isArray(h) && names.includes(String(h[0]).toLowerCase()))
+    .map(([k, v]) => `${k}: ${v}`);
+}
+
+// Nazoratning tasmadagi og'irligi (%), hamma nazorat taalluqli deb — Metodika va
+// hisobot qatorlaridagi "og'irlik 12,5%".
+export function nominalWeights() {
+  const lw = Object.values(LAYER_WEIGHTS).reduce((a, b) => a + b, 0);
+  return Object.fromEntries(LAYER_ORDER.map((layer) => {
+    const total = Object.values(V2.layers[layer]).reduce((a, b) => a + b, 0);
+    return [layer, {
+      share: (100 * LAYER_WEIGHTS[layer]) / lw,
+      controls: Object.entries(V2.layers[layer]).map(([id, w]) => ({
+        id, label: controlLabel(id), weight: (100 * LAYER_WEIGHTS[layer] * w) / (lw * total),
+      })),
+    }];
+  }));
+}
+
+// Anonimlashtirilgan saytlar alohida nuqta yoki qator sifatida hech qachon chiqmaydi —
+// API ularni research ro'yxatiga qo'shmaydi, frontend ham qo'shimcha ravishda olib tashlaydi.
+export function openSites(sites) {
+  return (Array.isArray(sites) ? sites : []).filter((s) => s && s.anonymized !== true);
+}

@@ -49,7 +49,8 @@ function segmentText(s) {
 }
 
 // findings — sanitize() dan o'tgan; layerScores — backend scores['sergak-v2'].layers (ko'rsatish uchun)
-export default function ProtectionStrip({ findings, layerScores = {}, legend = true, caption }) {
+// pending — skan davom etmoqda: bo'laklar bo'sh (uzuq chiziq), holat aytilmaydi.
+export default function ProtectionStrip({ findings, layerScores = {}, legend = true, caption, pending = false }) {
   const hatchId = `hatch${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const model = stripModel(findings);
   const nMeasured = model.excluded.filter((x) => x.status === 'not_measured').length;
@@ -59,7 +60,7 @@ export default function ProtectionStrip({ findings, layerScores = {}, legend = t
   }
 
   return (
-    <figure className="strip" data-measured-missing={nMeasured || undefined}>
+    <figure className={`strip${pending ? ' strip-pending' : ''}`} data-measured-missing={nMeasured || undefined}>
       <HatchDefs id={hatchId} />
       {caption && <figcaption className="visually-hidden">{caption}</figcaption>}
       <div className="strip-bar" aria-hidden="true">
@@ -69,9 +70,9 @@ export default function ProtectionStrip({ findings, layerScores = {}, legend = t
             <div key={l.layer} className="strip-layer" style={{ flexGrow: l.share }}>
               <div className="strip-segs">
                 {l.segments.map((s) => (
-                  <div key={s.id} className={`strip-seg seg-${s.present ? 'present' : 'missing'}`}
+                  <div key={s.id} className={`strip-seg seg-${s.present && !pending ? 'present' : 'missing'}`}
                        style={{ flexGrow: s.inLayer }} data-id={s.id}>
-                    {s.present && <Swatch kind="present" q={s.q} hatchId={hatchId} className="seg-fill" />}
+                    {s.present && !pending && <Swatch kind="present" q={s.q} hatchId={hatchId} className="seg-fill" />}
                   </div>
                 ))}
               </div>
@@ -93,6 +94,7 @@ export default function ProtectionStrip({ findings, layerScores = {}, legend = t
         })}
       </div>
 
+      {pending ? <p className="visually-hidden">Nazoratlar o‘lchanmoqda.</p> : (
       <ul className="visually-hidden">
         {model.layers.map((l) => (
           <li key={l.layer}>
@@ -102,8 +104,9 @@ export default function ProtectionStrip({ findings, layerScores = {}, legend = t
           </li>
         ))}
       </ul>
+      )}
 
-      {model.excluded.length > 0 && (
+      {!pending && model.excluded.length > 0 && (
         <ul className="strip-excluded" aria-label="Tasmaga kirmagan nazoratlar">
           {model.excluded.map((x) => (
             <li key={x.id} className={`tag tag-${x.status}`}>

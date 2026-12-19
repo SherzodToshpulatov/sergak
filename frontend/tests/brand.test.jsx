@@ -147,6 +147,6 @@ describe('belgi interfeysda', () => {
 
   it('chop etish (PDF) boshida belgi', () => {
     const page = renderToStaticMarkup(<Report report={good} meta={{ scan_id: null }} input="site.example" />);
-    expect(page).toMatch(new RegExp(`<div class="print-brand">${MARK}[^>]*/><span>Sergak · passiv xavfsizlik auditi hisoboti</span>`));
+    expect(page).toMatch(/<span class="print-brand"><img class="logo-mark" src="\/favicon.svg" alt=""[^>]*\/><span>Sergak<\/span><\/span><span class="print-kind">Passiv skan hisoboti<\/span>/);
   });
 });

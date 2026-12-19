@@ -10,7 +10,7 @@ import {
 } from '../src/api/client';
 import { Report } from '../src/pages/Scan';
 import {
-  PRINT_NOTE, copyText, downloadReport, formatScanTime, printMeta, reportFileName, reportJson,
+  PRINT_NOTE, copyText, downloadReport, formatScanTime, printMeta, printNote, reportFileName, reportJson,
   scanLink, scanPath,
 } from '../src/report-export';
 import { formatDate } from '../src/model';
@@ -98,7 +98,7 @@ describe('havola: /skan/<scan_id>', () => {
 
   it('marshrut /skan/<id> skan sahifasini ochadi (bosh sahifaga yo‘naltirmaydi)', () => {
     const html = renderToStaticMarkup(<StaticRouter location={`/skan/${ID}`}><App /></StaticRouter>);
-    expect(html).toContain('Yangi skan</h1>');
+    expect(html).toContain('Saytingizning himoyasi ishlaydimi yoki faqat ko‘rinadimi?</h1>');
     expect(html).toContain('placeholder="example.uz"');
   });
 });
@@ -218,11 +218,16 @@ describe('PDF: chop etish ko‘rinishi', () => {
       expect(html).toContain(esc(v));
     }
     expect(html.indexOf('print-head')).toBeLessThan(html.indexOf('report-head'));
+    expect(html.indexOf('report-head')).toBeLessThan(html.indexOf('print-note'));
   });
 
   it('oxirida izoh', () => {
     expect(PRINT_NOTE).toBe('Passiv skan; natija ko‘rsatilgan vaqtdagi holatni aks ettiradi. sergak.dev');
-    expect(html.trimEnd().endsWith(`<p class="print-only print-note">${PRINT_NOTE}</p>`)).toBe(true);
+    // Figma A4: izohda versiyalar va skan raqami
+    const note = `Passiv skan; natija ko‘rsatilgan vaqtdagi holatni aks ettiradi. sergak ${good.engine_version}, ${good.rules_version}, skan ${ID}. sergak.dev`;
+    expect(printNote(good, META)).toBe(note);
+    expect(html.trimEnd().endsWith(`<p class="print-only print-note">${note}</p></article>`)).toBe(true);
+    expect(printNote(good, null)).not.toContain('skan ');
   });
 
   it('barcha check tafsilotlari DOM‘da (ekranda yopiq, chop etishda ochiq)', () => {
@@ -247,10 +252,15 @@ describe('PDF: chop etish ko‘rinishi', () => {
     const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
     const print = css.slice(css.indexOf('@media print'));
     expect(print).toMatch(/\.topbar, \.footer, \.skip-link, \.no-print, \.banner, \.error-box, button\.btn, form, \.caret \{ display: none !important; \}/);
-    expect(print).toContain('.finding-detail.collapsed { display: flex; }');
+    expect(print).toContain('.finding .finding-detail.collapsed { display: flex; }');   // aktiv: ochiq
+    expect(print).toMatch(/@page \{ size: A4;/);
+    // A4 1-bet (Figma): ixcham nazorat jadvali — tasma, izoh va ochiladigan tafsilot yashirin
+    expect(print).toMatch(/\.big-note, \.report-strip, \.strip-legend \{ display: none; \}/);
+    expect(print).toMatch(/\.ctl-weight, \.ctl \.ctl-detail, \.ctl \.ctl-detail\.collapsed \{ display: none; \}/);
+    expect(print).toMatch(/\.report > \.layers-sec \{ order: 2; \}\s*\.report > \.fix-sec \{ order: 3; \}/);
     expect(print).toContain('.print-only { display: block; }');
     expect(print).toMatch(/\.finding, \.layer-block[^{]*\{ break-inside: avoid/);
-    expect(print).toMatch(/\.section-tag, \.card-title \{ break-after: avoid/);
+    expect(print).toMatch(/h1, h2, h3 \{ break-after: avoid/);
     expect(css).not.toMatch(/url\(\s*['"]?https?:/);                // tashqi resurs yo'q (CSP)
   });
 });

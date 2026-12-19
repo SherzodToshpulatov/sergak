@@ -24,13 +24,31 @@ backend javobidan olinadi. `src/model.js` dagi hisob faqat demo ma'lumotlar uchu
 
 | Yo'l       | Sahifa           | Nima ko'rsatadi |
 |------------|------------------|-----------------|
-| `/`        | Boshqaruv paneli | **Asosiy natija — nazoratlar bo'yicha** (og'irliksiz): ishlaydi / nominal / yo'q / taalluqli emas, va "nominal ulush" = nominal ÷ mavjud. P–E sochilma diagrammasi (faqat research'dagi ochiq saytlar), qatlamlar medianasi, sektorlar jadvali. `research` / `public` hovuz tanlovi; `public` da alohida saytlar ko'rsatilmaydi |
-| `/skan`    | Yangi skan       | `POST /scan` (sxemasiz ham, o'zgartirilmay) → holatni kuzatish → hisobot: asosiy o'lchov manzili (`https://<host>/`; HTTPS ishlamasa — sababi), HTTP tekshiruvi natijasi, kiritilgan manzil, o'lchangan vaqt, mavjud natija yoki boshqa yakuniy manzil haqida ogohlantirish, P/E o'lchagichi va T, `valid`/`complete`/sertifikat belgilari, qatlamlar, **P − E ga hissalar** (breakdown), topilmalar (holat: ishlaydi / qisman / ishlamaydi / yo'q / taalluqli emas / o'lchanmadi, q, dalil, muammolar, tavsiya, CWE), gigiyena, v1 taqqoslash |
+| `/`        | Skan (bosh sahifa) | Manzil kiritiladi → `POST /scan` (sxemasiz ham, o'zgartirilmay) → jarayon (Navbatda / Bajarilmoqda / Tayyor) → hisobot. Hisobot: xulosa jumlasi ("Himoyaning N foizi faqat nomida bor"), P / E / T, **himoya tasmasi**, "Avval nimani tuzatish kerak" (`breakdown` bo'yicha; yo'q nazorat — tasmadagi kengligi), qatlamlar bo'yicha ochiladigan qatorlar (holat, server yuborgan qiymat, muammo, tavsiya, CWE), gigiyena, v1 taqqoslash, o'lchov ma'lumotlari. JSON / PDF / havola |
 | `/skan/<scan_id>` | Skan natijasi | Shu skan `GET /scan/{id}` bilan ochiladi (tugamagan bo'lsa — 2 daqiqagacha kutiladi, oraliq 1.5 → 3 → 6 → 10 s; tugamasa "Skan hali tugamadi…"). To'g'ridan-to'g'ri kirish (yangi tab, refresh) — `vercel.json` SPA rewrite (`/(.*)` → `/index.html`; statik fayllar avval). Yangi skan tugaganda manzil satri shu havolaga o'tadi. Research skanlari, noma'lum va yaroqsiz id — API 404 (yaroqsiz id'da so'rov yuborilmaydi): "Skan topilmadi: havola noto'g'ri yoki bu natija ochiq emas…" |
-| `/reyting` | Saytlar reytingi | Faqat research hovuzi, faqat ochiq (`disclosure=open`) saytlar: E bo'yicha v2 reytingi, Sₙ bo'yicha v1 reytingi va o'rin farqi (Δ) |
-| `/hisobot` | Hisobotni ochish | Lokal ko'ruvchi: `sergak passive --json` yoki `sergak active --json` fayli tanlanadi / sudrab tashlanadi va **faqat brauzerda** o'qiladi — fayl serverga yuborilmaydi, sahifa API'ga murojaat qilmaydi (`/health` ham so'ralmaydi). Passiv — `/skan` dagi `Report` komponenti; aktiv — kelib chiqishi (`plugin_version`, `rules_version`, `active_rules_version`, `target`), scope, `T_cov(page)` va `c_k`, A0, A1, A2 signallari ishonch darajasi bilan. Aktiv skanni ishga tushirmaydi |
+| `/statistika` | Statistika | **Asosiy natija — nazoratlar bo'yicha** (og'irliksiz): ishlaydi / faqat nomida / yo'q / taalluqli emas, va "faqat nomida" ulushi. P–E sochilma diagrammasi (faqat research'dagi ochiq saytlar), qatlamlar medianasi, sektorlar jadvali. `research` / `public` hovuz tanlovi; `public` da alohida saytlar ko'rsatilmaydi |
+| `/reyting` | Saytlar reytingi | Faqat research hovuzi, faqat ochiq saytlar: E bo'yicha v2 reytingi, ishlaydi / faqat nomida chizig'i, v1 bali va farq; qidiruv, sektor va "faqat soxta xavfsizlik zonasi" filtrlari |
+| `/hisobot` | Hisobotni ochish | Lokal ko'ruvchi: `sergak passive --json` yoki `sergak active --json` fayli tanlanadi / sudrab tashlanadi va **faqat brauzerda** o'qiladi — fayl serverga yuborilmaydi, sahifa API'ga murojaat qilmaydi (`/health` ham so'ralmaydi). Passiv — `/` dagi `Report` komponenti; aktiv — "Himoya qayerda yo'qoladi" (`T_cov(page)`, `c_k`, sahifalar bo'yicha), A0, A1, A2 signallari ishonch darajasi bilan, tekshiruv doirasi va versiyalar. Aktiv skanni ishga tushirmaydi |
+| `/metodika` | Metodika | P / E / T formulalari, holatlar, og'irliklar (`profile.json` dan hisoblanadi), cheklovlar, mas'uliyatli oshkor qilish |
 
-`/tarix` eski havola sifatida `/reyting` ga yo'naltiriladi.
+Eski havolalar: `/skan` → `/`, `/tarix` → `/reyting`, noma'lum yo'l → `/`.
+
+### Himoya tasmasi (`components/ProtectionStrip.jsx`)
+
+Har bir nazorat — bitta bo'lak; kenglik = qatlam og'irligi × nazorat og'irligi (`profile.json`,
+`model.js` dagi `stripModel`; frontendda og'irlik qayta yozilmaydi). Rangli qism = q, shtrix
+(SVG pattern, rang ko'rmaydiganlar uchun ham farqlanadi) = 1 − q, uzuq chiziq = yo'q.
+Taalluqli emas / o'lchanmadi — kenglik 0, tasmadan keyin teg ("Cookie bayroqlari: taalluqli
+emas"; o'lchanmadi — ogohlantirish rangida). `tests/strip.test.jsx`: barcha fixture'larda
+rangli qismlar yig'indisi = E, rangli + shtrix = P (`report.scores` bilan).
+
+### Mavzu (`src/theme.js`)
+
+Standart — tizim sozlamasi (`prefers-color-scheme`, faqat CSS). Foydalanuvchi tanlasa
+(yuqori paneldagi quyosh belgisi, mobil menyuda "Tungi mavzu") — `localStorage`
+(`sergak-theme`, try/catch ichida) va `<html data-theme>`; `main.jsx` ishga tushishi bilan
+qo'llanadi. Inline skript yo'q (CSP). Tungi tokenlar faqat `@media screen` ichida —
+chop etishda har doim kunduzgi ranglar.
 
 ### Lokal hisobot ko'ruvchi (`src/local-report.js`, `pages/LocalReport.jsx`)
 
@@ -258,6 +276,10 @@ npm test
 | `tests/export.test.jsx` | JSON fayl nomi va mazmuni, Blob yuklab olish, havola va clipboard, `openScan` (404/research, yaroqsiz id), chop etish sarlavhasi va izohi, barcha tafsilotlar DOM'da, print CSS |
 | `tests/local-report.test.jsx` | `/hisobot`: o'qish va ko'rsatishda tarmoq chaqiruvi yo'q (`fetch`, XHR, WebSocket, `sendBeacon`), manbada API mijozi yo'q; passiv va aktiv render (kelib chiqishi, scope, `T_cov`, A0/A1/A2, ishonch); XSS va bidi payload'li fixture — har bir teg/atribut ruxsat ro'yxatida, havola yo'q, `\u202E` ko'rinadi; qisqartirish va "to'liq ko'rsatish"; yaroqsiz fayl va sxema xatolari; yuklab olish: `/hisobot` — kirish fayliga baytma-bayt teng, `/skan` — asl obyekt, sahifada esa `\u202E` |
 | `tests/contract.test.js` | `mock.js` shakli haqiqiy API javoblari bilan bir xil |
+| `tests/tokens.test.js` | kunduzgi va tungi token nomlari bir xil, tungi bloklar faqat `@media screen` da, eski token yo'q, WCAG AA kontrast juftlari, `theme.js` (localStorage xatosiga chidamli) |
+| `tests/strip.test.jsx` | tasma: Σ rangli = E, Σ rangli + shtrix = P, shtrix = breakdown, teglar, SVG pattern, ekran o'quvchi matni |
+| `tests/routes.test.jsx` | yuqori panel tartibi, faol havola, eski havolalar yo'naltirilishi, mavzu va menyu tugmalari, skip-link va footer |
+| `tests/pages.test.jsx` | metodika og'irliklari `profile.json` dan (CSP 12,5 · TLS 12,0 · DMARC 13,3), xulosa jumlasi, "Avval nimani tuzatish kerak" (kamayish tartibi, yig'indi 100 − E), anonim saytlar alohida chiqmasligi |
 | `tests/brand.test.jsx` | brend fayllari: PNG o'lchamlari (IHDR), `favicon.ico` kadrlari (16, 32), manifest havolalari va ranglari (token'lar), `index.html` teglari (ikonka, theme-color, Open Graph/Twitter), `vite.svg` yo'q, header va chop etish boshida belgi |
 
 ### Brauzerda sinov va skrinshotlar: tashqi so'rov yo'q
@@ -398,9 +420,13 @@ src/
   visible.js           — boshqaruv/bidi belgilarini ko'rsatish (faqat render; ma'lumot o'zgarmaydi)
   local-report.js      — /hisobot: faylni o'qish, tekshirish, visible()/clip (tarmoqsiz)
   api/mock.js          — namunaviy hisobotlar va statistika (API shaklida)
-  components/ui.jsx    — TheaterGauge (P/E/T), StatusChip, QualityPips, ...
-  pages/Dashboard.jsx  pages/Scan.jsx  pages/Ranking.jsx  pages/LocalReport.jsx
-  index.css            — dizayn tokenlari; holatlar palitrasi CVD bo'yicha tekshirilgan
+  theme.js             — mavzu: tizim sozlamasi yoki tanlov (localStorage, data-theme)
+  components/TopBar.jsx         — yuqori panel, mobil menyu, footer
+  components/ProtectionStrip.jsx — himoya tasmasi, shtrix pattern, Swatch
+  components/Report.jsx         — passiv hisobot (/ va /hisobot), saqlash tugmalari
+  components/ui.jsx    — Notice, StatusMark, StatusChip, QualityPips, ...
+  pages/Scan.jsx  pages/Dashboard.jsx  pages/Ranking.jsx  pages/LocalReport.jsx  pages/Methodology.jsx
+  index.css            — dizayn tokenlari (Figma "Rang" / "Rang tungi"), sahifalar, chop etish (A4)
 tests/                 — vitest; fixtures/ (scripts/export_frontend_fixtures.py)
 brand/                 — belgi va og-image manbalari (SVG)
 scripts/build-icons.mjs  — public/ dagi favicon/ikonka/og-image (qo'lda; google-chrome)

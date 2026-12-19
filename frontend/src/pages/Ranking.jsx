@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getStats } from '../api/client';
-import { ANON_NOTE, fmtT } from '../model';
-import { TheaterPill, AnonPill, Loading, ErrorBox, formatDate } from '../components/ui';
+import { ANON_NOTE, THEATER_MIN_T, fmtNum, openSites } from '../model';
+import { Loading, ErrorBox, formatDate } from '../components/ui';
+import { HatchDefs } from '../components/ProtectionStrip';
 
 // v1 reytingi — Sₙ bo'yicha; v2 reytingi — E (samarali himoya) bo'yicha.
 // Δ > 0: sayt v2'da pastga tushdi, ya'ni eski formula uni yaxshiroq ko'rsatgan.
@@ -20,14 +21,18 @@ function withRanks(sites) {
   return sites.map((s) => ({ ...s, rank_v1: r1[s.site], rank_v2: r2[s.site], delta: r2[s.site] - r1[s.site] }));
 }
 
+// [kalit, sarlavha, son ustunimi]; null kalit — saralanmaydi
 const COLS = [
-  ['site', 'Sayt'], ['sector', 'Sektor'], ['P', 'P'], ['E', 'E'], ['T', 'T'],
-  ['sn_v1', 'Sₙ (v1)'], ['rank_v2', 'v2 o‘rni'], ['delta', 'Δ o‘rin'],
+  ['rank_v2', 'O‘rin', false], ['site', 'Sayt', false], ['sector', 'Sektor', false], [null, 'Ishlaydi va faqat nomida', false],
+  ['P', 'P', true], ['E', 'E', true], ['T', 'T', true], ['sn_v1', 'Eski ball', true], ['delta', 'Farq', true],
+  ['scanned_at', 'Skan', true],
 ];
+const int = (x) => (x === null || x === undefined ? '—' : String(Math.round(x)));
+const signed = (d) => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0');
 
 // M2: reyting faqat research hovuzida; ochiq skanlar faqat jamlangan raqamlarni beradi.
-// M1: research'da faqat ochiq (disclosure=open) saytlar; anonymized/AnonPill
-// shartnomada qoladi, lekin research'da ishlatilmaydi.
+// M1: research'da faqat ochiq (disclosure=open) saytlar; anonimlashtirilgan sayt
+// hech qachon qator sifatida chiqmaydi (openSites) — faqat jamlangan izohda.
 export default function Ranking() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -40,7 +45,7 @@ export default function Ranking() {
     getStats('research').then(setData).catch((e) => setError(e.message));
   }, []);
 
-  const rows = useMemo(() => (data ? withRanks(data.sites) : []), [data]);
+  const rows = useMemo(() => (data ? withRanks(openSites(data.sites)) : []), [data]);
   const sectors = useMemo(() => [...new Set(rows.map((r) => r.sector))], [rows]);
 
   const shown = useMemo(() => {
@@ -56,89 +61,97 @@ export default function Ranking() {
   }, [rows, sector, onlyTheater, query, sort]);
 
   function toggleSort(key) {
-    setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: ['P', 'E', 'T', 'sn_v1', 'delta'].includes(key) ? -1 : 1 }));
+    setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: ['P', 'E', 'T', 'sn_v1', 'delta', 'scanned_at'].includes(key) ? -1 : 1 }));
   }
 
+  const clear = () => { setQuery(''); setSector('all'); setOnlyTheater(false); };
+
   return (
-    <>
-      <div className="page-head with-actions">
-        <div>
-          <div className="eyebrow">REYTING · ikkinchi darajali natija</div>
-          <h1 className="page-title">Saytlar reytingi</h1>
-          <p className="page-desc">
-            v2 reytingi samarali himoya (E) bo‘yicha. “Δ o‘rin” musbat bo‘lsa, sayt faqat eski
-            formula (Sₙ) tufayli yuqori ko‘ringan.
-          </p>
-        </div>
-      </div>
+    <section className="band band-page ranking">
+      <HatchDefs id="hatchRank" />
+      <h1 className="t-sarlavha-sahifa">Saytlar reytingi</h1>
+      <p className="sec-desc">
+        Samarali himoya (E) bo‘yicha tartiblangan. Musbat farq sayt eski ball tufayli yuqoriroq ko‘ringanini bildiradi.
+      </p>
 
       {error && <ErrorBox>{error}</ErrorBox>}
       {!data && !error && <Loading>Reyting yuklanmoqda…</Loading>}
 
       {data && (
-        <div className="card">
+        <>
           <div className="filters">
-            <input className="input" style={{ maxWidth: 240 }} placeholder="Sayt bo‘yicha qidirish"
-              value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Qidiruv" />
+            <input className="input filter-input" placeholder="Sayt nomi" type="search"
+              value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Sayt nomi bo‘yicha qidirish" />
             <select className="select" value={sector} onChange={(e) => setSector(e.target.value)} aria-label="Sektor">
               <option value="all">Barcha sektorlar</option>
-              {sectors.map((s) => <option key={s} value={s}>{s}</option>)}
+              {sectors.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
             <label className="check">
               <input type="checkbox" checked={onlyTheater} onChange={(e) => setOnlyTheater(e.target.checked)} />
-              faqat soxta xavfsizlik
+              Faqat soxta xavfsizlik zonasi
             </label>
-            <span className="small muted" style={{ marginLeft: 'auto' }}>{shown.length} ta sayt</span>
+            <span className="filters-count" role="status">{shown.length} ta sayt</span>
           </div>
 
           <div className="table-wrap">
-            <table className="table">
+            <table className="table rank-table">
               <thead>
                 <tr>
-                  {COLS.map(([k, l]) => (
-                    <th key={k} aria-sort={sort.key === k ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'}>
-                      <button className="th-btn" onClick={() => toggleSort(k)}>
-                        {l}{sort.key === k ? (sort.dir > 0 ? ' ↑' : ' ↓') : ''}
-                      </button>
+                  {COLS.map(([k, l, num]) => (
+                    <th key={l} className={num ? 'num' : undefined}
+                        aria-sort={k && sort.key === k ? (sort.dir > 0 ? 'ascending' : 'descending') : undefined}>
+                      {k ? (
+                        <button type="button" className="th-btn" onClick={() => toggleSort(k)}>
+                          {l}<span aria-hidden="true">{sort.key === k ? (sort.dir > 0 ? ' ↑' : ' ↓') : ''}</span>
+                        </button>
+                      ) : l}
                     </th>
                   ))}
-                  <th>Sana</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((r) => (
                   <tr key={r.site}>
-                    <td>
-                      <span className="mono">{r.site}</span>{' '}
-                      {r.anonymized && <AnonPill />}{' '}
-                      {r.is_theater && <TheaterPill />}
-                      {r.complete === false && <span className="pill" title="ba’zi nazoratlar o‘lchanmadi">to‘liq emas</span>}
+                    <td>{r.rank_v2}</td>
+                    <td className="mono">
+                      {r.site}
+                      {r.complete === false && <span className="muted small"> · to‘liq emas</span>}
                     </td>
-                    <td className="muted">{r.sector}</td>
-                    <td className="mono">{r.P?.toFixed(1)}</td>
-                    <td className="mono">{r.E?.toFixed(1)}</td>
-                    <td className="mono" style={r.is_theater ? { color: 'var(--nominal-asosiy)', fontWeight: 600 } : undefined}>{fmtT(r.T)}</td>
-                    <td className="mono muted">{r.sn_v1}</td>
-                    <td className="mono">{r.rank_v2} <span className="muted small">/ v1: {r.rank_v1}</span></td>
-                    <td className={`mono delta ${r.delta > 0 ? 'down' : r.delta < 0 ? 'up' : ''}`}>
-                      {r.delta > 0 ? `▼ ${r.delta}` : r.delta < 0 ? `▲ ${-r.delta}` : '—'}
+                    <td className="muted small">{r.sector}</td>
+                    <td className="rank-bar-cell">
+                      <span className="rank-bar" aria-label={`ishlaydi ${fmtNum(r.E)}, faqat nomida ${fmtNum(Math.max(0, (r.P ?? 0) - (r.E ?? 0)))}`}>
+                        <i className="rb-ok" style={{ width: `${r.E ?? 0}%` }} />
+                        <i className="rb-nominal" style={{ width: `${Math.max(0, (r.P ?? 0) - (r.E ?? 0))}%` }}>
+                          <svg width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                            <rect width="100%" height="100%" fill="url(#hatchRank)" />
+                          </svg>
+                        </i>
+                        <i className="rb-missing" style={{ width: `${Math.max(0, 100 - (r.P ?? 0))}%` }} />
+                      </span>
                     </td>
-                    <td className="muted small">{formatDate(r.scanned_at)}</td>
+                    <td className="num t-raqam-qator">{int(r.P)}</td>
+                    <td className="num t-raqam-qator">{int(r.E)}</td>
+                    <td className={`num${r.T !== null && r.T >= THEATER_MIN_T ? ' hot' : ''}`}>{fmtNum(r.T, 2)}</td>
+                    <td className="num">{r.sn_v1 ?? '—'}</td>
+                    <td className={`num${r.delta > 0 ? ' hot' : ''}`}>{signed(r.delta)}</td>
+                    <td className="num muted small">{formatDate(r.scanned_at)}</td>
                   </tr>
                 ))}
-                {shown.length === 0 && (
-                  <tr><td colSpan={9} className="muted" style={{ textAlign: 'center', padding: 24 }}>
-                    Filtrlar bo‘yicha sayt topilmadi — filtrlarni kengaytirib ko‘ring.
-                  </td></tr>
-                )}
               </tbody>
             </table>
           </div>
-          {data.n_anonymized > 0 && (
-            <div className="stat-note" style={{ marginTop: 8 }}>{ANON_NOTE(data.n_anonymized)}</div>
+          {shown.length === 0 && (
+            <div className="empty">
+              <div className="empty-title">{rows.length ? 'Bu filtrlarga mos sayt yo‘q' : 'Hali natija yo‘q'}</div>
+              {rows.length > 0 && <button type="button" className="btn btn-ghost" onClick={clear}>Filtrlarni tozalash</button>}
+            </div>
           )}
-        </div>
+          <p className="pc-foot">
+            Natijasi ochiq bo‘lmagan saytlar bu ro‘yxatga kirmaydi.
+            {data.n_anonymized > 0 && ` ${ANON_NOTE(data.n_anonymized).replace(/^y/, 'Y')}.`}
+          </p>
+        </>
       )}
-    </>
+    </section>
   );
 }

@@ -71,7 +71,7 @@ export default function App() {
       <a className="skip-link" href="#asosiy">Asosiy mazmunga o‘tish</a>
       <TopBar />
       <main className="main" id="asosiy" tabIndex={-1}>
-        {!local && <StatusBanners connection={connection} compat={compat} demo={demo} />}
+        {!local && <div className="page-banners"><StatusBanners connection={connection} compat={compat} demo={demo} /></div>}
         <Routes>
           <Route path="/" element={<Scan />} />
           <Route path="/skan/:scanId" element={<Scan />} />

@@ -2,22 +2,20 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, ReferenceLine, Cell, LabelList,
+  ResponsiveContainer, ReferenceLine, Cell, Customized,
 } from 'recharts';
 import { getStats } from '../api/client';
 import {
-  ANON_NOTE, CONTROLS, LAYERS, LAYER_ORDER, LAYER_WEIGHTS, OTHER_RULES_NOTE, THEATER_MIN_P,
-  THEATER_MIN_T, THEATER_ZONE_LABEL, fmtT, groupPoints,
+  ANON_NOTE, CONTROLS, LAYERS, LAYER_ORDER, OTHER_RULES_NOTE, THEATER_MIN_P,
+  THEATER_MIN_T, fmtNum, fmtT, groupPoints, openSites,
 } from '../model';
-import {
-  StatCard, TheaterGauge, ThresholdNote, Loading, ErrorBox,
-} from '../components/ui';
+import { Loading, ErrorBox } from '../components/ui';
+import { HatchDefs } from '../components/ProtectionStrip';
 
-const chartFont = { fontFamily: 'IBM Plex Mono', fontSize: 11, fill: 'var(--matn-ikkinchi)' };
+const chartFont = { fontFamily: 'IBM Plex Sans', fontSize: 12, fill: 'var(--matn-ikkinchi)' };
 const pct = (x) => (x === null || x === undefined ? '—' : `${Math.round(x * 100)}%`);
-
-const LAYER_WEIGHTS_TEXT = LAYER_ORDER
-  .map((l) => `${LAYERS[l].label.toLowerCase()} ${LAYER_WEIGHTS[l]}`).join(', ');
+const int = (x) => (x === null || x === undefined ? '—' : String(Math.round(x)));
+const hotT = (t) => t !== null && t !== undefined && t >= THEATER_MIN_T;
 
 export default function Dashboard() {
   const [pool, setPool] = useState('research');
@@ -31,194 +29,152 @@ export default function Dashboard() {
   }, [pool]);
 
   return (
-    <>
-      <div className="page-head with-actions">
-        <div>
-          <div className="eyebrow">UMUMIY KO‘RINISH · sergak-v2</div>
-          <h1 className="page-title">Boshqaruv paneli</h1>
-          <p className="page-desc">
-            Asosiy natija — har bir nazorat bo‘yicha: mavjudmi va amalda ishlaydimi.
-            Sayt darajasidagi P, E va T ikkinchi darajali, reyting uchun.
-          </p>
+    <div className="stats">
+      <section className="band band-surface">
+        <div className="stats-head">
+          <div>
+            <h1 className="t-sarlavha-sahifa">Qaysi himoya faqat nomida bor</h1>
+            {data && <p className="sec-desc">{summaryLine(data)}</p>}
+          </div>
+          <div className="segmented" role="tablist" aria-label="Ma’lumotlar hovuzi">
+            {[['research', 'Tadqiqot'], ['public', 'Ochiq skanlar']].map(([k, l]) => (
+              <button key={k} type="button" role="tab" aria-selected={pool === k}
+                      className={pool === k ? 'active' : ''} onClick={() => setPool(k)}>{l}</button>
+            ))}
+          </div>
         </div>
-        <div className="segmented" role="tablist" aria-label="Ma’lumotlar hovuzi">
-          {[['research', 'Research'], ['public', 'Ochiq skanlar']].map(([k, l]) => (
-            <button
-              key={k}
-              role="tab"
-              aria-selected={pool === k}
-              className={pool === k ? 'active' : ''}
-              onClick={() => setPool(k)}
-            >{l}</button>
-          ))}
-        </div>
-      </div>
-
-      {error && <ErrorBox>{error}</ErrorBox>}
-      {!data && !error && <Loading>Statistika yuklanmoqda…</Loading>}
-      {data && <DashboardBody data={data} pool={pool} />}
-    </>
+        {error && <ErrorBox>{error}</ErrorBox>}
+        {!data && !error && <Loading>Statistika yuklanmoqda…</Loading>}
+        {data && (
+          <>
+            {data.summary?.suppressed && <ErrorBox>{data.summary.reason}</ErrorBox>}
+            <OtherRulesNote n={data.n_other_rules} version={data.rules_version} />
+            <PerControl rows={data.per_control || []} />
+          </>
+        )}
+      </section>
+      {data && (
+        <section className="band band-page stats-grid">
+          <PEScatter sites={data.sites} pool={pool} nAnonymized={data.n_anonymized} />
+          <div>
+            <LayerTable rows={data.layers || []} />
+            <SectorTable rows={data.by_sector || []} />
+          </div>
+        </section>
+      )}
+    </div>
   );
+}
+
+function summaryLine(d) {
+  const parts = [`To‘plamda ${d.n_sites} sayt, ${d.n_complete} tasi to‘liq o‘lchangan.`];
+  const share = d.summary?.theater_share;
+  if (share !== null && share !== undefined) parts.push(`Saytlarning ${pct(share)} qismi soxta xavfsizlik zonasida.`);
+  return parts.join(' ');
 }
 
 export function OtherRulesNote({ n, version }) {
   if (!(n > 0)) return null;
-  return <div className="stat-note" style={{ marginBottom: 12 }}>{OTHER_RULES_NOTE(n, version)}</div>;
-}
-
-function DashboardBody({ data, pool }) {
-  const s = data.summary;
-  return (
-    <>
-      {s.suppressed && <ErrorBox>{s.reason}</ErrorBox>}
-      <OtherRulesNote n={data.n_other_rules} version={data.rules_version} />
-      <div className="grid grid-4" style={{ marginBottom: 16 }}>
-        <StatCard
-          value={data.n_complete}
-          label="To‘liq o‘lchangan saytlar"
-          note={`jami ${data.n_sites}; ${data.n_valid - data.n_complete} tasi to‘liq emas`}
-        />
-        <StatCard value={s.median_P?.toFixed(0) ?? '—'} label="Median P · nominal qamrov" note="nazoratlarning “mavjud” ulushi" />
-        <StatCard value={s.median_E?.toFixed(0) ?? '—'} label="Median E · samarali himoya" note="amalda ishlaydigan qismi" />
-        <StatCard
-          value={pct(s.theater_share)}
-          label={THEATER_ZONE_LABEL}
-          note={`median T = ${fmtT(s.median_T)}`}
-          accent={s.theater_share > 0 ? 'var(--nominal-asosiy)' : undefined}
-        />
-      </div>
-
-      <PerControl rows={data.per_control} />
-
-      <div className="grid grid-3-2" style={{ marginTop: 16, marginBottom: 16 }}>
-        <PEScatter sites={data.sites} pool={pool} nAnonymized={data.n_anonymized} />
-        <div className="card">
-          <h2 className="card-title">Qatlamlar kesimida (median)</h2>
-          <div className="layer-stack">
-            {data.layers.map((l) => (
-              <div key={l.layer} className="layer-block">
-                <div className="layer-head">
-                  <span className="layer-tag">{LAYERS[l.layer]?.short}</span>
-                  <span>{LAYERS[l.layer]?.label}</span>
-                  <span className="mono muted small" style={{ marginLeft: 'auto' }}>T = {fmtT(l.median_T)}</span>
-                </div>
-                {l.median_P === null
-                  ? <div className="small muted">ma’lumot yo‘q</div>
-                  : <TheaterGauge P={l.median_P} E={l.median_E} T={l.median_T} compact />}
-              </div>
-            ))}
-          </div>
-          <div className="stat-note" style={{ marginTop: 10 }}>
-            Qatlam og‘irliklari: {LAYER_WEIGHTS_TEXT}; sezgirlik tahlili bilan asoslanadi.
-          </div>
-        </div>
-      </div>
-
-      <SectorTable rows={data.by_sector} />
-    </>
-  );
+  return <p className="sec-desc">{OTHER_RULES_NOTE(n, version)}</p>;
 }
 
 // ------------------------------------------------------------
-// Nazoratlar bo'yicha natijalar — og'irliksiz, dissertatsiyaning
-// asosiy topilmasi. "qisman yoki ishlamaydi" = nazorat bor, lekin q < 1.
+// Nazoratlar bo'yicha natijalar — og'irliksiz, asosiy topilma.
+// "Faqat nomida" = mavjud nazoratlarning qancha qismi to'liq ishlamaydi (q < 1).
 // ------------------------------------------------------------
 
 function PerControl({ rows }) {
-  const [asTable, setAsTable] = useState(false);
-
   return (
-    <div className="card">
-      <div className="card-head">
-        <h2 className="card-title" style={{ margin: 0 }}>Nazoratlar bo‘yicha natijalar</h2>
-        <div className="legend">
-          <span><i className="sw sw-ok" /> ishlaydi</span>
-          <span><i className="sw sw-nominal" /> qisman yoki ishlamaydi (bor, lekin q &lt; 1)</span>
-          <span><i className="sw sw-missing" /> yo‘q</span>
-          <span><i className="sw sw-na" /> taalluqli emas / o‘lchanmadi</span>
-        </div>
-        <button className="btn btn-ghost btn-sm" onClick={() => setAsTable((v) => !v)}>
-          {asTable ? 'Diagramma' : 'Jadval'}
-        </button>
+    <div className="pc">
+      <HatchDefs id="hatchStats" />
+      <div className="pc-row pc-header" aria-hidden="true">
+        <span>Nazorat</span>
+        <span className="pc-legend">
+          <span className="st st-ok"><span className="mark mark-ok" />Ishlaydi</span>
+          <span className="st st-broken"><span className="mark mark-broken" />Ishlamaydi</span>
+          <span className="st st-missing"><span className="mark mark-missing" />Yo‘q</span>
+          <span className="st st-not_applicable"><span className="mark mark-not_applicable" />Taalluqli emas</span>
+        </span>
+        <span className="pc-n">Saytlar soni</span>
+        <span className="pc-share">Faqat nomida</span>
       </div>
-
-      {asTable ? <PerControlTable rows={rows} /> : (
-        <div className="pc-grid">
-          {LAYER_ORDER.map((layer) => {
-            const list = rows.filter((r) => r.layer === layer);
-            if (!list.length) return null;
+      <table className="visually-hidden">
+        <caption>Nazoratlar bo‘yicha saytlar soni</caption>
+        <thead><tr><th>Nazorat</th><th>Ishlaydi</th><th>Qisman yoki ishlamaydi</th><th>Yo‘q</th><th>Taalluqli emas</th><th>O‘lchanmadi</th><th>Faqat nomida</th></tr></thead>
+        <tbody>
+          {rows.map((r) => {
+            const present = r.ok + r.misconfigured;
             return (
-              <div key={layer} className="pc-layer">
-                <div className="section-tag">{LAYERS[layer].label} qatlami</div>
-                {list.map((r) => <PerControlRow key={r.check_id} r={r} />)}
-              </div>
+              <tr key={r.check_id}>
+                <td>{CONTROLS[r.check_id]?.label || r.check_id}</td><td>{r.ok}</td><td>{r.misconfigured}</td>
+                <td>{r.missing}</td><td>{r.not_applicable}</td><td>{r.not_measured}</td>
+                <td>{present ? pct(r.misconfigured / present) : '—'}</td>
+              </tr>
             );
           })}
-        </div>
-      )}
-      <div className="stat-note" style={{ marginTop: 10 }}>
-        O‘ngdagi ustun — mavjud nazoratlarning qancha qismi amalda ishlamaydi:
-        (qisman yoki ishlamaydi) / (mavjud). Bu ko‘rsatkich og‘irliklarga bog‘liq emas.
+        </tbody>
+      </table>
+      <div aria-hidden="true">
+        {LAYER_ORDER.map((layer) => {
+          const list = rows.filter((r) => r.layer === layer);
+          if (!list.length) return null;
+          return (
+            <div key={layer} className="pc-layer">
+              <div className="pc-layer-name">{LAYERS[layer].label}</div>
+              {list.map((r) => <PerControlRow key={r.check_id} r={r} />)}
+            </div>
+          );
+        })}
       </div>
+      <p className="pc-foot">
+        “Faqat nomida” ustuni: mavjud nazoratlarning qancha qismi to‘liq ishlamaydi. Og‘irliklarga bog‘liq emas.
+      </p>
     </div>
   );
 }
 
 function PerControlRow({ r }) {
-  const seg = [
-    ['ok', r.ok], ['nominal', r.misconfigured], ['missing', r.missing],
-    ['na', r.not_applicable + r.not_measured],
-  ];
   const present = r.ok + r.misconfigured;
-  const nominalShare = present ? r.misconfigured / present : null;
-  const tip = `ishlaydi ${r.ok} · nominal ${r.misconfigured} · yo‘q ${r.missing}` +
-    (r.not_applicable ? ` · taalluqli emas ${r.not_applicable}` : '') +
-    (r.not_measured ? ` · o‘lchanmadi ${r.not_measured}` : '') + ` (n = ${r.n})`;
-
+  const share = present ? r.misconfigured / present : null;
+  const seg = [['ok', r.ok], ['nominal', r.misconfigured], ['missing', r.missing], ['na', r.not_applicable + r.not_measured]];
   return (
     <div className="pc-row">
-      <span className="pc-name mono">{CONTROLS[r.check_id]?.label || r.check_id}</span>
-      <div className="pc-bar" title={tip} aria-label={tip}>
+      <span className="pc-name">{CONTROLS[r.check_id]?.label || r.check_id}</span>
+      <span className="pc-bar">
         {seg.map(([k, v]) => v > 0 && (
-          <div key={k} className={`pc-seg pc-${k}`} style={{ flexGrow: v }}>
-            {v / r.n >= 0.14 && k !== 'na' && <span>{v}</span>}
-          </div>
+          <span key={k} className={`pc-seg pc-${k}`} style={{ flexGrow: v }}>
+            {k === 'nominal' && (
+              <svg width="100%" height="100%" preserveAspectRatio="none" focusable="false">
+                <rect width="100%" height="100%" fill="url(#hatchStats)" />
+              </svg>
+            )}
+          </span>
         ))}
-      </div>
-      <span className={`pc-share mono${nominalShare >= 0.5 ? ' hot' : ''}`}>
-        {nominalShare === null ? '—' : pct(nominalShare)}
       </span>
+      <span className="pc-n">{r.ok} / {r.misconfigured} / {r.missing}</span>
+      <span className={`pc-share${share >= 0.5 ? ' hot' : ''}`}>{share === null ? '—' : pct(share)}</span>
     </div>
   );
 }
 
-function PerControlTable({ rows }) {
+function LayerTable({ rows }) {
   return (
-    <div className="table-wrap"><table className="table">
-      <thead>
-        <tr>
-          <th>Nazorat</th><th>Qatlam</th><th>Ishlaydi</th><th>Nominal</th>
-          <th>Yo‘q</th><th>T/E emas</th><th>O‘lchanmadi</th><th>Nominal ulush</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => {
-          const present = r.ok + r.misconfigured;
-          return (
-            <tr key={r.check_id}>
-              <td className="mono">{CONTROLS[r.check_id]?.label || r.check_id}</td>
-              <td className="muted">{LAYERS[r.layer]?.label}</td>
-              <td className="mono">{r.ok}</td>
-              <td className="mono">{r.misconfigured}</td>
-              <td className="mono">{r.missing}</td>
-              <td className="mono">{r.not_applicable}</td>
-              <td className="mono">{r.not_measured}</td>
-              <td className="mono">{present ? pct(r.misconfigured / present) : '—'}</td>
+    <div className="mini-table">
+      <h2 className="t-sarlavha-bolim">Qatlamlar</h2>
+      <table className="table">
+        <thead><tr><th>Median</th><th className="num">P</th><th className="num">E</th><th className="num">T</th></tr></thead>
+        <tbody>
+          {rows.map((l) => (
+            <tr key={l.layer}>
+              <td>{LAYERS[l.layer]?.label || l.layer}</td>
+              <td className="num">{int(l.median_P)}</td>
+              <td className="num">{int(l.median_E)}</td>
+              <td className={`num${hotT(l.median_T) ? ' hot' : ''}`}>{fmtNum(l.median_T, 2)}</td>
             </tr>
-          );
-        })}
-      </tbody>
-    </table></div>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -227,74 +183,71 @@ function PerControlTable({ rows }) {
 // himoya; diagonaldan pastga masofa — soxta xavfsizlik.
 // ------------------------------------------------------------
 
-function PEScatter({ sites, pool, nAnonymized }) {
-  const pts = groupPoints(sites.filter((s) => s.complete !== false && s.P !== null));
-  const stacked = pts.some((p) => p.n > 1);
+// Soxta xavfsizlik zonasi: P ≥ THEATER_MIN_P va E ≤ (1 − THEATER_MIN_T)·P
+function Zone({ xAxisMap, yAxisMap }) {
+  const x = Object.values(xAxisMap || {})[0]?.scale;
+  const y = Object.values(yAxisMap || {})[0]?.scale;
+  if (!x || !y) return null;
   const k = 1 - THEATER_MIN_T;
+  const pts = [[THEATER_MIN_P, 0], [THEATER_MIN_P, THEATER_MIN_P * k], [100, 100 * k], [100, 0]]
+    .map(([p, e]) => `${x(p)},${y(e)}`).join(' ');
+  return (
+    <g className="zone">
+      <polygon points={pts} className="zone-fill" />
+      <text x={x(97)} y={y(4)} textAnchor="end" className="zone-label">Soxta xavfsizlik zonasi</text>
+    </g>
+  );
+}
 
-  // M2: ochiq skanlar hovuzi faqat jamlangan raqamlarni beradi
-  if (pool !== 'research') {
-    return (
-      <div className="card">
-        <h2 className="card-title">Saytlar: nominal qamrov (P) va samarali himoya (E)</h2>
-        <div className="small muted">ochiq skanlar bo‘yicha alohida saytlar ko‘rsatilmaydi</div>
-      </div>
-    );
-  }
+function Dot({ cx, cy, payload }) {
+  if (cx === undefined || cy === undefined) return null;
+  return payload.is_theater
+    ? <rect x={cx - 5} y={cy - 5} width={10} height={10} className="dot-hot" />
+    : <circle cx={cx} cy={cy} r={5.5} className="dot-ok" />;
+}
+
+function PEScatter({ sites, pool, nAnonymized }) {
+  // Faqat natijasi ochiq saytlar; anonimlashtirilganlar faqat jamlangan sonlarda.
+  const pts = groupPoints(openSites(sites).filter((s) => s.complete !== false && s.P !== null));
+  const stacked = pts.some((p) => p.n > 1);
 
   return (
-    <div className="card">
-      <h2 className="card-title">Saytlar: nominal qamrov (P) va samarali himoya (E)</h2>
-      <ResponsiveContainer width="100%" height={300}>
-        <ScatterChart margin={{ top: 8, right: 16, bottom: 22, left: -8 }}>
-          <CartesianGrid stroke="var(--chiziq-oddiy)" strokeDasharray="3 3" />
-          <XAxis
-            type="number" dataKey="P" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]}
-            tick={chartFont} tickLine={false} axisLine={{ stroke: 'var(--chiziq-kuchli)' }}
-            label={{ value: 'P — nominal qamrov', position: 'insideBottom', offset: -12, style: chartFont }}
-          />
-          <YAxis
-            type="number" dataKey="E" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]}
-            tick={chartFont} tickLine={false} axisLine={false}
-            label={{ value: 'E', angle: 0, position: 'insideTopLeft', offset: 12, style: chartFont }}
-          />
-          <ReferenceLine
-            segment={[{ x: 0, y: 0 }, { x: 100, y: 100 }]}
-            stroke="var(--matn-yordamchi)" strokeDasharray="4 4"
-            label={{ value: 'E = P', position: 'insideTopRight', style: { ...chartFont, fill: 'var(--matn-yordamchi)' } }}
-          />
-          <ReferenceLine
-            segment={[{ x: THEATER_MIN_P, y: THEATER_MIN_P * k }, { x: 100, y: 100 * k }]}
-            stroke="var(--nominal-asosiy)" strokeDasharray="2 3"
-          />
-          <ReferenceLine
-            segment={[{ x: THEATER_MIN_P, y: 0 }, { x: THEATER_MIN_P, y: THEATER_MIN_P * k }]}
-            stroke="var(--nominal-asosiy)" strokeDasharray="2 3"
-          />
-          <Tooltip cursor={false} content={<SiteTip />} />
-          <Scatter data={pts} isAnimationActive={false}>
-            {pts.map((p) => (
-              <Cell
-                key={`${p.P}|${p.E}`}
-                fill={p.is_theater ? 'var(--nominal-asosiy)' : 'var(--urgu-asosiy)'}
-                stroke="var(--fon-sirt)" strokeWidth={2} r={6}
-              />
-            ))}
-            {/* Cell'ning oq konturi label'ga ham o'tadi va matnni yopadi — o'chiriladi */}
-            <LabelList dataKey="label" position="right" offset={8} stroke="none"
-                       style={{ ...chartFont, fill: 'var(--matn-asosiy)', fontWeight: 600, stroke: 'none' }} />
-          </Scatter>
-        </ScatterChart>
-      </ResponsiveContainer>
-      <div className="legend" style={{ marginTop: 2 }}>
-        <span><i className="sw dot-sw" style={{ background: 'var(--urgu-asosiy)' }} /> sayt</span>
-        <span><i className="sw dot-sw" style={{ background: 'var(--nominal-asosiy)' }} /> soxta xavfsizlik zonasida</span>
-        <span className="muted">qizil chiziq ostidagi soha — P ≥ {THEATER_MIN_P}, T ≥ {THEATER_MIN_T}</span>
-        {stacked && <span className="muted">×n — P va E bir xil n ta sayt bitta nuqtada</span>}
-      </div>
-      {nAnonymized > 0 && (
-        <div className="stat-note" style={{ marginTop: 8 }}>{ANON_NOTE(nAnonymized)}</div>
+    <div className="scatter">
+      <h2 className="t-sarlavha-bolim">Saytlar bo‘yicha P va E</h2>
+      {pool !== 'research' ? (
+        <p className="sec-desc">Ochiq skanlar bo‘yicha alohida saytlar ko‘rsatilmaydi — faqat jamlangan sonlar.</p>
+      ) : (
+        <>
+          <p className="sec-desc">Faqat natijasi ochiq saytlar. Qolganlari jamlangan sonlarga kiradi, alohida ko‘rsatilmaydi.</p>
+          <div className="scatter-box" role="img"
+               aria-label={`Sochilma diagramma: ${pts.reduce((a, p) => a + p.n, 0)} ta ochiq sayt, ulardan ${pts.filter((p) => p.is_theater).reduce((a, p) => a + p.n, 0)} tasi soxta xavfsizlik zonasida`}>
+            <ResponsiveContainer width="100%" height={340}>
+              <ScatterChart margin={{ top: 8, right: 12, bottom: 4, left: -6 }}>
+                <CartesianGrid stroke="var(--chiziq-oddiy)" />
+                <XAxis type="number" dataKey="P" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]}
+                  tick={chartFont} tickLine={false} axisLine={{ stroke: 'var(--chiziq-kuchli)' }} />
+                <YAxis type="number" dataKey="E" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]}
+                  tick={chartFont} tickLine={false} axisLine={false}
+                  label={{ value: 'Samarali himoya, E', position: 'insideTopLeft', offset: 14, dx: 40, style: chartFont }} />
+                <Customized component={Zone} />
+                <ReferenceLine segment={[{ x: 0, y: 0 }, { x: 100, y: 100 }]} stroke="var(--chiziq-kuchli)" strokeDasharray="4 4"
+                  label={{ value: 'E = P', position: 'insideLeft', style: chartFont }} />
+                <Tooltip cursor={false} content={<SiteTip />} />
+                <Scatter data={pts} isAnimationActive={false} shape={<Dot />}>
+                  {pts.map((p) => <Cell key={`${p.P}|${p.E}`} />)}
+                </Scatter>
+              </ScatterChart>
+            </ResponsiveContainer>
+            <div className="scatter-xlabel" aria-hidden="true">Nominal qamrov, P</div>
+          </div>
+          <div className="pc-legend scatter-legend">
+            <span className="st"><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="5" className="dot-ok" /></svg>sayt</span>
+            <span className="st st-broken"><svg width="10" height="10" aria-hidden="true"><rect width="10" height="10" className="dot-hot" /></svg>soxta xavfsizlik zonasida</span>
+            {stacked && <span className="muted">bir nuqtada bir necha sayt bo‘lsa, soni maslahatda</span>}
+          </div>
+        </>
       )}
+      {nAnonymized > 0 && <p className="pc-foot">{ANON_NOTE(nAnonymized)}</p>}
     </div>
   );
 }
@@ -318,37 +271,30 @@ function SiteTip({ active, payload }) {
 }
 
 function SectorTable({ rows }) {
+  if (!rows.length) return null;
   return (
-    <div className="card">
-      <div className="card-head">
-        <h2 className="card-title" style={{ margin: 0 }}>Sektorlar kesimida</h2>
-        <ThresholdNote />
-        <Link to="/reyting" className="small" style={{ marginLeft: 'auto' }}>Saytlar reytingi →</Link>
-      </div>
-      <div className="table-wrap"><table className="table">
-        <thead>
-          <tr><th>Sektor</th><th>n</th><th>Median P</th><th>Median E</th><th>Median T</th><th>Soxta xavfsizlik</th></tr>
-        </thead>
+    <div className="mini-table">
+      <h2 className="t-sarlavha-bolim">Sektorlar</h2>
+      <table className="table">
+        <thead><tr><th>Median</th><th className="num">P</th><th className="num">E</th><th className="num">T</th></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.sector} title={r.suppressed ? r.reason : undefined}>
-              <td>{r.sector}{r.suppressed && <span className="muted small"> · yashirilgan</span>}</td>
-              <td className="mono">{r.n ?? '—'}</td>
-              <td className="mono">{r.median_P?.toFixed(1) ?? '—'}</td>
-              <td className="mono">{r.median_E?.toFixed(1) ?? '—'}</td>
-              <td className="mono">{fmtT(r.median_T)}</td>
               <td>
-                <span className="mono">{pct(r.theater_share)}</span>
-                <span className="share-bar"><i style={{ width: r.theater_share === null ? 0 : pct(r.theater_share) }} /></span>
+                {r.sector}{r.n !== null && r.n !== undefined && `, ${r.n} sayt`}
+                {r.suppressed && <span className="muted"> · yashirilgan</span>}
               </td>
+              <td className="num">{int(r.median_P)}</td>
+              <td className="num">{int(r.median_E)}</td>
+              <td className={`num${hotT(r.median_T) ? ' hot' : ''}`}>{fmtNum(r.median_T, 2)}</td>
             </tr>
           ))}
         </tbody>
-      </table></div>
-      <div className="stat-note" style={{ marginTop: 8 }}>
-        Sektor ichidagi n kichik — median va ulushlar tavsifiy, xulosa uchun yetarli emas.
-      </div>
+      </table>
+      <p className="pc-foot">
+        Sektorlarda saytlar kam, shuning uchun bu sonlar faqat tavsif uchun.{' '}
+        <Link to="/reyting">Saytlar reytingi</Link>
+      </p>
     </div>
   );
 }
-

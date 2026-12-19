@@ -103,3 +103,10 @@ export function printMeta(report, meta, input) {
     ['scan_id', meta?.scan_id || '— (demo)', true],
   ];
 }
+
+// Chop etilgan sahifa oxiridagi izoh (Figma A4): versiyalar va skan raqami bilan.
+export function printNote(report, meta) {
+  const ver = [`sergak ${report?.engine_version || '—'}`, report?.rules_version || 'qoidalar noma’lum'];
+  if (meta?.scan_id) ver.push(`skan ${meta.scan_id}`);
+  return `${PRINT_NOTE.replace(/ sergak\.dev$/, '')} ${ver.join(', ')}. sergak.dev`;
+}

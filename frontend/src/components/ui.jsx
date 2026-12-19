@@ -1,6 +1,6 @@
 // Umumiy komponentlar — sergak-v2
 
-import { STATUS, fmtT, statusKey, THEATER_MIN_P, THEATER_MIN_T } from '../model';
+import { STATUS, statusKey } from '../model';
 
 export { formatDate } from '../model';
 
@@ -42,62 +42,51 @@ export function AnonPill() {
   return <span className="pill anon">anonim</span>;
 }
 
-// ------------------------------------------------------------
-// Imzo element: P (nominal qamrov) va E (samarali himoya).
-// Orasidagi shtrixli oraliq — P−E, ya'ni "ko'rinadigan, lekin
-// ishlamaydigan" himoya. T = (P−E)/P.
-// ------------------------------------------------------------
-
-export function TheaterGauge({ P, E, T, compact }) {
-  const gap = Math.max(0, P - E);
-  return (
-    <div className={`theater-gauge${compact ? ' compact' : ''}`}>
-      <div className="gauge-row">
-        <div className="gauge-label"><b>P</b>{!compact && ' · nominal qamrov'}</div>
-        <div className="gauge-track">
-          <div className="gauge-fill nominal" style={{ width: `${P}%` }} />
-        </div>
-        <div className="gauge-value">{P.toFixed(0)}</div>
-      </div>
-      <div className="gauge-row">
-        <div className="gauge-label"><b>E</b>{!compact && ' · samarali himoya'}</div>
-        <div className="gauge-track">
-          <div className="gauge-fill functional" style={{ width: `${E}%` }} />
-          {gap > 0.5 && (
-            <div
-              className="gap-band-inline"
-              style={{ left: `${E}%`, width: `${gap}%` }}
-              title={`P − E = ${gap.toFixed(1)}`}
-            />
-          )}
-        </div>
-        <div className="gauge-value">{E.toFixed(0)}</div>
-      </div>
-      {!compact && (
-        <div className="gauge-foot">
-          <span className="gap-swatch" aria-hidden="true" />
-          <span>
-            P − E = <b className="mono">{gap.toFixed(1)}</b> · soxta xavfsizlik indeksi{' '}
-            <b className="mono">T = {fmtT(T)}</b>
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function ThresholdNote() {
-  return (
-    <span className="stat-note">
-      Chegara: P ≥ {THEATER_MIN_P} va T ≥ {THEATER_MIN_T} (dastlabki qiymat, kalibrlanadi)
-    </span>
-  );
-}
-
 export function Loading({ children }) {
   return <div className="progress-line"><span className="spinner" /> {children}</div>;
 }
 
 export function ErrorBox({ children }) {
   return <div className="error-box" role="alert">{children}</div>;
+}
+
+// ------------------------------------------------------------
+// Xabar (Figma "Xabar": Ma'lumot / Ogohlantirish / Xato): belgi, sarlavha, matn,
+// ixtiyoriy amal. role: status (ma'lumot) yoki alert (xato) — chaqiruvchi tanlaydi.
+// ------------------------------------------------------------
+
+function NoticeIcon({ tone }) {
+  return (
+    <svg className="notice-icon icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {tone === 'warn' && <><path d="M12 3.5 2.8 19.5h18.4z" /><path d="M12 10v4.5M12 17v.01" /></>}
+      {tone === 'error' && <><circle cx="12" cy="12" r="9" /><path d="M9 9l6 6M15 9l-6 6" /></>}
+      {tone === 'info' && <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" /></>}
+    </svg>
+  );
+}
+
+export function Notice({ tone = 'info', title, children, action, role, className = '' }) {
+  return (
+    <div className={`notice notice-${tone} ${className}`} role={role}>
+      <NoticeIcon tone={tone} />
+      <div className="notice-body">
+        {title && <div className="notice-title">{title}</div>}
+        {children && <div className="notice-text">{children}</div>}
+      </div>
+      {action && <div className="notice-action">{action}</div>}
+    </div>
+  );
+}
+
+// Holat belgisi (Figma "Holat"): kichik namuna + yorliq, rang va shakl bilan.
+export function StatusMark({ status, q }) {
+  const key = statusKey(status, q);
+  const s = STATUS[key] || { label: status };
+  const label = s.label.charAt(0).toUpperCase() + s.label.slice(1);
+  return (
+    <span className={`st st-${key}`}>
+      <span className={`mark mark-${key}`} aria-hidden="true" />
+      {label}
+    </span>
+  );
 }

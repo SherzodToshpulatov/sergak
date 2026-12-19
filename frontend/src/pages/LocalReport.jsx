@@ -5,7 +5,9 @@
 // Fayl ishonchsiz: har bir qiymat React matn tuguni sifatida chiqadi. Bu faylda
 // dangerouslySetInnerHTML, <a>/href va boshqa "bosiladigan" URL yo'q (testda tekshiriladi).
 import { Component, useRef, useState } from 'react';
-import { ErrorBox, QualityPips, StatusChip } from '../components/ui';
+import { ErrorBox, Notice, QualityPips, StatusChip } from '../components/ui';
+import { CONTROLS, fmtNum } from '../model';
+import { HatchDefs } from '../components/ProtectionStrip';
 import { CLIP, MSG_NOT_SENT, ReportError, clip, readReportFile } from '../local-report';
 import { sanitize, visible } from '../visible';
 import { Report } from './Scan';
@@ -41,24 +43,25 @@ export default function LocalReport() {
     }
   }
 
+  const reset = () => { setLoaded(null); setError(''); };
+
+  if (loaded) return <LocalReportView {...loaded} onReset={reset} />;
+
   return (
-    <>
-      <div className="page-head">
-        <div className="eyebrow">LOKAL KO‘RUVCHI</div>
-        <h1 className="page-title">Hisobotni ochish</h1>
-        <p className="page-desc">
-          <code className="mono">sergak passive --json</code> yoki{' '}
-          <code className="mono">sergak active --json</code> chiqargan faylni tanlang.{' '}
-          <strong>{MSG_NOT_SENT}</strong>
-        </p>
-      </div>
+    <section className="band band-page local">
+      <h1 className="t-sarlavha-sahifa">Hisobotni ochish</h1>
+      <p className="sec-desc">Terminaldagi Sergak chiqargan JSON faylni shu yerda ko‘ring. {MSG_NOT_SENT}</p>
 
       <div
-        className={`card dropzone no-print${over ? ' over' : ''}`}
+        className={`dropzone no-print${over ? ' over' : ''}`}
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); open(e.dataTransfer?.files?.[0]); }}
       >
+        <svg className="icon drop-icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M4 14v5h16v-5" />
+        </svg>
+        <div className="drop-title">JSON faylni shu yerga tashlang</div>
         <input
           ref={picker}
           id="report-file"
@@ -68,35 +71,55 @@ export default function LocalReport() {
           onChange={(e) => open(e.target.files?.[0])}
         />
         <label className="btn btn-primary" htmlFor="report-file">JSON faylni tanlash</label>
-        <span className="small muted">yoki faylni shu yerga sudrab tashlang</span>
         {busy && <span className="small muted" role="status">O‘qilmoqda…</span>}
       </div>
-      {error && <div className="banner-gap"><ErrorBox>{error}</ErrorBox></div>}
+      {error && (
+        <Notice tone="error" role="alert" title="Faylni ochib bo‘lmadi" className="local-error">{error}</Notice>
+      )}
 
-      {loaded && <LocalReportView {...loaded} />}
-    </>
+      <div className="howto">
+        <div>
+          <h2>Passiv hisobot</h2>
+          <pre className="sent mono">sergak passive https://example.uz --json</pre>
+          <p>sergak.dev dagi skan bilan bir xil tekshiruv.</p>
+        </div>
+        <div>
+          <h2>Aktiv hisobot</h2>
+          <pre className="sent mono">sergak active https://example.uz --json</pre>
+          <p>Faqat tekshirishga ruxsatingiz bor saytda ishlating. Aktiv skan sergak.dev serverida ishlamaydi.</p>
+        </div>
+      </div>
+    </section>
   );
 }
 
 // Boshqaruv/bidi belgilari shu yerda — render paytida — ko'rinadigan qilinadi; `report`
 // va `bytes` (asl fayl) o'zgarmaydi: "JSON yuklab olish" faylni baytma-bayt qaytaradi.
-export function LocalReportView({ name, kind, report, warnings, bytes }) {
+export function LocalReportView({ name, kind, report, warnings, bytes, onReset }) {
   const ev = kind === 'active' ? null : report.evidence;
+  const origin = (
+    <div className="local-file">
+      Lokal fayldan ochildi: <span className="mono break">{visible(name)}</span> ·{' '}
+      {kind === 'active' ? 'aktiv skan hisoboti' : 'passiv skan hisoboti'} · serverga yuborilmagan
+    </div>
+  );
+  const again = onReset && (
+    <button type="button" className="btn btn-ghost no-print" onClick={onReset}>Boshqa faylni ochish</button>
+  );
+  const notes = warnings.map((w) => <Notice key={w} tone="warn" role="status" className="warn-box">{visible(w)}</Notice>);
   return (
     <RenderGuard key={name}>
-      <div className="local-file small muted">
-        Fayl: <span className="mono break">{visible(name)}</span> ·{' '}
-        {kind === 'active' ? 'aktiv skan hisoboti' : 'passiv skan hisoboti'} · faqat shu brauzerda
-      </div>
-      {warnings.map((w) => <div key={w} className="warn-box" role="status">{visible(w)}</div>)}
       {kind === 'active'
-        ? <ActiveReport report={sanitize(report)} />
+        ? <ActiveReport report={sanitize(report)} origin={origin} action={again} notices={notes} />
         : (
           <Report
             report={report}
             input={ev.requested_url || ev.final_url || ev.url || ''}
             meta={null}
             source={bytes}
+            origin={origin}
+            action={again}
+            notices={notes}
           />
         )}
     </RenderGuard>
@@ -115,7 +138,9 @@ class RenderGuard extends Component {
   }
 
   render() {
-    return this.state.failed ? <ErrorBox>{MSG_RENDER_FAILED}</ErrorBox> : this.props.children;
+    return this.state.failed
+      ? <div className="page"><ErrorBox>{MSG_RENDER_FAILED}</ErrorBox></div>
+      : this.props.children;
   }
 }
 
@@ -141,20 +166,19 @@ export function ConfidenceChip({ value }) {
   return <span className={`chip chip-${c.tone}`}>{c.label}</span>;
 }
 
-function Flag({ ok, label }) {
-  return (
-    <span className={`flag ${ok ? 'flag-ok' : 'flag-no'}`}>
-      <span aria-hidden="true">{ok ? '✓' : '✕'}</span> {label}
-    </span>
-  );
-}
-
 const g = (x) => (x == null ? '—' : String(x));
 
-export function ActiveReport({ report }) {
+function activeSummary(cov) {
+  if (!cov || cov.value == null) return 'Sayt bo‘ylab himoya qamrovini hisoblab bo‘lmadi';
+  const pct = Math.round(cov.value * 100);
+  if (pct <= 0) return 'Bosh sahifadagi himoya boshqa sahifalarda ham saqlanadi';
+  return `Bosh sahifadagi himoyaning ${pct} foizi boshqa sahifalarda yo‘qoladi`;
+}
+
+export function ActiveReport({ report, origin, action, notices }) {
   const { target, scope, budget, coverage: cov } = report;
   const signals = report.a2.filter((f) => f.status === 'misconfigured').length;
-  const origin = [
+  const origin2 = [
     ['plugin_version', report.plugin_version],
     ['rules_version', report.rules_version || '—'],
     ['active_rules_version', report.active_rules_version],
@@ -167,86 +191,113 @@ export function ActiveReport({ report }) {
   ];
 
   return (
-    <>
-      <div className="card" style={{ marginBottom: 16 }}>
+    <article className="report active-report">
+      <HatchDefs id="hatchActive" />
+      <section className="band band-surface">
         <div className="report-head">
-          <div style={{ minWidth: 0 }}>
-            <div className="mono report-url break">{target.requested || target.host || '—'}</div>
-            <div className="small muted">aktiv skan (sergak-active) · kelib chiqishi</div>
-            <dl className="kv">
-              {origin.map(([k, v]) => (
-                <div key={k}><dt className="mono">{k}</dt><dd className="mono"><LongText value={v} /></dd></div>
-              ))}
-            </dl>
-            <div className="flags">
-              <Flag ok={report.complete} label="complete" />
-              {report.stop_reason && <span className="pill">to‘xtash sababi: <LongText value={report.stop_reason} /></span>}
-            </div>
+          <div className="report-id">
+            <div className="t-kod-katta report-host break">{target.host || target.requested || '—'}</div>
+            <div className="report-meta">{origin}</div>
           </div>
-          <div className="t-big">
-            <div className="t-num mono">{cov?.value == null ? '—' : cov.value.toFixed(2)}</div>
-            <div className="t-cap">{cov?.label || 'T_cov(page)'}</div>
-          </div>
+          {action}
         </div>
-        {!report.complete && (
-          <div className="warn-box">Skan to‘liq emas: ba’zi tekshiruvlar o‘lchanmagan bo‘lishi mumkin.</div>
-        )}
-      </div>
+        <div className="report-notices">
+          {notices}
+          {!report.complete && (
+            <Notice tone="warn" title="To‘liq bo‘lmagan skan" className="warn-box">
+              Ba’zi tekshiruvlar o‘lchanmagan bo‘lishi mumkin.
+              {report.stop_reason && <> To‘xtash sababi: <LongText value={report.stop_reason} /></>}
+            </Notice>
+          )}
+        </div>
+        <h1 className="t-sarlavha-katta report-title">{activeSummary(cov)}</h1>
+        <dl className="big-numbers">
+          <div>
+            <dd className="t-raqam-katta">{cov?.E == null ? '—' : fmtNum(cov.E)}</dd>
+            <dt className="big-label">Bosh sahifada himoya, E</dt>
+            <dd className="big-note">Faqat bosh sahifani ko‘radigan skaner shu sonni beradi.</dd>
+          </div>
+          <div>
+            <dd className="t-raqam-katta num-e">{cov?.E_act == null ? '—' : fmtNum(cov.E_act)}</dd>
+            <dt className="big-label">Sayt bo‘ylab himoya</dt>
+            <dd className="big-note">Boshqa sahifalardagi izchillik hisobga olingan E.</dd>
+          </div>
+          <div>
+            <dd className={`t-raqam-katta${cov?.value > 0 ? ' num-t-hot' : ''}`}>{cov?.value == null ? '—' : fmtNum(cov.value, 2)}</dd>
+            <dt className="big-label">Qamrov indeksi, {cov?.label || 'T_cov(page)'}</dt>
+            <dd className="big-note">
+              Bosh sahifada ishlaydigan himoyaning sayt bo‘ylab saqlanmagan ulushi. P, E, T ga qo‘shilmaydi.
+              {cov?.value == null && cov && <> Qiymat hisoblanmadi{cov.reason && <>: <LongText value={cov.reason} /></>}.</>}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
-      <div className="card" style={{ marginBottom: 16 }}>
-        <h2 className="card-title">T_cov(page) — sahifa nazoratlari qamrovi</h2>
-        {!cov ? <div className="small muted">hisobotda coverage yo‘q</div> : (
-          <>
-            <div className="mono small">
-              {cov.value == null
-                ? <>hisoblanmadi{cov.reason && <> (<LongText value={cov.reason} />)</>}</>
-                : <>{cov.label} = {cov.value.toFixed(2)}</>}
-              {' '}· E = {g(cov.E)} · E_act = {g(cov.E_act)} · {cov.variants} ta variant
-            </div>
-            {cov.c.length > 0 && (
-              <div className="table-wrap">
-                <table className="table">
-                  <thead><tr><th>nazorat</th><th>c_k</th><th>izchil / o‘lchangan</th></tr></thead>
-                  <tbody>
-                    {cov.c.map((r) => (
-                      <tr key={r.id}>
-                        <td className="mono">{r.id}</td>
-                        <td className="mono">{r.c}</td>
-                        <td className="mono">{r.consistent} / {r.measured}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            <div className="stat-note">
-              Ko‘lam: faqat sahifa nazoratlari (TLS/DNS kirmaydi). Bu passiv T emas; A1 va A2
-              topilmalari T_cov ga ham, P/E/T ga ham kirmaydi.
-            </div>
-          </>
+      <section className="band band-page">
+        <h2 className="t-sarlavha-bolim">Himoya qayerda yo‘qoladi</h2>
+        <p className="sec-desc">
+          Har bir nazorat {cov?.variants ? `${cov.variants} ta sahifa varianti` : 'sahifa variantlari'} bo‘yicha bosh
+          sahifa bilan solishtiriladi. Shtrix: bosh sahifada ishlaydi, boshqa sahifada saqlanmagan.
+          Ko‘lam: faqat sahifa nazoratlari (TLS/DNS kirmaydi).
+        </p>
+        {!cov ? <p className="muted">Hisobotda qamrov (coverage) ma’lumoti yo‘q.</p> : !cov.c.length ? <p className="muted">Qamrov jadvali bo‘sh.</p> : (
+          <table className="table cov-table">
+            <thead><tr><th>Nazorat</th><th>Sahifalar</th><th className="num">c_k</th><th className="num">Saqlangan</th></tr></thead>
+            <tbody>
+              {cov.c.map((r) => {
+                const lost = Math.max(0, r.measured - r.consistent);
+                return (
+                  <tr key={r.id}>
+                    <td>{CONTROLS[r.id]?.label || r.id}<span className="visually-hidden"> ({r.id})</span></td>
+                    <td className="cov-td" aria-hidden="true"><div className="cov-cells">
+                      {Array.from({ length: r.measured }, (_, i) => (
+                        <span key={i} className={i < r.consistent ? 'cell-ok' : 'cell-lost'}>
+                          {i >= r.consistent && (
+                            <svg width="100%" height="100%" preserveAspectRatio="none" focusable="false">
+                              <rect width="100%" height="100%" fill="url(#hatchActive)" />
+                            </svg>
+                          )}
+                        </span>
+                      ))}
+                    </div></td>
+                    <td className="num mono">{r.c}</td>
+                    <td className={`num${lost ? ' hot' : ''}`}>{r.consistent} / {r.measured}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
-      </div>
+        <p className="pc-foot">A1 va A2 topilmalari qamrov indeksiga ham, P/E/T ga ham kirmaydi.</p>
 
-      <div className="card">
-        <Group title="A0 · izchillik" items={report.a0} kind="a0" />
-        <Group title="A1 · konfiguratsiya nuqsonlari" items={report.a1} kind="a1" />
+        <Group title="Izchillik tekshiruvlari (A0)" items={report.a0} kind="a0" />
+        <Group title="Konfiguratsiya nuqsonlari (A1)" items={report.a1} kind="a1" />
         <Group
-          title={`A2 · zaiflik signallari (${signals} ta signal)`}
+          title={`Zaiflik signallari (A2): ${signals} ta signal`}
           items={report.a2}
           kind="a2"
           note="Signal — isbot emas: har bir signal ishonch darajasi bilan beriladi va qo‘lda tasdiqlanishi kerak."
         />
-      </div>
-    </>
+      </section>
+
+      <section className="band band-surface">
+        <h2 className="t-sarlavha-bolim">Tekshiruv doirasi va versiyalar</h2>
+        <dl className="kv facts-grid">
+          {origin2.map(([k, v]) => (
+            <div key={k}><dt className="mono">{k}</dt><dd className="mono"><LongText value={v} /></dd></div>
+          ))}
+        </dl>
+      </section>
+    </article>
   );
 }
 
 function Group({ title, items, kind, note }) {
   if (!items.length) return null;
   return (
-    <div>
-      <div className="section-tag">{title}</div>
-      {note && <div className="small muted" style={{ margin: '0 4px 6px' }}>{note}</div>}
+    <div className="active-group">
+      <h2 className="t-sarlavha-bolim">{title}</h2>
+      {note && <p className="sec-desc">{note}</p>}
       {items.map((f, i) => <ActiveFinding key={`${f.check_id}:${i}`} f={f} kind={kind} />)}
     </div>
   );
