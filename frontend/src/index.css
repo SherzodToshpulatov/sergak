@@ -828,6 +828,11 @@ code { font-size: 0.92em; }
 .scatter-xlabel { text-align: right; font: var(--matn-kichik); font-size: 12px; color: var(--matn-ikkinchi); margin: var(--oraliq-4) 12px 0 0; }
 .rank-table { min-width: 760px; }
 
+.report-next h2 { margin: 0 0 var(--oraliq-16); }
+.scan-form-compact { max-width: 640px; }
+.scan-form-compact .input { height: 48px; font-size: 15px; }
+.scan-form-compact .btn { min-height: 48px; }
+
 /* ---------- Moslashuvchanlik ---------- */
 
 @media screen and (max-width: 1000px) {
@@ -887,6 +892,8 @@ code { font-size: 0.92em; }
 
   /* yuqori/pastki panel, tugmalar, formalar, banner'lar — hisobotga tegishli emas */
   .topbar, .footer, .skip-link, .no-print, .banner, .error-box, button.btn, form, .caret { display: none !important; }
+  /* yangi skan: 'Boshqa saytni skan qilish' tugmasi va hisobot ostidagi forma */
+  .new-scan-btn, .report-next, .scan-form, .hero-note { display: none !important; }
   .app { display: block; min-height: 0; }
   .topbar { position: static; }
   .main { padding: 0; max-width: none; }

@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { RULES_VERSION } from '../model';
+import { newScanTarget } from '../scan-nav';
 import { effectiveTheme, toggleTheme } from '../theme';
 
 export const NAV = [
@@ -57,13 +58,14 @@ function MenuIcon({ open }) {
 }
 
 export default function TopBar() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const [theme, toggle] = useTheme();
   const [open, setOpen] = useState(false);
   const btn = useRef(null);
   const dark = theme === 'dark';
 
-  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => { setOpen(false); }, [location.key]);     // har o'tishda (/ -> / ham)
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {
@@ -73,11 +75,14 @@ export default function TopBar() {
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
+  // "Skan" va logotip: hisobot ochiq bo'lsa ham / ga, bo'sh va fokusdagi forma (scan-nav.js)
+  const scan = newScanTarget(location);
   const links = NAV.map((item) => {
     const active = isActive(item, pathname);
+    const extra = item.to === '/' ? { state: scan.state, replace: scan.replace } : {};
     return (
       <li key={item.to}>
-        <Link to={item.to} className={`top-link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
+        <Link to={item.to} {...extra} className={`top-link${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
           {item.label}
         </Link>
       </li>
@@ -87,7 +92,7 @@ export default function TopBar() {
   return (
     <header className="topbar">
       <div className="topbar-in">
-        <Link to="/" className="logo-link" aria-label="Sergak — bosh sahifa"><Logo /></Link>
+        <Link to="/" state={scan.state} replace={scan.replace} className="logo-link" aria-label="Sergak — bosh sahifa"><Logo /></Link>
         <nav className="top-nav" aria-label="Asosiy navigatsiya">
           <ul>{links}</ul>
         </nav>

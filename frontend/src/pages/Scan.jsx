@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { openScan, runScan } from '../api/client';
 import { copyText, scanLink, scanPath } from '../report-export';
 import { CONTROLS, LAYERS } from '../model';
@@ -7,6 +7,7 @@ import ProtectionStrip, { Swatch, HatchDefs } from '../components/ProtectionStri
 import { Report } from '../components/Report';
 import { StateNotice } from '../components/ui';
 import { STATE, scanErrorState } from '../messages';
+import { homeView, newScanTarget, resultNav } from '../scan-nav';
 
 export { PrintHeader, Report, ReportActions } from '../components/Report';
 
@@ -98,7 +99,47 @@ const STATE_CARDS = [
   { kind: 'missing', title: 'Yo‘q', code: 'Permissions-Policy', text: 'Sayt bu sozlamani umuman yubormaydi.' },
 ];
 
-function Home({ url, setUrl, error, onSubmit, onRetry, onNew }) {
+// Manzil formasi — bosh sahifada va hisobot oxirida (compact) aynan shu komponent:
+// bir xil tekshiruv (Scan.start) va xato matnlari (src/messages.js).
+// focusKey o'zgarsa (yangi skan) — maydon fokusga olinadi.
+export function ScanForm({ url, setUrl, error, onSubmit, compact = false, focusKey = null }) {
+  const input = useRef(null);
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const errId = `manzil-xato-${uid}`;
+  const noteId = `manzil-izoh-${uid}`;
+  useEffect(() => {
+    if (focusKey) input.current?.focus();
+  }, [focusKey]);
+  return (
+    <>
+      <form className={`scan-form no-print${compact ? ' scan-form-compact' : ''}`} noValidate
+            onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
+        <div className={`field${error?.field ? ' field-error' : ''}`}>
+          <input
+            ref={input}
+            className="input"
+            inputMode="url"
+            autoComplete="url"
+            spellCheck="false"
+            placeholder="example.uz"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            aria-label="Skan qilinadigan sayt manzili"
+            aria-invalid={error?.field ? true : undefined}
+            aria-describedby={error?.field ? errId : noteId}
+          />
+          {error?.field && <div id={errId} className="field-msg" role="alert">{error.text}</div>}
+        </div>
+        <button className={`btn btn-primary${compact ? '' : ' btn-lg'}`} type="submit">Skanni boshlash</button>
+      </form>
+      <p id={noteId} className="hero-note no-print">
+        Oddiy HTTP so‘rovlari, TLS ulanishi va ochiq DNS yozuvlari tekshiriladi. Saytga hujum yuborilmaydi.
+      </p>
+    </>
+  );
+}
+
+function Home({ url, setUrl, error, onSubmit, onRetry, onNew, focusKey }) {
   const hatchId = 'hatchHome';
   return (
     <>
@@ -108,27 +149,7 @@ function Home({ url, setUrl, error, onSubmit, onRetry, onNew }) {
           Sergak har bir xavfsizlik sozlamasiga ikki savol beradi: u bormi va amalda ishlaydimi.
           Ikkalasi orasidagi farq soxta xavfsizlikdir.
         </p>
-        <form className="scan-form" noValidate onSubmit={(e) => { e.preventDefault(); onSubmit(); }}>
-          <div className={`field${error?.field ? ' field-error' : ''}`}>
-            <input
-              className="input"
-              inputMode="url"
-              autoComplete="url"
-              spellCheck="false"
-              placeholder="example.uz"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              aria-label="Skan qilinadigan sayt manzili"
-              aria-invalid={error?.field ? true : undefined}
-              aria-describedby={error?.field ? 'manzil-xato' : 'manzil-izoh'}
-            />
-            {error?.field && <div id="manzil-xato" className="field-msg" role="alert">{error.text}</div>}
-          </div>
-          <button className="btn btn-primary btn-lg" type="submit">Skanni boshlash</button>
-        </form>
-        <p id="manzil-izoh" className="hero-note">
-          Oddiy HTTP so‘rovlari, TLS ulanishi va ochiq DNS yozuvlari tekshiriladi. Saytga hujum yuborilmaydi.
-        </p>
+        <ScanForm url={url} setUrl={setUrl} error={error} onSubmit={onSubmit} focusKey={focusKey} />
         {error?.state && (
           <div className="hero-error">
             <StateNotice state={error.state} onAction={error.state.key === 'notFound' ? onNew : error.state.action ? onRetry : undefined}>
@@ -172,7 +193,10 @@ function Home({ url, setUrl, error, onSubmit, onRetry, onNew }) {
 export default function Scan() {
   const { scanId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const shown = useRef(null);           // ko'rsatilayotgan skan id (qayta yuklamaslik uchun)
+  const cache = useRef(new Map());      // 'id:<scan_id>' | 'local:<n>' -> {report, meta, input}; "orqaga" uchun
+  const localSeq = useRef(0);
   const [url, setUrl] = useState('');
   const [phase, setPhase] = useState('idle'); // idle | running | done
   const [status, setStatus] = useState('');
@@ -181,25 +205,52 @@ export default function Scan() {
   const [input, setInput] = useState('');
   const [error, setError] = useState(null);   // { field: true, text } | { state } (src/messages.js)
   const [attempt, setAttempt] = useState(0);  // /skan/<id> ni qayta ochish
+  const [focusKey, setFocusKey] = useState(null);
   const [startedAt, setStartedAt] = useState(null);
   const [runningSince, setRunningSince] = useState(null);
   const run = useRef(0);                        // eskirgan skan natijasi e'tiborsiz qoldiriladi
 
-  // /skan/<scan_id>: natija havola orqali ochiladi; /skan — bo'sh forma.
+  function show(hit) {
+    setReport(hit.report);
+    setMeta(hit.meta);
+    setInput(hit.input);
+    setError(null);
+    setPhase('done');
+  }
+
+  // / : tarix yozuviga qarab — forma (yangi skan bo'lsa bo'sh va fokusda) yoki keshdagi hisobot.
   useEffect(() => {
-    if (!scanId) {
-      if (shown.current) {
-        shown.current = null;
-        setReport(null);
-        setMeta(null);
-        setError(null);
-        setPhase('idle');
-      }
-      return undefined;
+    if (scanId) return;
+    const view = homeView(location.state, cache.current);
+    if (view.kind === 'scanning') return;               // start() boshqaradi
+    run.current += 1;                                   // ishlayotgan skan bekor qilinadi
+    shown.current = null;
+    if (view.kind === 'report') {
+      show(cache.current.get(view.key));
+      return;
     }
+    setReport(null);
+    setMeta(null);
+    setError(null);
+    setInput('');
+    setUrl('');
+    setPhase('idle');
+    if (view.focus) setFocusKey(location.key);
+  }, [scanId, location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // /skan/<scan_id>: natija havola orqali ochiladi (keshda bo'lsa — darhol, "orqaga").
+  useEffect(() => {
+    if (!scanId) return undefined;
     if (shown.current === scanId) return undefined;
     shown.current = scanId;
+    const hit = cache.current.get(`id:${scanId}`);
+    if (hit) {
+      run.current += 1;
+      show(hit);
+      return undefined;
+    }
     let alive = true;
+    let got = { meta: null, input: '' };
     setError(null);
     setReport(null);
     setMeta(null);
@@ -210,11 +261,13 @@ export default function Scan() {
     openScan(scanId, (st) => alive && setStatus(st), {
       onMeta: (m) => {
         if (!alive) return;
+        got = { meta: m, input: m.requested_url || m.url || '' };
         setMeta(m);
-        setInput(m.requested_url || m.url || '');
+        setInput(got.input);
       },
     }).then((r) => {
       if (!alive) return;
+      cache.current.set(`id:${scanId}`, { report: r, ...got });
       setReport(r);
       setPhase('done');
     }).catch((e) => {
@@ -236,6 +289,13 @@ export default function Scan() {
       setError({ field: true, text: target ? STATE.badAddress : STATE.noAddress });
       return;
     }
+    // Hisobotdan boshlangan skan: hisobot tarixda qoladi ("orqaga"), natija yangi yozuvda.
+    let navState = location.state;
+    if (scanId || location.state?.report) {
+      navState = { scanning: Date.now() };
+      shown.current = null;
+      navigate('/', { state: navState });
+    }
     setInput(target);
     setError(null);
     setReport(null);
@@ -246,17 +306,20 @@ export default function Scan() {
     setRunningSince(null);
     const me = ++run.current;
     try {
-      let id = null;
+      let got = null;
       const r = await runScan(target, (st) => me === run.current && setStatus(st), {
-        onMeta: (m) => { if (me !== run.current) return; id = m.scan_id; setMeta(m); },
+        onMeta: (m) => { if (me !== run.current) return; got = m; setMeta(m); },
       });
       if (me !== run.current) return;
+      const id = got?.scan_id || null;
+      const key = id ? `id:${id}` : `local:${++localSeq.current}`;
+      cache.current.set(key, { report: r, meta: got, input: target });
+      setUrl('');                                       // hisobot ostidagi forma bo'sh
       setReport(r);
       setPhase('done');
-      if (id) {                           // manzil satri ulashiladigan havolaga
-        shown.current = id;
-        navigate(scanPath(id));
-      }
+      const to = resultNav(navState, id, key);          // manzil satri ulashiladigan havolaga
+      if (id) shown.current = id;
+      navigate(to.to, { replace: to.replace, state: to.state });
     } catch (e) {
       if (me !== run.current) return;
       setError({ state: scanErrorState(e), source: 'start' });
@@ -277,31 +340,38 @@ export default function Scan() {
     }
   }
 
-  function startNew() {
-    setError(null);
-    shown.current = null;
-    if (scanId) navigate('/');
-  }
-
-  function cancel() {
-    run.current += 1;
-    shown.current = null;
-    setPhase('idle');
-    setReport(null);
-    setMeta(null);
-    setError(null);
-    if (scanId) navigate('/');
+  // "Boshqa saytni skan qilish" (hisobot, jarayon), "Yangi skan boshlash" (404):
+  // / ga, bo'sh va fokusdagi forma; hisobotdan bo'lsa — "orqaga" unga qaytaradi.
+  function newScan() {
+    const t = newScanTarget(location);
+    navigate(t.to, { replace: t.replace, state: t.state });
   }
 
   if (phase === 'running') {
     return (
       <Progress input={input} status={status} startedAt={startedAt} runningSince={runningSince}
-                scanId={meta?.scan_id || scanId} onCancel={cancel} />
+                scanId={meta?.scan_id || scanId} onCancel={newScan} />
     );
   }
   if (report) {
     const again = meta?.scan_id ? () => { setUrl(input); start(input); } : undefined;
-    return <Report report={report} input={input} meta={meta} onRescan={again} />;
+    return (
+      <>
+        <Report
+          report={report}
+          input={input}
+          meta={meta}
+          onRescan={again}
+          action={<button type="button" className="btn btn-ghost new-scan-btn" onClick={newScan}>Boshqa saytni skan qilish</button>}
+        />
+        <section className="band band-surface report-next no-print" aria-labelledby="keyingi-skan">
+          <h2 id="keyingi-skan" className="t-sarlavha-bolim">Boshqa saytni tekshirish</h2>
+          <ScanForm url={url} setUrl={setUrl} error={error?.field ? error : null} onSubmit={start} compact />
+        </section>
+      </>
+    );
   }
-  return <Home url={url} setUrl={setUrl} error={error} onSubmit={start} onRetry={retry} onNew={startNew} />;
+  return (
+    <Home url={url} setUrl={setUrl} error={error} onSubmit={start} onRetry={retry} onNew={newScan} focusKey={focusKey} />
+  );
 }

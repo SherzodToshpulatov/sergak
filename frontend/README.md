@@ -33,6 +33,16 @@ backend javobidan olinadi. `src/model.js` dagi hisob faqat demo ma'lumotlar uchu
 
 Eski havolalar: `/skan` → `/`, `/tarix` → `/reyting`, noma'lum yo'l → `/`.
 
+### Yangi skan (`src/scan-nav.js`)
+
+Hisobot qayerda ochilmasin (`/skan/<id>` yoki demo natija `/` da), amallar qatorida birinchi
+tugma — "Boshqa saytni skan qilish" (Ikkinchi tur): hisobot yopiladi, `/` ochiladi, manzil
+maydoni bo'sh va fokusda; brauzerning "orqaga" tugmasi oldingi hisobotni qayta so'rovsiz
+qaytaradi (xotiradagi kesh). Hisobot oxirida — bosh sahifadagi `ScanForm` ning o'zi (ixcham,
+bir xil tekshiruv va xato matnlari). Yuqori paneldagi "Skan" va logotip ham xuddi shunday.
+Jarayon ekranidagi "Boshqa saytni skan qilish" skanni bekor qiladi; xato holatlarida faqat
+o'z tugmasi ("Qayta urinish" yoki "Yangi skan boshlash"). Chop etishda tugma va forma yo'q.
+
 ### Himoya tasmasi (`components/ProtectionStrip.jsx`)
 
 Har bir nazorat — bitta bo'lak; kenglik = qatlam og'irligi × nazorat og'irligi (`profile.json`,
@@ -291,6 +301,7 @@ npm test
 | `tests/routes.test.jsx` | yuqori panel tartibi, faol havola, eski havolalar yo'naltirilishi, mavzu va menyu tugmalari, skip-link va footer |
 | `tests/pages.test.jsx` | metodika og'irliklari `profile.json` dan (CSP 12,5 · TLS 12,0 · DMARC 13,3), xulosa jumlasi, "Avval nimani tuzatish kerak" (kamayish tartibi, yig'indi 100 − E), anonim saytlar alohida chiqmasligi |
 | `tests/states.test.jsx` | holat matnlari va ohanglari, skan xatosi → holat (429, 404, 408, aloqa, failed), hisobot ogohlantirishlari (to'liq emas, TLS, yaqinda skan), lokal fayl xatolari, bo'sh statistika va reyting |
+| `tests/new-scan.test.jsx` | yangi skan: push/replace va "orqaga" qoidalari, bitta forma komponenti (bir xil xato matni), tugma amallar qatorida birinchi, xato holatlarida takror yo'q, chop etishda yashirin. Brauzerda (bosish, fokus, `POST /scan`, "orqaga", jarayon, "Sayt javob bermadi", 404) — `node scripts/e2e-new-scan.mjs [skrinshot-katalogi]` (build'dan keyin; tashqi so'rov yo'q) |
 | `tests/brand.test.jsx` | brend fayllari: PNG o'lchamlari (IHDR), `favicon.ico` kadrlari (16, 32), manifest havolalari va ranglari (token'lar), `index.html` teglari (ikonka, theme-color, Open Graph/Twitter), `vite.svg` yo'q, header va chop etish boshida belgi |
 
 ### Brauzerda sinov va skrinshotlar: tashqi so'rov yo'q
@@ -418,7 +429,8 @@ node scripts/build-icons.mjs    # Node >= 22; google-chrome kerak (yoki CHROME=<
 Skript `google-chrome` ni headless rejimda DevTools protokoli orqali boshqaradi
 (npm dependency yo'q), og-image shriftlari haqiqatan yuklanganini tekshiradi va
 oxirida `scripts/icons-lib.mjs` (`checkIcons`) bilan natijani tekshiradi. CI
-build'dan keyin `node scripts/icons-lib.mjs dist` ni ishga tushiradi.
+build'dan keyin `node scripts/e2e-new-scan.mjs — brauzer sinovi: yangi skan, "orqaga", chop etish (soxta lokal API)
+scripts/icons-lib.mjs dist` ni ishga tushiradi.
 
 ## Tuzilma
 
@@ -431,6 +443,7 @@ src/
   visible.js           — boshqaruv/bidi belgilarini ko'rsatish (faqat render; ma'lumot o'zgarmaydi)
   local-report.js      — /hisobot: faylni o'qish, tekshirish, visible()/clip (tarmoqsiz)
   api/mock.js          — namunaviy hisobotlar va statistika (API shaklida)
+  scan-nav.js          — yangi skan va "orqaga": tarix yozuvlari (push/replace)
   theme.js             — mavzu: tizim sozlamasi yoki tanlov (localStorage, data-theme)
   components/TopBar.jsx         — yuqori panel, mobil menyu, footer
   components/ProtectionStrip.jsx — himoya tasmasi, shtrix pattern, Swatch
