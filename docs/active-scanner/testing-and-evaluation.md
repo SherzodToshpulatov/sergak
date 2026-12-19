@@ -25,7 +25,7 @@ second it has evaluation infrastructure (`testbed/`) but no live results yet.
   suite; a separate job installs the plugin next to the API and asserts that
   `sergak-api check-image` fails and that the API/worker refuse to start.
 
-State at the documented commit (`78e09b0` plus this documentation): **1185 passed**
+State at the documented commit (`66549a4` plus this documentation): **1185 passed**
 (903 code tests and 282 documentation-reference cases) in the development
 environment, where `sergak_api` is installed. Without `sergak_api`,
 `tests/test_server_guard.py` is skipped; it runs in the CI guard job.

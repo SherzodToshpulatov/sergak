@@ -5,7 +5,7 @@ separate `sergak-active` package (`sergak-active/`, Python package `sergak_activ
 
 This documentation describes the implementation at plugin version **0.12.0**,
 active rules **`active-rules-v5`**, core `sergak` **0.5.0** and core rules
-**`rules-v2.3.1`** (code at repository commit `78e09b0`; the documentation itself is
+**`rules-v2.3.1`** (code at repository commit `66549a4`; the documentation itself is
 versioned in the commit that adds or changes these files). References of the form
 `path::symbol` and relative links in these files are checked by
 `sergak-active/tests/test_docs_refs.py`. The source code is the primary

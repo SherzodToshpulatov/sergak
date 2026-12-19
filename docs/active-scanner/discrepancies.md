@@ -11,8 +11,8 @@ documentation work.
 | [D2](#d2-help-text-and-warning-understate-a2-payloads) | Help text and warning understate A2 | high |
 | [D3](#d3-active-schema-version) | Active schema version | medium |
 | [D4](#d4-a21-high-confidence-does-not-test-filtering) | A2.1 "unfiltered" claim | high |
-| [D5](#d5-partially-measured-a2-parameters-are-reported-as-no-signal) | Partial measurement reported as clean — **resolved** | high |
-| [D6](#d6-misleading-not_measured-reasons-in-a22-and-a25) | Misleading reasons — **resolved** | low |
+| [D5](#d5-partially-measured-a2-parameters-are-reported-as-no-signal) | Partial measurement reported as clean — **resolved** in `66549a4` | high |
+| [D6](#d6-misleading-not_measured-reasons-in-a22-and-a25) | Misleading reasons — **resolved** in `78e09b0` | low |
 | [D7](#d7-a24-linux_encoded-is-sent-double-encoded) | Double-encoded traversal | low |
 | [D8](#d8-candidate-selection-broader-than-described) | Candidate selection breadth | medium |
 | [D9](#d9-help-text-and-readme-omissions) | Help/README omissions | low |
@@ -82,7 +82,7 @@ documentation work.
   not measured.
 - The scan-level `complete` flag and exit code 4 still reveal the incompleteness.
 
-**Status: resolved.** `survey.py::settle`: a probe without a signal whose planned
+**Status: resolved** in commit `66549a4`. `survey.py::settle`: a probe without a signal whose planned
 stages were not all measured is `not_measured`, with the reason in the D6 format; a
 signal from measured responses stands. A stage skipped on purpose (A2.2 time for a
 non-suspicious parameter) is not a gap. The same applies to A2.3 and A2.4; in A2.2 a
@@ -102,7 +102,7 @@ scanner's own verdict `not_measured`.
   unmeasured payload request.
 - A sleep payload that exceeds `--timeout` is therefore reported as a budget problem.
 
-**Status: resolved.** `survey.py::_stage_reason` now writes
+**Status: resolved** in commit `78e09b0`. `survey.py::_stage_reason` now writes
 `"<cause>: <stage> o'lchanmadi — <transport error>"`, where `<cause>` is the
 transport `Exchange.outcome` (`budget_exhausted`, `timeout`, `tls_error`, `blocked`,
 `throttled`, …). A request refused because the scan was halted earlier (`stopped`)
