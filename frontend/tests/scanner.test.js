@@ -99,4 +99,20 @@ describe('/scanner statik sahifasi', () => {
     expect(csp).toContain("font-src 'self'");
     expect(csp).toContain("script-src 'self'");
   });
+
+  it('oshkor qilish bo‘limi (#oshkor-qilish): "Skandan chiqish" dan oldin, anonimlashtirish va havola', () => {
+    const at = html.indexOf('<section id="oshkor-qilish">');
+    expect(at).toBeGreaterThan(0);
+    expect(html.match(/id="oshkor-qilish"/g)).toHaveLength(1);
+    expect(at).toBeLessThan(html.indexOf('<h2>Skandan chiqish</h2>'));
+    const sec = html.slice(at, html.indexOf('</section>', at)).replace(/\s+/g, ' ');
+    for (const text of [
+      'sukut bo\'yicha anonimlashtiriladi',
+      'faqat jamlangan ko\'rsatkichlarda (medianalar, ulushlar)',
+      'alohida nuqta yoki qator sifatida chiqmaydi',
+      'Sayt nomi faqat natijasi ochiq deb belgilangan saytlar uchun ko\'rsatiladi.',
+      'sergak.dev orqali qilingan skan natijasini uning havolasini bilgan kishi ko\'ra oladi.']) {
+      expect(sec).toContain(text);
+    }
+  });
 });

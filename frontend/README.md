@@ -29,7 +29,7 @@ backend javobidan olinadi. `src/model.js` dagi hisob faqat demo ma'lumotlar uchu
 | `/statistika` | Statistika | **Asosiy natija — nazoratlar bo'yicha** (og'irliksiz): ishlaydi / faqat nomida / yo'q / taalluqli emas, va "faqat nomida" ulushi. P–E sochilma diagrammasi (faqat research'dagi ochiq saytlar), qatlamlar medianasi, sektorlar jadvali. `research` / `public` hovuz tanlovi; `public` da alohida saytlar ko'rsatilmaydi |
 | `/reyting` | Saytlar reytingi | Faqat research hovuzi, faqat ochiq saytlar: E bo'yicha v2 reytingi, ishlaydi / faqat nomida chizig'i, v1 bali va farq; qidiruv, sektor va "faqat soxta xavfsizlik zonasi" filtrlari |
 | `/hisobot` | Hisobotni ochish | Lokal ko'ruvchi: `sergak passive --json` yoki `sergak active --json` fayli tanlanadi / sudrab tashlanadi va **faqat brauzerda** o'qiladi — fayl serverga yuborilmaydi, sahifa API'ga murojaat qilmaydi (`/health` ham so'ralmaydi). Passiv — `/` dagi `Report` komponenti; aktiv — "Himoya qayerda yo'qoladi" (`T_cov(page)`, `c_k`, sahifalar bo'yicha), A0, A1, A2 signallari ishonch darajasi bilan, tekshiruv doirasi va versiyalar. Aktiv skanni ishga tushirmaydi |
-| `/metodika` | Metodika | P / E / T formulalari, holatlar, og'irliklar (`profile.json` dan hisoblanadi), cheklovlar, mas'uliyatli oshkor qilish |
+| `/metodika` | Metodika | P / E / T formulalari, holatlar, og'irliklar (`profile.json` dan hisoblanadi), cheklovlar; oshkor qilish tartibi — bitta qator, havola `/scanner#oshkor-qilish` ga |
 
 Eski havolalar: `/skan` → `/`, `/tarix` → `/reyting`, noma'lum yo'l → `/`.
 
@@ -108,6 +108,11 @@ sahifa; `sergak-active` ning `User-Agent` satri shunga havola qiladi. React ilov
 build'ga bog'liq emas: skript yo'q, faqat `/scanner/` ichidagi fayllar (shriftlar ham shu
 yerda — build'dagi xeshlangan fayllarga bog'lanmaydi), Vite `public/` ni `dist/` ga aynan
 ko'chiradi. Mavjud CSP'ga mos (inline uslub yo'q). Test: `tests/scanner.test.js`.
+
+Oshkor qilish tartibining yagona manbai — shu sahifadagi `#oshkor-qilish` bo'limi ("Skandan
+chiqish" dan oldin): tadqiqot saytlari sukut bo'yicha anonim, faqat jamlangan ko'rsatkichlarda;
+nomi faqat ochiq natijalarda; sergak.dev skan natijasini havolani bilgan kishi ko'radi.
+Pastki paneldagi havola va `/metodika` dagi qator shu bo'limga olib boradi.
 
 `vercel.json` o'zgarmagan: Vercel statik faylni rewrite'dan oldin beradi deb kutiladi.
 **Deploy'dan keyin tekshiring:** `curl -s https://www.sergak.dev/scanner | grep -c "Shaffoflik sahifasi"`

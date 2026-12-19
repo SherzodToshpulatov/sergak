@@ -96,7 +96,10 @@ export default function Methodology() {
         </p>
       </section>
 
-      {/* "Mas’uliyatli oshkor qilish" bo'limi matni tasdiqlanguncha chiqarilmaydi. */}
+      <p className="band band-page meth-scanner">
+        Skaner saytga qanday murojaat qilishi, natijalar qanday anonimlashtirilishi va saytni chiqarish
+        tartibi: <a href="/scanner#oshkor-qilish">sergak.dev/scanner</a>
+      </p>
     </article>
   );
 }

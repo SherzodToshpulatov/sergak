@@ -56,4 +56,13 @@ describe('yuqori panel', () => {
     expect(full).toMatch(/<footer class="footer">/);
     expect(full).toContain('Model sergak-v2, qoidalar rules-v');
   });
+
+  it('oshkor qilish: pastki panel va metodika /scanner#oshkor-qilish ga; metodikada to‘liq bo‘lim yo‘q', () => {
+    expect(page('/reyting')).toContain('<a href="/scanner#oshkor-qilish">Mas’uliyatli oshkor qilish tartibi</a>');
+    const m = page('/metodika');
+    const tail = m.slice(m.indexOf('id="aytmaydi"'));
+    expect(tail).toMatch(/<p class="band band-page meth-scanner">Skaner saytga qanday murojaat qilishi, natijalar qanday anonimlashtirilishi va saytni chiqarish\s+tartibi: <a href="\/scanner#oshkor-qilish">sergak\.dev\/scanner<\/a><\/p>/);
+    expect(m).not.toContain('id="oshkor-qilish"');
+    expect(m).not.toMatch(/Mas’uliyatli oshkor qilish<\/h2>/);
+  });
 });
