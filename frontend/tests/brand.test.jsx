@@ -140,9 +140,9 @@ describe('index.html', () => {
 describe('belgi interfeysda', () => {
   const MARK = '<img class="brand-mark" src="/favicon.svg" alt=""';
 
-  it('yon panel (header): "Sergak" yonida belgi', () => {
-    const page = renderToStaticMarkup(<StaticRouter location="/skan"><App /></StaticRouter>);
-    expect(page).toMatch(new RegExp(`<div class="brand-name">${MARK}[^>]*/><span>Ser<span class="slash">gak</span></span>`));
+  it('yuqori panel: "Sergak" yonida belgi', () => {
+    const page = renderToStaticMarkup(<StaticRouter location="/"><App /></StaticRouter>);
+    expect(page).toMatch(/<span class="logo"><img class="logo-mark" src="\/favicon.svg" alt=""[^>]*\/><span>Ser<span class="logo-accent">gak<\/span><\/span>/);
   });
 
   it('chop etish (PDF) boshida belgi', () => {

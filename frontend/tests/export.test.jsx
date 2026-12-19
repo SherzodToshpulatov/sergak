@@ -243,10 +243,10 @@ describe('PDF: chop etish ko‘rinishi', () => {
     expect(demo).toContain('— (demo)');
   });
 
-  it('print CSS: yon panel, tugmalar, formalar yashirin; check‘lar ochiq; bo‘linishlar', () => {
+  it('print CSS: yuqori/pastki panel, tugmalar, formalar yashirin; check‘lar ochiq; bo‘linishlar', () => {
     const css = fs.readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
     const print = css.slice(css.indexOf('@media print'));
-    expect(print).toMatch(/\.sidebar, \.no-print, \.banner, \.error-box, button\.btn, form, \.caret \{ display: none !important; \}/);
+    expect(print).toMatch(/\.topbar, \.footer, \.skip-link, \.no-print, \.banner, \.error-box, button\.btn, form, \.caret \{ display: none !important; \}/);
     expect(print).toContain('.finding-detail.collapsed { display: flex; }');
     expect(print).toContain('.print-only { display: block; }');
     expect(print).toMatch(/\.finding, \.layer-block[^{]*\{ break-inside: avoid/);

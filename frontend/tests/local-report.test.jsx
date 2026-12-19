@@ -63,7 +63,7 @@ describe('tarmoq: fayl serverga yuborilmaydi', () => {
     const app = code('../src/App.jsx');
     expect(app).toMatch(/if \(local \|\| checked\.current\) return;/);
     expect(app).toContain('{!local && <StatusBanners');
-    expect(app).toContain("{ to: '/hisobot', label: 'Hisobotni ochish'");
+    expect(code('../src/components/TopBar.jsx')).toContain("{ to: '/hisobot', label: 'Hisobotni ochish' }");
     expect(app).toContain('<Route path="/hisobot" element={<LocalReport />} />');
   });
 });

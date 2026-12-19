@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Dashboard from './pages/Dashboard';
 import Scan from './pages/Scan';
 import Ranking from './pages/Ranking';
 import LocalReport from './pages/LocalReport';
+import Methodology from './pages/Methodology';
+import TopBar, { Footer } from './components/TopBar';
 import { isLocalRoute } from './local-report';
 import { MSG_UNREACHABLE, checkApi, onConnectionChange, onDemoModeChange } from './api/client';
 import { API_COMPAT, RULES_VERSION, SCHEMA_VERSION } from './model';
@@ -39,13 +41,6 @@ export function StatusBanners({ connection, compat, demo }) {
   );
 }
 
-const NAV = [
-  { to: '/', label: 'Boshqaruv paneli', glyph: '::' },
-  { to: '/skan', label: 'Yangi skan', glyph: '>_' },
-  { to: '/reyting', label: 'Saytlar reytingi', glyph: '##' },
-  { to: '/hisobot', label: 'Hisobotni ochish', glyph: '{}' },
-];
-
 export default function App() {
   const [demo, setDemo] = useState(false);
   const [connection, setConnection] = useState('ok');
@@ -73,46 +68,24 @@ export default function App() {
 
   return (
     <div className="app">
-      <aside className="sidebar">
-        <div className="brand">
-          <div className="brand-name">
-            <img className="brand-mark" src="/favicon.svg" alt="" width="24" height="24" />
-            <span>Ser<span className="slash">gak</span></span>
-          </div>
-          <div className="brand-sub">veb-ilovalar xavfsizligi auditi</div>
-        </div>
-        <nav className="nav" aria-label="Asosiy navigatsiya">
-          {NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-            >
-              <span className="glyph">{item.glyph}</span>
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="sidebar-foot">
-          model: sergak-v2<br />
-          qoidalar: {RULES_VERSION}<br />
-          rejim: passiv audit<br />
-          TATU · Kiberxavfsizlik
-        </div>
-      </aside>
-
-      <main className="main">
+      <a className="skip-link" href="#asosiy">Asosiy mazmunga o‘tish</a>
+      <TopBar />
+      <main className="main" id="asosiy" tabIndex={-1}>
         {!local && <StatusBanners connection={connection} compat={compat} demo={demo} />}
         <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/skan/:scanId?" element={<Scan />} />
+          <Route path="/" element={<Scan />} />
+          <Route path="/skan/:scanId" element={<Scan />} />
+          <Route path="/statistika" element={<Dashboard />} />
           <Route path="/reyting" element={<Ranking />} />
           <Route path="/hisobot" element={<LocalReport />} />
+          <Route path="/metodika" element={<Methodology />} />
+          {/* Eski havolalar */}
+          <Route path="/skan" element={<Navigate to="/" replace />} />
           <Route path="/tarix" element={<Navigate to="/reyting" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      <Footer />
     </div>
   );
 }
