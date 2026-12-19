@@ -322,9 +322,9 @@ def test_partial_measurement_because_of_budget_is_inconclusive(tmp_path):
     s = direct(complete=False, stop_reason="budget_exhausted")
     s.probe(XSS, "/q", "id")
     s.probe(SQLI, "/q", "id", outcomes=("response", "response", "budget_exhausted"),
-            reason="skan budjeti tugadi: SQL tekshiruvi to'liq emas")
+            reason="budget_exhausted: boolean-based o'lchanmadi — skan to'xtagan (budget_exhausted)")
     s.probe(SQLI, "/q", "x", outcomes=("response", "budget_exhausted"),
-            reason="skan budjeti tugadi: SQL tekshiruvi to'liq emas")
+            reason="budget_exhausted: boolean-based o'lchanmadi — skan to'xtagan (budget_exhausted)")
     r = run_eval(tmp_path, gt, {("app-direct", None): s})
     u = unit(r, "app-sqli", "app-direct")
     assert u["outcome"] == ev.INCONCLUSIVE and "budget_exhausted" in u["reason"]
@@ -338,7 +338,7 @@ def test_partial_measurement_because_of_budget_is_inconclusive(tmp_path):
 def test_partial_measurement_without_journal_failure_still_inconclusive(tmp_path):
     gt = mini_gt()
     s = direct()
-    s.probe(SQLI, "/q", "id", reason="payload o'lchanmadi (budjet tugadi)")
+    s.probe(SQLI, "/q", "id", reason="budget_exhausted: payload (semicolon) o'lchanmadi — skan to'xtagan (budget_exhausted)")
     r = run_eval(tmp_path, gt, {("app-direct", None): s})
     assert unit(r, "app-sqli", "app-direct")["outcome"] == ev.INCONCLUSIVE
 
@@ -361,7 +361,7 @@ def test_retried_throttle_is_tolerated_but_halt_is_not(tmp_path):
     assert unit(r, "app-sqli", "app-direct")["outcome"] == ev.DISCOVERED_BUT_NOT_DETECTED
     s = direct(complete=False, stop_reason="throttled")
     s.probe(SQLI, "/q", "id", outcomes=("response", "throttled", "stopped"),
-            reason="skan budjeti tugadi: SQL tekshiruvi to'liq emas")
+            reason="throttled: boolean-based o'lchanmadi — skan to'xtagan (throttled)")
     r = run_eval(tmp_path / "b", gt, {("app-direct", None): s})
     assert unit(r, "app-sqli", "app-direct")["outcome"] == ev.INCONCLUSIVE
 

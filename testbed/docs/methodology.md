@@ -278,11 +278,14 @@ A signal found before the budget ran out still counts as detected. Regression te
 
 **Reason text in the summary.** For a partial probe the evaluator writes its own
 classification first, derived from the request journal, and then quotes the scanner's
-reason, for example `partially measured (timeout); scanner reason: skan budjeti
-tugadi: SQL tekshiruvi to'liq emas`. In the current scanner
-(`survey.py::_measure_one_sqli` and `::_measure_cmdinj`) that reason text says
-"budget exhausted" (*budjet tugadi*) whenever a later request was not measured,
-including timeouts. Trust the journal outcome in parentheses, not the quoted text.
+reason, for example `partially measured (timeout); scanner reason: timeout: sleep
+payload javobi --timeout (10 s) dan oshdi — o'lchanmadi, topilma emas`. Since the D6
+fix, the scanner reason for A2.2 and A2.5 starts with the transport cause code
+(`budget_exhausted`, `timeout`, `tls_error`, `blocked`, `throttled`, ...; a request
+refused after an earlier halt carries the halt cause, not `stopped`). Scanner output
+produced before that fix wrote "budget exhausted" (*budjet tugadi*) for any unmeasured
+later request, including timeouts; for such output trust the journal outcome in
+parentheses, not the quoted text.
 
 ### SQL injection timing sensitivity
 

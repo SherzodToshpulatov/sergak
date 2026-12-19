@@ -467,6 +467,54 @@ def _unmeasured(ex) -> str:
     return f"{ex.outcome}: {ex.error}" if ex.error else ex.outcome
 
 
+# A2.2 / A2.5 o'lchanmagan so'rov sababi (D6). Kod — transport Exchange.outcome qiymati:
+# budget_exhausted | timeout | tls_error | blocked | throttled | error | out_of_scope | ...
+# "stopped" — skan OLDINROQ to'xtagan: haqiqiy sabab transport.stopped da (masalan,
+# 429 dan keyin throttled); u bo'sh bo'lsa — "stopped".
+STOPPED_OUTCOME, TIMEOUT_OUTCOME = "stopped", "timeout"
+# Sleep payload --timeout dan oshdi: baseline o'lchangan (aks holda payload yuborilmaydi).
+# Bu prefiks bilan boshlanadigan reason — A2.2/A2.5 observed'ga qo'lda tekshirish izohi.
+SLEEP_TIMEOUT_PREFIX = "timeout: sleep payload"
+SLEEP_TIMEOUT_NOTE = "baseline tez, payload timeout — qo'lda tekshirish tavsiya etiladi"
+
+
+def unmeasured_cause(ex, transport) -> str:
+    """O'lchanmagan so'rovning sabab kodi (reason matnining boshidagi so'z)."""
+    if ex.outcome == STOPPED_OUTCOME:
+        return getattr(transport, "stopped", None) or STOPPED_OUTCOME
+    return ex.outcome or "error"
+
+
+def _stage_reason(ex, transport, stage: str, sleep: bool = False) -> str:
+    """'<kod>: <bosqich> o'lchanmadi — <transport xatosi>'. Sleep payload timeout'i —
+    alohida matn: kechikish --timeout dan oshdi, bu signal EMAS (o'lchanmadi)."""
+    cause = unmeasured_cause(ex, transport)
+    if sleep and cause == TIMEOUT_OUTCOME:
+        limit = getattr(transport, "timeout", None)
+        limit = f" ({limit:g} s)" if isinstance(limit, (int, float)) else ""
+        return (f"{SLEEP_TIMEOUT_PREFIX} javobi --timeout{limit} dan oshdi — "
+                f"o'lchanmadi, topilma emas")
+    detail = f" — {ex.error}" if ex.error else ""
+    return f"{cause}: {stage} o'lchanmadi{detail}"
+
+
+def payload_timed_out(probe) -> bool:
+    """Baseline o'lchangan, sleep payload esa timeout berdi (faqat izoh uchun)."""
+    return bool(probe.reason) and probe.reason.startswith(SLEEP_TIMEOUT_PREFIX)
+
+
+def partial_note(probe) -> str:
+    """O'lchangan, lekin to'liq emas probe uchun observed qatoriga qo'shimcha: sabab va
+    (sleep payload timeout bo'lsa) qo'lda tekshirish izohi. Faqat KUZATUV — status,
+    confidence va P/E/T o'zgarmaydi."""
+    if not probe.reason:
+        return ""
+    note = f" — to'liq emas: {probe.reason}"
+    if payload_timed_out(probe):
+        note += f" — {SLEEP_TIMEOUT_NOTE}"
+    return note
+
+
 # --- o'lchash -----------------------------------------------------------------
 
 def _measure(transport, kind: str, url: str, home: Page) -> Page:
@@ -690,7 +738,8 @@ def _measure_one_sqli(transport, url: str, parameter: str) -> SqliProbe:
     for payload in ERROR_PAYLOADS:
         ex = send(payload)
         if not ex.measured:
-            probe.probe_ids, probe.reason = ids, _unmeasured(ex)
+            probe.probe_ids = ids
+            probe.reason = _stage_reason(ex, transport, "error-based (birinchi so'rov)")
             return probe                                 # birinchi so'rov o'lchanmadi
         probe.state, probe.status = RESPONSE, ex.status
         error_sig = error_sig or sql_error_signature(ex.body)
@@ -699,16 +748,16 @@ def _measure_one_sqli(transport, url: str, parameter: str) -> SqliProbe:
             break                                        # imzo topildi: ikkinchi tirnoq shart emas
 
     # 2. boolean-based: bir xil rost×2, yolg'on×2 (dinamik sahifa aniqlanadi)
-    boolean_sig, incomplete = False, False
+    boolean_sig, missed = False, None         # missed — birinchi o'lchanmagan so'rov sababi
     true_fps, false_fps = [], []
     for store, payload in ((true_fps, BOOLEAN_TRUE[0]), (true_fps, BOOLEAN_TRUE[0]),
                            (false_fps, BOOLEAN_FALSE[0]), (false_fps, BOOLEAN_FALSE[0])):
         ex = send(payload)
         if not ex.measured:
-            incomplete = True
+            missed = _stage_reason(ex, transport, "boolean-based")
             break
         store.append(response_fingerprint(ex.status, ex.body))
-    if not incomplete:
+    if missed is None:
         boolean_sig = boolean_consistent(true_fps, false_fps)
 
     methods, confidence = [], None
@@ -722,24 +771,25 @@ def _measure_one_sqli(transport, url: str, parameter: str) -> SqliProbe:
     probe.suspicious = bool(error_sig) or boolean_sig or quote_5xx
 
     # 3. time-based: FAQAT shubhaliga. Baseline (toza) + payload, statistik tasdiq.
-    if probe.suspicious and not incomplete:
+    if probe.suspicious and missed is None:
         baseline = []
         for _ in range(TIME_BASELINE_REQUESTS):
             ex = transport.request("GET", url)
             ids.extend(ex.probe_ids)
             if not ex.measured:
-                incomplete = True
+                missed = _stage_reason(ex, transport, "time-based baseline")
                 break
             baseline.append(ex.elapsed)
-        for db, payload in (TIME_PAYLOADS if not incomplete else ()):
+        for db, payload in (TIME_PAYLOADS if missed is None else ()):
             times = []
             for _ in range(TIME_PAYLOAD_REQUESTS):
                 ex = send(payload)
                 if not ex.measured:
-                    incomplete = True
+                    missed = _stage_reason(ex, transport, f"time-based payload ({db})",
+                                           sleep=True)
                     break
                 times.append(ex.elapsed)
-            if incomplete:
+            if missed is not None:
                 break
             if time_confirmed(baseline, times):
                 methods.append("time")
@@ -748,8 +798,8 @@ def _measure_one_sqli(transport, url: str, parameter: str) -> SqliProbe:
                 break                                    # birinchi tasdiqlagan DB'da to'xtaydi
 
     probe.methods, probe.confidence, probe.probe_ids = methods, confidence, ids
-    if incomplete and not methods:
-        probe.reason = "skan budjeti tugadi: SQL tekshiruvi to'liq emas"
+    if missed is not None and not methods:
+        probe.reason = missed                            # D6: haqiqiy sabab, status emas
     return probe
 
 
@@ -831,16 +881,17 @@ def _measure_traversal(transport, home_body, home_url, in_scope) -> list:
         home_body, home_url, in_scope, is_file_param, MAX_TRAVERSAL_PARAMS)]
 
 
-def _cmdinj_baseline(transport, url: str, ids: list):
-    """URL ning toza javob vaqtlari (TIME_BASELINE_REQUESTS marta). None — o'lchanmadi."""
+def _cmdinj_baseline(transport, url: str, ids: list) -> tuple:
+    """URL ning toza javob vaqtlari (TIME_BASELINE_REQUESTS marta) -> (times, reason).
+    O'lchanmasa times = None, reason — haqiqiy sabab (D6)."""
     times = []
     for _ in range(TIME_BASELINE_REQUESTS):
         ex = transport.request("GET", url)
         ids.extend(ex.probe_ids)
         if not ex.measured:
-            return None
+            return None, _stage_reason(ex, transport, "baseline")
         times.append(ex.elapsed)
-    return times
+    return times, None
 
 
 def _measure_cmdinj(transport, home_body, home_url, in_scope) -> list:
@@ -853,27 +904,27 @@ def _measure_cmdinj(transport, home_body, home_url, in_scope) -> list:
         ids: list = []
         if url not in baselines:
             baselines[url] = _cmdinj_baseline(transport, url, ids)
-        baseline = baselines[url]
+        baseline, why = baselines[url]
         if baseline is None or len(baseline) < 2:
             probe.probe_ids = ids
-            probe.reason = "baseline o'lchanmadi (budjet yoki tarmoq xatosi)"
+            probe.reason = why or "baseline: kamida 2 o'lchov kerak"
             out.append(probe)
             continue
         probe.state = RESPONSE
         probe.baseline_ms = round(statistics.median(baseline) * 1000)
         orig = param_value(url, name)
         for variant, payload in CMD_SLEEP_PAYLOADS:
-            times, incomplete = [], False
+            times, missed = [], None
             for _ in range(TIME_PAYLOAD_REQUESTS):
                 ex = transport.request("GET", set_param(url, name, orig + payload))
                 ids.extend(ex.probe_ids)
                 if not ex.measured:
-                    incomplete = True
+                    missed = _stage_reason(ex, transport, f"payload ({variant})", sleep=True)
                     break
                 probe.status = ex.status
                 times.append(ex.elapsed)
-            if incomplete:
-                probe.reason = "payload o'lchanmadi (budjet tugadi)"
+            if missed is not None:
+                probe.reason = missed                # D6: haqiqiy sabab; status o'zgarmaydi
                 break
             if time_confirmed(baseline, times):
                 probe.suspicious = True

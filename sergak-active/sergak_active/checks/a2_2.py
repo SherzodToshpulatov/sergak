@@ -25,7 +25,7 @@ from sergak.evidence import Evidence
 from sergak.registry import register
 
 from sergak_active.rules import CWE_SQL_INJECTION, stronger_confidence
-from sergak_active.survey import no_baseline
+from sergak_active.survey import no_baseline, partial_note
 
 CHECK_ID = "a2_2_sql_injection"
 _METHOD_LABEL = {"error": "xato imzosi", "boolean": "rost/yolg'on farqi", "time": "kechikish"}
@@ -97,4 +97,4 @@ class SqlInjectionCheck(Check):
             return (f"{p.parameter} ({p.url}) — HTTP {p.status}: signal "
                     f"[{', '.join(p.methods)}] ishonch {_CONF_LABEL[p.confidence]}")
         tail = " (shubhali, lekin tasdiqlanmadi)" if p.suspicious else ""
-        return f"{p.parameter} ({p.url}) — HTTP {p.status}: signal yo'q{tail}"
+        return f"{p.parameter} ({p.url}) — HTTP {p.status}: signal yo'q{tail}{partial_note(p)}"

@@ -26,7 +26,7 @@ from sergak.evidence import Evidence
 from sergak.registry import register
 
 from sergak_active.rules import CWE_COMMAND_INJECTION
-from sergak_active.survey import no_baseline
+from sergak_active.survey import no_baseline, partial_note
 
 CHECK_ID = "a2_5_command_injection"
 _VARIANT = {"semicolon": "; (nuqtali vergul)", "pipe": "| (quvur)",
@@ -87,4 +87,4 @@ class CommandInjectionCheck(Check):
             return (f"{p.parameter} ({p.url}) — HTTP {p.status}: kechikish "
                     f"[{p.variant}] baseline {p.baseline_ms} ms → payload {p.payload_ms} ms "
                     f"(ishonch o'rta)")
-        return f"{p.parameter} ({p.url}) — HTTP {p.status}: kechikish yo'q"
+        return f"{p.parameter} ({p.url}) — HTTP {p.status}: kechikish yo'q{partial_note(p)}"
