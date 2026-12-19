@@ -17,7 +17,7 @@ def all_groups(gt):
 def test_plan_is_deterministic_and_complete(gt):
     a = rx.plan_scans(gt, all_groups(gt), {"direct", "seeded"})
     assert a == rx.plan_scans(gt, all_groups(gt), {"direct", "seeded"})
-    assert len(a) == 25
+    assert len(a) == 29
     assert len({s["scan_id"] for s in a}) == len(a)
     seeded = [s for s in a if s["seed"]]
     assert {s["seed"] for s in seeded} == set(gt["seeds"])
@@ -41,7 +41,25 @@ def test_dry_run_writes_nothing(tmp_path, capsys):
     assert rx.main(["--dry-run", "--results-dir", str(tmp_path)]) == 0
     assert list(tmp_path.iterdir()) == []
     out = capsys.readouterr()
-    assert out.out.count("sergak active ") == 25 and "nothing was sent" in out.err
+    assert out.out.count("sergak active ") == 29 and "nothing was sent" in out.err
+    assert out.out.count("sergak passive ") == 8
+
+
+def test_repetitions_keep_the_first_scan_id(gt):
+    plan = rx.with_repetitions(rx.plan_scans(gt, {"synthetic"}, {"direct"}), 3)
+    assert len(plan) == 3 * 13 and len({s["scan_id"] for s in plan}) == len(plan)
+    first = [s for s in plan if s["repetition"] == 1]
+    assert [s["scan_id"] for s in first] == [s["scan_id"] for s in
+                                             rx.plan_scans(gt, {"synthetic"}, {"direct"})]
+    assert "synthetic-home-only--r3" in {s["scan_id"] for s in plan}
+    assert rx.main(["--dry-run", "--repeat", "0"]) == 2
+    assert rx.main(["--dry-run", "--repeat", "6"]) == 2
+
+
+def test_passive_command_is_documented_and_get_only(gt):
+    s = rx.plan_scans(gt, {"synthetic"}, {"direct"})[0]
+    assert rx.passive_command_for(s, "sergak") == ["sergak", "passive", s["url"], "--json",
+                                                   "--allow-private"]
 
 
 def test_invalid_groups_and_modes_are_refused(tmp_path):
@@ -91,13 +109,36 @@ def test_records_metadata_and_manifest_with_a_stub_scanner(tmp_path, monkeypatch
     exp = tmp_path / "r" / "exp-x"
     manifest = json.loads((exp / "manifest.json").read_text())
     meta = json.loads((exp / "metadata.json").read_text())
-    assert len(manifest["scans"]) == 9 and all(s["exit_code"] == 4 for s in manifest["scans"])
+    assert len(manifest["scans"]) == 13 and all(s["exit_code"] == 4 for s in manifest["scans"])
+    assert all(s["repetition"] == 1 for s in manifest["scans"])
+    passive = [s for s in manifest["scans"] if s.get("passive_output")]
+    assert sorted(s["target"] for s in passive) == sorted(
+        e["target"] for e in rx.load_ground_truth(rx.HERE / "ground_truth.json")
+        ["coverage_expectations"].values())
+    assert all(s["passive_exit_code"] == 4 and s["passive_command"][1] == "passive"
+               and (exp / s["passive_output"]).exists() for s in passive)
     assert meta["scan_configuration"]["budget"] == 500
     assert meta["scanner"] == {"plugin_version": "stub", "rules_version": None,
                                "active_rules_version": None}
     assert meta["ground_truth_sha256"] and meta["config_sha256"]["docker-compose.yml"]
     assert (exp / "ground_truth.json").exists() and (exp / "seeds.json").exists()
     assert (exp / manifest["scans"][0]["stderr"]).read_text() == "note\n"
+
+
+def test_repeat_writes_every_repetition(tmp_path, monkeypatch):
+    monkeypatch.setattr(rx, "is_lab_address", lambda host: (True, "127.0.0.1"))
+    monkeypatch.setattr(rx, "docker_images", lambda: {"available": False, "reason": "test"})
+    stub = tmp_path / "sergak"
+    stub.write_text("#!/bin/sh\necho '{}'\nexit 0\n")
+    stub.chmod(0o755)
+    assert rx.main(["--groups", "synthetic", "--modes", "direct", "--repeat", "3",
+                    "--results-dir", str(tmp_path / "r"), "--experiment-id", "exp-r",
+                    "--sergak", str(stub)]) == 0
+    exp = tmp_path / "r" / "exp-r"
+    manifest = json.loads((exp / "manifest.json").read_text())
+    assert sorted({s["repetition"] for s in manifest["scans"]}) == [1, 2, 3]
+    assert json.loads((exp / "metadata.json").read_text())["scan_configuration"]["repeat"] == 3
+    assert sum(1 for s in manifest["scans"] if s.get("passive_output")) == 3 * 8
 
 
 def test_unknown_executable_is_refused(tmp_path, capsys):

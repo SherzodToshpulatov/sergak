@@ -13,6 +13,18 @@ Usage:
 Inputs:
     <experiment-dir>/manifest.json   written by testbed/run_experiment.py
     <experiment-dir>/<scan output>   one `sergak active --json` document per scan
+    <experiment-dir>/<passive output> optional `sergak passive --json` document per scan
+                                     (T_cov targets: passive E must not change)
+
+Repetitions. A manifest may hold several repetitions of a scan (`repetition` 1..n).
+Every A2, A0/A1 and behaviour expectation is evaluated on repetition 1 only; the
+T_cov(page) section uses every repetition (determinism check).
+
+T_cov(page). The `coverage_expectations` are evaluated by recomputing c_k, E, E_act
+and T_cov(page) from the scan's per-page results with exact fractions and the model
+in the ground truth (`tcov_model`), without importing sergak or sergak_active. Three
+comparisons are reported: recomputed vs. reported (implementation), reported vs.
+expected (scenario), and the expected order of the targets.
 
 Outputs (refuses to overwrite unless --force):
     <experiment-dir>/evaluation.json  machine-readable result
@@ -29,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+from fractions import Fraction
 import json
 import posixpath
 import re
@@ -37,10 +50,10 @@ import unicodedata
 from pathlib import Path
 from urllib.parse import parse_qsl, urlsplit
 
-EVALUATOR_VERSION = "1.1.0"
+EVALUATOR_VERSION = "1.2.0"
 GROUND_TRUTH_SCHEMA = "sergak-testbed-ground-truth/1"
 MANIFEST_SCHEMA = "sergak-testbed-experiment/1"
-EVALUATION_SCHEMA = "sergak-testbed-evaluation/2"
+EVALUATION_SCHEMA = "sergak-testbed-evaluation/3"
 
 # --- outcome vocabulary -------------------------------------------------------------
 DISCOVERED_AND_DETECTED = "DISCOVERED_AND_DETECTED"
@@ -61,6 +74,14 @@ UNLISTED_FINDING = "UNLISTED_FINDING"
 KNOWN_EXCLUDED_FINDING = "KNOWN_EXCLUDED_FINDING"
 # Evaluation-incomplete outcomes: never counted as clean, never in a recall denominator.
 INCOMPLETE_OUTCOMES = (NOT_TESTED, INCONCLUSIVE, ERROR)
+
+# T_cov(page) outcomes (coverage_expectations), order, repeatability and passive E.
+MATCH, MISMATCH, NOT_COMPUTED = "MATCH", "MISMATCH", "NOT_COMPUTED"
+PASS, FAIL, INCOMPLETE = "PASS", "FAIL", "INCOMPLETE"
+IDENTICAL, DIFFERENT, SINGLE_RUN = "IDENTICAL", "DIFFERENT", "SINGLE_RUN"
+NOT_AVAILABLE = "NOT_AVAILABLE"
+PAGE_STATE, ERROR_PAGE_STATE = "page", "error_page"       # survey.py Page.state values
+PASSIVE_PROFILE = "sergak-v2"
 
 # --- scanner output contract (sergak-active 0.11.0) --------------------------------
 A2_CHECKS = ("a2_1_reflected_xss", "a2_2_sql_injection", "a2_3_open_redirect",
@@ -395,6 +416,8 @@ def parse_ground_truth(doc) -> dict:
     _unique(scan_expectations, "scan_expectations")
     gt["scan_expectations"] = {e["id"]: dict(e) for e in scan_expectations}
 
+    gt["tcov_model"], gt["coverage_expectations"], gt["tcov_order"] = _parse_tcov(doc, gt)
+
     exclusions = doc.get("exclusions", [])
     if not isinstance(exclusions, list):
         raise InputError("exclusions must be a list")
@@ -406,6 +429,98 @@ def parse_ground_truth(doc) -> dict:
         gt["exclusions"].append({**x, "method": normalize_method(x["method"]),
                                  "cwe": normalize_cwe(_require(x, "cwe", str, where))})
     return gt
+
+
+def _fraction(value, where) -> Fraction:
+    try:
+        f = Fraction(value) if isinstance(value, str) else None
+    except (ValueError, ZeroDivisionError):
+        f = None
+    if f is None or not 0 <= f <= 1:
+        raise InputError(f"{where} must be a fraction string in [0, 1], e.g. \"4/7\": {value!r}")
+    return f
+
+
+def _status_pair(value, where) -> tuple:
+    if (not isinstance(value, list) or len(value) != 2 or not isinstance(value[0], str)
+            or isinstance(value[1], bool) or not isinstance(value[1], (int, float))):
+        raise InputError(f"{where} must be [status, q]: {value!r}")
+    return value[0], value[1]
+
+
+def _parse_tcov(doc, gt):
+    """tcov_model, coverage_expectations and tcov_order (all optional together)."""
+    raw = doc.get("coverage_expectations", [])
+    if not isinstance(raw, list):
+        raise InputError("coverage_expectations must be a list")
+    if not raw:
+        return None, {}, []
+    model = _require(doc, "tcov_model", dict, "ground_truth")
+    _require(model, "profile", str, "tcov_model")
+    controls = _require(model, "page_controls", list, "tcov_model")
+    layers = _require(model, "layers", dict, "tcov_model")
+    layer_weights = _require(model, "layer_weights", dict, "tcov_model")
+    excluded = _require(model, "excluded_statuses", list, "tcov_model")
+    home = _require(model, "expected_home_controls", dict, "tcov_model")
+    fixed = _require(model, "fixed_controls", dict, "tcov_model")
+    tol = _require(model, "tolerance", dict, "tcov_model")
+    weights = {}
+    for name, ws in layers.items():
+        if name not in layer_weights or not isinstance(ws, dict):
+            raise InputError(f"tcov_model.layers.{name}: needs a weight map and a layer weight")
+        for k, w in ws.items():
+            if k in weights or isinstance(w, bool) or not isinstance(w, (int, float)) or w <= 0:
+                raise InputError(f"tcov_model.layers.{name}.{k}: positive, unique weight")
+            weights[k] = name
+    if set(controls) != set(home) or not set(controls) <= set(weights):
+        raise InputError("tcov_model: expected_home_controls must list exactly the "
+                         "page_controls, and every page control must have a weight")
+    if set(fixed) & set(controls) or set(fixed) | set(controls) != set(weights):
+        raise InputError("tcov_model: page_controls and fixed_controls must partition the "
+                         "weighted controls")
+    for key in ("E", "c", "t_cov_page"):
+        if isinstance(tol.get(key), bool) or not isinstance(tol.get(key), (int, float)):
+            raise InputError(f"tcov_model.tolerance.{key} must be a number")
+    norm = {"profile": model["profile"], "page_controls": list(controls),
+            "layers": {n: dict(ws) for n, ws in layers.items()},
+            "layer_weights": dict(layer_weights), "excluded_statuses": list(excluded),
+            "expected_home_controls": {k: _status_pair(v, f"tcov_model.expected_home_controls.{k}")
+                                       for k, v in home.items()},
+            "fixed_controls": {k: _status_pair(v, f"tcov_model.fixed_controls.{k}")
+                               for k, v in fixed.items()},
+            "tolerance": dict(tol)}
+
+    out = {}
+    for i, e in enumerate(raw):
+        where = f"coverage_expectations[{i}]"
+        for key in ("id", "target", "scenario", "title", "expected_t_cov_exact", "rationale"):
+            _require(e, key, str, where)
+        if e["target"] not in gt["targets"] or gt["targets"][e["target"]]["mode"] != "direct":
+            raise InputError(f"{where}.target {e['target']!r} is not a direct target")
+        variants = _require(e, "variants", dict, where)
+        for key in ("inner_pages", "error_page"):
+            if isinstance(variants.get(key), bool) or not isinstance(variants.get(key), int) \
+                    or variants[key] < 0:
+                raise InputError(f"{where}.variants.{key} must be a non-negative integer")
+        c = _require(e, "expected_c", dict, where)
+        if not set(c) <= set(controls):
+            raise InputError(f"{where}.expected_c: unknown controls {sorted(set(c) - set(controls))}")
+        for key in ("expected_E", "expected_E_act", "expected_t_cov_page"):
+            if isinstance(e.get(key), bool) or not isinstance(e.get(key), (int, float)):
+                raise InputError(f"{where}.{key} must be a number")
+        out[e["id"]] = {**e, "expected_c": {k: _fraction(c.get(k, "1"), f"{where}.expected_c.{k}")
+                                            for k in controls},
+                        "expected_t_cov_exact": _fraction(e["expected_t_cov_exact"],
+                                                          f"{where}.expected_t_cov_exact")}
+    _unique(raw, "coverage_expectations")
+    targets = [e["target"] for e in out.values()]
+    if len(targets) != len(set(targets)):
+        raise InputError("coverage_expectations: one expectation per target")
+    order = doc.get("tcov_order", [])
+    if (not isinstance(order, list) or not all(isinstance(g, list) and g for g in order)
+            or sorted(t for g in order for t in g) != sorted(targets)):
+        raise InputError("tcov_order must group every coverage target exactly once")
+    return norm, out, [list(g) for g in order]
 
 
 def comparison_cwes(gt, case) -> set:
@@ -456,13 +571,21 @@ def parse_manifest(doc, gt) -> dict:
                                  f"target, got {seed!r}")
         elif seed is not None:
             raise InputError(f"{where}: direct target {target!r} takes no seed")
-        key = (target, seed)
+        rep = s.get("repetition", 1)
+        if isinstance(rep, bool) or not isinstance(rep, int) or rep < 1:
+            raise InputError(f"{where}.repetition must be a positive integer")
+        key = (target, seed, rep)
         if key in seen:
             raise InputError(f"{where}: duplicate scan for {key}")
         seen.add(key)
         if not isinstance(s.get("output"), str):
             raise InputError(f"{where}.output must be a relative file path")
-        out.append(dict(s))
+        if s.get("passive_output") is not None and not isinstance(s["passive_output"], str):
+            raise InputError(f"{where}.passive_output must be a relative file path or null")
+        out.append({**s, "repetition": rep})
+    for target, seed, rep in seen:
+        if rep > 1 and (target, seed, 1) not in seen:
+            raise InputError(f"manifest: repetition {rep} of {target} without repetition 1")
     return {**doc, "scans": out}
 
 
@@ -488,6 +611,27 @@ def read_scan(experiment_dir: Path, record) -> tuple[dict | None, str | None]:
     if code in (EXIT_REFUSED, EXIT_NO_RESULT):
         return None, f"scanner exit code {code} (refused or no result)"
     return doc, None
+
+
+def read_passive(experiment_dir: Path, record) -> tuple[dict | None, str | None]:
+    """`sergak passive --json` document of a scan record, or (None, error message)."""
+    path = Path(experiment_dir) / record["passive_output"]
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as e:
+        return None, f"passive output unreadable: {e.strerror or e}"
+    except json.JSONDecodeError as e:
+        return None, f"passive output is not JSON: {e.msg}"
+    if not isinstance(doc, dict):
+        return None, "passive output is not a JSON object"
+    return doc, None
+
+
+def passive_effectiveness(doc):
+    """E of the sergak-v2 profile in a passive report, or None."""
+    score = ((doc or {}).get("scores") or {}).get(PASSIVE_PROFILE)
+    value = score.get("E") if isinstance(score, dict) else None
+    return None if isinstance(value, bool) or not isinstance(value, (int, float)) else value
 
 
 class ScanView:
@@ -704,10 +848,15 @@ def _scan_records_for(gt, manifest, target_id, case_id=None):
     return sorted(out, key=lambda s: s["scan_id"])
 
 
-def evaluate(gt, manifest, scans) -> dict:
-    """Pure function. `scans` maps scan_id -> (document | None, error | None)."""
+def evaluate(gt, manifest, scans, passive=None) -> dict:
+    """Pure function. `scans` maps scan_id -> (document | None, error | None);
+    `passive` maps scan_id -> (sergak passive document | None, error | None)."""
     views = {sid: (ScanView(doc) if doc is not None else None, err)
              for sid, (doc, err) in scans.items()}
+    passive = passive or {}
+    full_manifest = manifest
+    # Repetition 1 is the primary run: every A2, A0/A1 and behaviour expectation uses it.
+    manifest = {**manifest, "scans": [s for s in manifest["scans"] if s["repetition"] == 1]}
     in_experiment = sorted({s["target"] for s in manifest["scans"]})
     warnings = []
 
@@ -750,13 +899,14 @@ def evaluate(gt, manifest, scans) -> dict:
                                                     "testbed_version")},
         "cwe_equivalences": gt["cwe_equivalences"],
         "scans": [_scan_summary(s, views[s["scan_id"]]) for s in
-                  sorted(manifest["scans"], key=lambda s: s["scan_id"])],
+                  sorted(full_manifest["scans"], key=lambda s: s["scan_id"])],
         "targets_not_in_experiment": not_in_experiment,
         "units": units,
         "unmatched_findings": findings,
         "configuration": config,
         "scan_expectations": behaviour,
         "seed_accounting": seeds,
+        "coverage": coverage_section(gt, full_manifest, views, passive),
         "metrics": metrics,
         "warnings": sorted(warnings),
     }
@@ -765,8 +915,8 @@ def evaluate(gt, manifest, scans) -> dict:
 def _scan_summary(record, pair):
     view, err = pair
     out = {"scan_id": record["scan_id"], "target": record["target"],
-           "seed": record.get("seed"), "exit_code": record.get("exit_code"), "error": err,
-           "timeout_s": None}
+           "seed": record.get("seed"), "repetition": record.get("repetition", 1),
+           "exit_code": record.get("exit_code"), "error": err, "timeout_s": None}
     if view is not None:
         budget = (view.doc.get("active") or {}).get("budget") or {}
         timeout = budget.get("timeout") if isinstance(budget, dict) else None
@@ -1100,6 +1250,231 @@ def configuration_metrics(config_units) -> dict:
     return out
 
 
+# --- T_cov(page) ---------------------------------------------------------------------
+
+def _q(value) -> Fraction:
+    return Fraction(value).limit_denominator(10 ** 6)
+
+
+def _pair(value):
+    """[status, q] from scanner output, or None."""
+    if (isinstance(value, list) and len(value) == 2 and isinstance(value[0], str)
+            and not isinstance(value[1], bool) and isinstance(value[1], (int, float))):
+        return value[0], _q(value[1])
+    return None
+
+
+def tcov_effectiveness(model, statuses, c=None) -> Fraction | None:
+    """E (or E_act when c is given) of sergak-v2, exactly: per layer
+    100 * sum(w * q * c) / sum(w) over applicable controls; layers combined with their
+    layer weights; a layer without an applicable control is left out."""
+    total, weight = Fraction(0), Fraction(0)
+    for name, ws in model["layers"].items():
+        applicable = {k: w for k, w in ws.items()
+                      if statuses[k][0] not in model["excluded_statuses"]}
+        denom = sum(_q(w) for w in applicable.values())
+        if not denom:
+            continue
+        layer = 100 * sum(_q(w) * _q(statuses[k][1]) * ((c or {}).get(k, Fraction(1)))
+                          for k, w in applicable.items()) / denom
+        total += _q(model["layer_weights"][name]) * layer
+        weight += _q(model["layer_weights"][name])
+    return total / weight if weight else None
+
+
+def tcov_recompute(model, home_results, variant_results) -> dict | None:
+    """c_k, E, E_act and T_cov(page) from per-page results, exact and as the scanner
+    rounds them. None if the home results lack a page control."""
+    controls = model["page_controls"]
+    home = {k: _pair((home_results or {}).get(k)) for k in controls}
+    if any(v is None for v in home.values()):
+        return None
+    excluded = model["excluded_statuses"]
+    c = {}
+    for k in controls:
+        compared = [r for r in (_pair((v or {}).get(k)) for v in variant_results)
+                    if r is not None and r[0] not in excluded and home[k][0] not in excluded]
+        same = sum(1 for r in compared if r[1] >= home[k][1])
+        c[k] = Fraction(same, len(compared)) if compared else Fraction(1)
+    statuses = {**{k: (st, q) for k, (st, q) in model["fixed_controls"].items()}, **home}
+    e, e_act = tcov_effectiveness(model, statuses), tcov_effectiveness(model, statuses, c)
+    e_r = None if e is None else round(float(e), 1)
+    e_act_r = None if e_act is None else round(float(e_act), 1)
+    t_r = None if not e_r else round((e_r - e_act_r) / e_r, 2)
+    exact = None if not e else (e - e_act) / e
+    return {"c": c, "E": e_r, "E_act": e_act_r, "t_cov_page": t_r, "t_cov_exact": exact,
+            "home": {k: [st, float(q)] for k, (st, q) in home.items()}}
+
+
+def _close(a, b, tol) -> bool:
+    return a is not None and b is not None and abs(a - b) <= tol + 1e-9
+
+
+def _fmt_fraction(f) -> str | None:
+    return None if f is None else (str(f.numerator) if f.denominator == 1 else
+                                   f"{f.numerator}/{f.denominator}")
+
+
+def _coverage_unit(model, e, record, pair) -> dict:
+    view, err = pair
+    base = {"id": e["id"], "target": e["target"], "scenario": e["scenario"],
+            "repetition": record["repetition"], "scan_id": record["scan_id"],
+            "expected": {"t_cov_page": e["expected_t_cov_page"],
+                         "t_cov_exact": _fmt_fraction(e["expected_t_cov_exact"]),
+                         "E": e["expected_E"], "E_act": e["expected_E_act"],
+                         "c": {k: _fmt_fraction(v) for k, v in e["expected_c"].items()},
+                         "variants": dict(e["variants"])},
+            "reported": None, "recomputed": None, "mismatches": []}
+    if view is None:
+        return {**base, "outcome": ERROR, "reason": err}
+    cov = view.doc.get("coverage")
+    survey = view.survey
+    pages = [p for p in survey.get("pages") or [] if isinstance(p, dict)]
+    error = survey.get("error") if isinstance(survey.get("error"), dict) else None
+    variants = [p for p in pages if p.get("state") == PAGE_STATE]
+    if error is not None and error.get("state") == ERROR_PAGE_STATE:
+        variants.append(error)
+    if not isinstance(cov, dict) or cov.get("t_cov_page") is None:
+        why = cov.get("reason") if isinstance(cov, dict) else "no coverage section"
+        return {**base, "outcome": NOT_COMPUTED,
+                "reason": f"T_cov(page) not computed ({why}; complete: "
+                          f"{view.doc.get('complete')}, stop_reason: "
+                          f"{view.doc.get('stop_reason')})"}
+    tol = model["tolerance"]
+    reported_c = {k: (v.get("c") if isinstance(v, dict) else None)
+                  for k, v in (cov.get("c") or {}).items()}
+    reported = {"t_cov_page": cov.get("t_cov_page"), "E": cov.get("E"),
+                "E_act": cov.get("E_act"), "profile": cov.get("profile"),
+                "c": reported_c, "variants": cov.get("variants")}
+    rec = tcov_recompute(model, (view.home or {}).get("results"),
+                         [v.get("results") for v in variants])
+    mism = []
+    if reported["profile"] != model["profile"]:
+        mism.append(f"profile {reported['profile']!r}, model {model['profile']!r}")
+    inner = sum(1 for p in variants if p is not error)
+    err_n = 1 if error is not None and error in variants else 0
+    if (inner, err_n) != (e["variants"]["inner_pages"], e["variants"]["error_page"]):
+        mism.append(f"variants: {inner} inner + {err_n} error page, expected "
+                    f"{e['variants']['inner_pages']} + {e['variants']['error_page']}")
+    for k, v in model["expected_home_controls"].items():
+        got = _pair(((view.home or {}).get("results") or {}).get(k))
+        if got is None or got[0] != v[0] or got[1] != _q(v[1]):
+            mism.append(f"home {k}: {None if got is None else [got[0], float(got[1])]}, "
+                        f"expected {list(v)}")
+    # scenario: reported vs. ground truth
+    for k, exp in e["expected_c"].items():
+        if not _close(reported_c.get(k), float(exp), tol["c"]):
+            mism.append(f"c[{k}]: reported {reported_c.get(k)}, expected {_fmt_fraction(exp)}")
+    for key, exp_key, t in (("E", "expected_E", "E"), ("E_act", "expected_E_act", "E"),
+                            ("t_cov_page", "expected_t_cov_page", "t_cov_page")):
+        if not _close(reported[key], e[exp_key], tol[t]):
+            mism.append(f"{key}: reported {reported[key]}, expected {e[exp_key]}")
+    # implementation: recomputed from the per-page results vs. reported
+    recomputed = None
+    if rec is None:
+        mism.append("cannot recompute: home results lack a page control")
+    else:
+        recomputed = {"t_cov_page": rec["t_cov_page"],
+                      "t_cov_exact": _fmt_fraction(rec["t_cov_exact"]),
+                      "E": rec["E"], "E_act": rec["E_act"],
+                      "c": {k: _fmt_fraction(v) for k, v in rec["c"].items()}}
+        if rec["t_cov_exact"] != e["expected_t_cov_exact"]:
+            mism.append(f"recomputed exact T_cov {_fmt_fraction(rec['t_cov_exact'])}, expected "
+                        f"{_fmt_fraction(e['expected_t_cov_exact'])}")
+        for key, t in (("E", "E"), ("E_act", "E"), ("t_cov_page", "t_cov_page")):
+            if not _close(rec[key], reported[key], tol[t]):
+                mism.append(f"implementation: {key} recomputed {rec[key]}, reported "
+                            f"{reported[key]}")
+        for k, v in rec["c"].items():
+            if not _close(reported_c.get(k), float(v), tol["c"]):
+                mism.append(f"implementation: c[{k}] recomputed {_fmt_fraction(v)}, "
+                            f"reported {reported_c.get(k)}")
+    return {**base, "reported": reported, "recomputed": recomputed, "mismatches": mism,
+            "outcome": MISMATCH if mism else MATCH, "reason": "; ".join(mism) or None}
+
+
+def _order_check(gt, units) -> dict:
+    """Expected order of the targets (tcov_order) against the reported T_cov(page)
+    of repetition 1: within a group equal, every group below the next."""
+    tol = gt["tcov_model"]["tolerance"]["t_cov_page"]
+    by_target = {u["target"]: (u["reported"] or {}).get("t_cov_page")
+                 for u in units if u["repetition"] == 1}
+    groups = [[{"target": t, "t_cov_page": by_target.get(t)} for t in g]
+              for g in gt["tcov_order"]]
+    missing = sorted(t for g in gt["tcov_order"] for t in g if by_target.get(t) is None)
+    if missing:
+        return {"groups": groups, "outcome": INCOMPLETE,
+                "reason": f"no reported T_cov(page) for {missing}"}
+    problems = []
+    values = [[by_target[t] for t in g] for g in gt["tcov_order"]]
+    for g, vs in zip(gt["tcov_order"], values):
+        if max(vs) - min(vs) > tol + 1e-9:
+            problems.append(f"group {g} is not tied: {vs}")
+    for i in range(len(values) - 1):
+        if not max(values[i]) < min(values[i + 1]):
+            problems.append(f"{gt['tcov_order'][i]} is not below {gt['tcov_order'][i + 1]}")
+    return {"groups": groups, "outcome": FAIL if problems else PASS,
+            "reason": "; ".join(problems) or None}
+
+
+def _repeatability(units) -> list:
+    out = []
+    for target in sorted({u["target"] for u in units}):
+        runs = sorted((u for u in units if u["target"] == target),
+                      key=lambda u: u["repetition"])
+        values = [None if u["reported"] is None else
+                  {k: u["reported"][k] for k in ("t_cov_page", "E", "E_act", "c")} for u in runs]
+        if len(runs) == 1:
+            outcome = SINGLE_RUN
+        elif any(v is None for v in values):
+            outcome = INCOMPLETE
+        else:
+            outcome = IDENTICAL if all(v == values[0] for v in values) else DIFFERENT
+        out.append({"target": target, "repetitions": [u["repetition"] for u in runs],
+                    "t_cov_page": [None if v is None else v["t_cov_page"] for v in values],
+                    "outcome": outcome})
+    return out
+
+
+def _passive_check(gt, manifest, passive) -> dict:
+    """Passive E (sergak passive, profile sergak-v2) of every coverage target and
+    repetition. The thesis claim needs it unchanged while T_cov(page) differs."""
+    targets = {e["target"] for e in gt["coverage_expectations"].values()}
+    rows, missing = [], []
+    for s in sorted(manifest["scans"], key=lambda s: (s["target"], s["repetition"])):
+        if s["target"] not in targets:
+            continue
+        doc, err = passive.get(s["scan_id"], (None, "no passive output recorded"))
+        value = passive_effectiveness(doc)
+        if value is None:
+            missing.append(s["scan_id"])
+        rows.append({"target": s["target"], "repetition": s["repetition"], "E": value,
+                     "error": err if value is None else None})
+    values = sorted({r["E"] for r in rows if r["E"] is not None})
+    if not rows or missing:
+        outcome = NOT_AVAILABLE
+    else:
+        outcome = PASS if len(values) == 1 else FAIL
+    return {"profile": PASSIVE_PROFILE, "values": rows, "distinct": values,
+            "missing": missing, "outcome": outcome}
+
+
+def coverage_section(gt, manifest, views, passive) -> dict | None:
+    """T_cov(page) evaluation over every repetition; None without expectations."""
+    if not gt["coverage_expectations"]:
+        return None
+    model = gt["tcov_model"]
+    by_target = {e["target"]: e for e in gt["coverage_expectations"].values()}
+    units = [_coverage_unit(model, by_target[s["target"]], s, views[s["scan_id"]])
+             for s in sorted(manifest["scans"], key=lambda s: (s["target"], s["repetition"]))
+             if s["target"] in by_target]
+    if not units:
+        return None
+    return {"units": units, "order": _order_check(gt, units),
+            "repeatability": _repeatability(units),
+            "passive_E": _passive_check(gt, manifest, passive)}
+
+
 # --- rendering ---------------------------------------------------------------------
 
 def _fmt(v):
@@ -1215,6 +1590,32 @@ def render_summary(result) -> str:
             lines.append(f"| {s['seed']} | {', '.join(s['supplied_parameters'])} | "
                          f"{', '.join(s['observed_parameters']) or '—'} | "
                          f"{_fmt(s['ingested'])} | {', '.join(full) or '—'} |")
+    cov = result.get("coverage")
+    if cov:
+        lines += ["", "## T_cov(page) (synthetic targets)", "",
+                  "Reported = scanner output; recomputed = this evaluator from the per-page "
+                  "results (exact fractions, `tcov_model`); expected = ground truth.", "",
+                  "| target | scenario | rep. | expected (exact) | reported | recomputed | "
+                  "E / E_act | outcome |", "|---|---|---|---|---|---|---|---|"]
+        for u in cov["units"]:
+            r, rc, ex = u["reported"] or {}, u["recomputed"] or {}, u["expected"]
+            lines.append(f"| {u['target']} | {u['scenario']} | {u['repetition']} | "
+                         f"{_fmt(ex['t_cov_page'])} ({ex['t_cov_exact']}) | "
+                         f"{_fmt(r.get('t_cov_page'))} | {_fmt(rc.get('t_cov_page'))} | "
+                         f"{_fmt(r.get('E'))} / {_fmt(r.get('E_act'))} | {u['outcome']} |")
+        bad = [u for u in cov["units"] if u["outcome"] != MATCH]
+        for u in bad:
+            lines.append(f"\n- {u['target']} (rep. {u['repetition']}): {u['reason']}")
+        o = cov["order"]
+        lines += ["", f"Expected order: {o['outcome']}" + (f" — {o['reason']}" if o["reason"]
+                                                           else ""), ""]
+        rep = cov["repeatability"]
+        lines.append("Repeatability: " + ", ".join(f"{r['target']} {r['outcome']}"
+                                                   for r in rep) + ".")
+        pe = cov["passive_E"]
+        lines += ["", f"Passive E ({pe['profile']}) of the T_cov targets: {pe['outcome']}; "
+                      f"distinct values {pe['distinct'] or '—'}"
+                      + (f"; missing {', '.join(pe['missing'])}" if pe["missing"] else "") + "."]
     if result["targets_not_in_experiment"]:
         lines += ["", "Targets not scanned in this experiment (excluded from every metric): "
                       + ", ".join(result["targets_not_in_experiment"]) + "."]
@@ -1227,7 +1628,9 @@ def run(experiment_dir, ground_truth_path) -> dict:
     gt = load_ground_truth(ground_truth_path)
     manifest = load_manifest(Path(experiment_dir), gt)
     scans = {s["scan_id"]: read_scan(Path(experiment_dir), s) for s in manifest["scans"]}
-    result = evaluate(gt, manifest, scans)
+    passive = {s["scan_id"]: read_passive(Path(experiment_dir), s) for s in manifest["scans"]
+               if s.get("passive_output")}
+    result = evaluate(gt, manifest, scans, passive)
     result["configuration_metrics"] = configuration_metrics(result["configuration"])
     return result
 

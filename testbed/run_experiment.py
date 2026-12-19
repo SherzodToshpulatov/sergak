@@ -6,10 +6,14 @@ reproduce and evaluate them. Standard library only.
     python testbed/run_experiment.py                           # all groups, both modes
     python testbed/run_experiment.py --groups dvwa-noauth --modes seeded
     python testbed/run_experiment.py --evaluate                # evaluate afterwards
+    python testbed/run_experiment.py --groups synthetic --modes direct --repeat 3
+                                                               # T_cov stand, 3 repetitions
 
 The script only calls the existing `sergak active` CLI with its documented options
 (--scope, --allow-private, --i-understand, --budget, --rate, --timeout, --json and,
-where the ground truth asks for it, --active-vuln). It never changes scanner
+where the ground truth asks for it, --active-vuln) and, for the T_cov(page) targets
+of ground_truth.json "coverage_expectations", `sergak passive URL --json
+--allow-private` (GET only) so that the passive E can be compared. It never changes scanner
 behaviour, never logs in, and refuses any target whose host does not resolve to a
 loopback or private address. Running it is the operator's consent for the local
 laboratory targets defined in testbed/ground_truth.json and nothing else.
@@ -43,6 +47,8 @@ RECOMMENDED_BUDGET = 500
 CONFIG_FILES = ("docker-compose.yml", "ground_truth.json", "nginx/nginx.conf",
                 "nginx/synthetic.conf", "nginx/snippets/security-headers-always.conf",
                 "nginx/snippets/security-headers-success-only.conf",
+                "nginx/snippets/security-headers-strict-csp.conf",
+                "nginx/snippets/security-headers-csp-unsafe-inline.conf",
                 "nginx/generated/seed-juice-shop.conf",
                 "nginx/generated/seed-dvwa-noauth.conf",
                 "nginx/generated/seed-dvwa-auth.conf", "seeds/seeds.json")
@@ -74,6 +80,18 @@ def plan_scans(gt, groups, modes) -> list:
                             "url": scan_origin(gt, tid, sid), "scope": t["scope"],
                             "active_vuln": t["active_vuln"]})
     return out
+
+
+def with_repetitions(plan, repeat) -> list:
+    """Each planned scan `repeat` times. Repetition 1 keeps the scan id; later ones
+    get a `--rN` suffix. Order: all of repetition 1, then all of repetition 2, ..."""
+    return [{**s, "repetition": r, "scan_id": s["scan_id"] if r == 1 else f"{s['scan_id']}--r{r}"}
+            for r in range(1, repeat + 1) for s in plan]
+
+
+def passive_command_for(scan, sergak) -> list:
+    """Documented passive scan (GET only) of a T_cov(page) target."""
+    return [sergak, "passive", scan["url"], "--json", "--allow-private"]
 
 
 def command_for(scan, sergak, budget, rate, timeout) -> list:
@@ -137,6 +155,22 @@ def write_json(path: Path, doc) -> None:
                     encoding="utf-8")
 
 
+def run_passive(exp_dir: Path, scan_id, command, warnings) -> dict:
+    """Runs the passive scan of a T_cov(page) target; returns the manifest fields."""
+    out_rel = f"scans/{scan_id}.passive.json"
+    err_rel = f"scans/{scan_id}.passive.stderr.txt"
+    try:
+        with open(exp_dir / out_rel, "wb") as out, open(exp_dir / err_rel, "wb") as err:
+            res = subprocess.run(command, stdout=out, stderr=err, stdin=subprocess.DEVNULL,
+                                 check=False, env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+        code = res.returncode
+    except OSError as e:
+        code = None
+        warnings.append(f"{scan_id}: could not start sergak passive: {e}")
+    return {"passive_command": command, "passive_output": out_rel,
+            "passive_stderr": err_rel, "passive_exit_code": code}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Run the Sergak testbed scans (Docker PC).")
     ap.add_argument("--groups", default="juice-shop,dvwa-noauth,dvwa-auth,synthetic",
@@ -150,6 +184,8 @@ def main(argv=None) -> int:
     ap.add_argument("--sergak", default="sergak", help="path to the sergak executable")
     ap.add_argument("--results-dir", type=Path, default=HERE / "results")
     ap.add_argument("--experiment-id", default=None)
+    ap.add_argument("--repeat", type=int, default=1,
+                    help="run every planned scan N times (1-5; T_cov stand: 3)")
     ap.add_argument("--dry-run", action="store_true", help="print the plan, write nothing")
     ap.add_argument("--evaluate", action="store_true", help="run evaluate.py afterwards")
     args = ap.parse_args(argv)
@@ -166,13 +202,22 @@ def main(argv=None) -> int:
         print(f"run_experiment.py: groups must be from {sorted(known_groups)}, modes from "
               f"['direct', 'seeded']", file=sys.stderr)
         return 2
-    plan = plan_scans(gt, groups, modes)
+    if not 1 <= args.repeat <= 5:
+        print("run_experiment.py: --repeat must be between 1 and 5", file=sys.stderr)
+        return 2
+    plan = with_repetitions(plan_scans(gt, groups, modes), args.repeat)
     commands = {s["scan_id"]: command_for(s, args.sergak, args.budget, args.rate,
                                           args.timeout) for s in plan}
+    coverage_targets = {e["target"] for e in gt["coverage_expectations"].values()}
+    passive_commands = {s["scan_id"]: passive_command_for(s, args.sergak) for s in plan
+                        if s["target"] in coverage_targets}
     if args.dry_run:
         for s in plan:
             print(" ".join(commands[s["scan_id"]]))
-        print(f"# {len(plan)} scans; nothing was sent or written (dry run)", file=sys.stderr)
+            if s["scan_id"] in passive_commands:
+                print(" ".join(passive_commands[s["scan_id"]]))
+        print(f"# {len(plan)} scans, {len(passive_commands)} passive scans; nothing was "
+              f"sent or written (dry run)", file=sys.stderr)
         return 0
 
     if shutil.which(args.sergak) is None and not Path(args.sergak).exists():
@@ -207,7 +252,7 @@ def main(argv=None) -> int:
         "images_running": docker_images(),
         "scan_configuration": {"budget": args.budget, "rate": args.rate,
                                "timeout": args.timeout, "groups": sorted(groups),
-                               "modes": sorted(modes)},
+                               "modes": sorted(modes), "repeat": args.repeat},
         "dvwa_modes": sorted({"auth-disabled" if g == "dvwa-noauth" else "auth-required"
                               for g in groups if g.startswith("dvwa-")}),
         "host": {"python": sys.version.split()[0], "platform": sys.platform},
@@ -236,9 +281,13 @@ def main(argv=None) -> int:
             code = None
             metadata["warnings"].append(f"{s['scan_id']}: could not start sergak: {e}")
         record = {"scan_id": s["scan_id"], "target": s["target"], "seed": s["seed"],
+                  "repetition": s["repetition"],
                   "url": s["url"], "scope": s["scope"], "command": commands[s["scan_id"]],
                   "output": out_rel, "stderr": err_rel, "exit_code": code,
                   "started_at": started, "finished_at": utc_now()}
+        if s["scan_id"] in passive_commands:
+            record.update(run_passive(exp_dir, s["scan_id"], passive_commands[s["scan_id"]],
+                                      metadata["warnings"]))
         manifest["scans"].append(record)
         write_json(exp_dir / "manifest.json", manifest)
         if metadata["scanner"] is None:

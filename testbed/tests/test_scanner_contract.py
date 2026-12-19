@@ -99,10 +99,22 @@ def test_run_experiment_commands_parse_with_the_real_cli(monkeypatch, gt):
     for s in plan:
         cmd = rx.command_for(s, "sergak", 500, 2.0, 10.0)
         assert core_cli.main(cmd[1:]) == 0
-    assert len(seen) == len(plan) == 25
+    assert len(seen) == len(plan) == 29
     assert all(a.allow_private and a.i_understand and a.json and a.budget == 500
                for a in seen)
     assert sum(a.active_vuln for a in seen) == 17
+
+
+def test_passive_commands_parse_with_the_real_cli(monkeypatch, gt):
+    import sergak.cli as core_cli
+    seen = []
+    monkeypatch.setattr(core_cli, "_cmd_passive", lambda args: seen.append(args) or 0)
+    targets = {e["target"] for e in gt["coverage_expectations"].values()}
+    plan = [s for s in rx.plan_scans(gt, {"synthetic"}, {"direct"}) if s["target"] in targets]
+    for s in plan:
+        assert core_cli.main(rx.passive_command_for(s, "sergak")[1:]) == 0
+    assert len(seen) == len(plan) == 8
+    assert all(a.json and a.allow_private and not a.research for a in seen)
 
 
 # --- 3. end to end on real scanner output -----------------------------------------

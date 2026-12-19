@@ -170,6 +170,10 @@ services:
       - "${TESTBED_BIND:-127.0.0.1}:8207:8207"
       - "${TESTBED_BIND:-127.0.0.1}:8208:8208"
       - "${TESTBED_BIND:-127.0.0.1}:8209:8209"
+      - "${TESTBED_BIND:-127.0.0.1}:8210:8210"
+      - "${TESTBED_BIND:-127.0.0.1}:8211:8211"
+      - "${TESTBED_BIND:-127.0.0.1}:8212:8212"
+      - "${TESTBED_BIND:-127.0.0.1}:8213:8213"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8206/"]
       interval: 10s

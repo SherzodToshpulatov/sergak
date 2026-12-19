@@ -18,7 +18,7 @@ def raw():
 
 def test_ground_truth_parses(gt):
     assert gt["schema"] == ev.GROUND_TRUTH_SCHEMA
-    assert len(gt["cases"]) == 13 and len(gt["seeds"]) == 13 and len(gt["targets"]) == 15
+    assert len(gt["cases"]) == 13 and len(gt["seeds"]) == 13 and len(gt["targets"]) == 19
 
 
 def test_positives_are_only_covered_get_parameter_classes(gt):

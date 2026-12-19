@@ -752,7 +752,7 @@ def test_output_uses_the_new_terminology(tmp_path):
     text = ev.dumps(r) + ev.render_summary(r)
     assert "discovery_recall" not in text and "discovery recall" not in text
     assert "candidate_observation_rate" in text and "seed_ingestion_rate" in text
-    assert r["schema"] == "sergak-testbed-evaluation/2"
+    assert r["schema"] == "sergak-testbed-evaluation/3"
 
 
 # --- N1: seed ingestion is evaluable only when the seed page was fetched ----------
