@@ -236,6 +236,12 @@ For the eight T_cov(page) targets the runner also records
 check that the passive E does not change
 ([methodology §13](docs/methodology.md#13-t_covpage-stand)).
 
+This stand was run on 2026-12-20 against the real synthetic nginx container: 24 of 24
+T_cov(page) units `MATCH`, order `PASS`, repetitions `IDENTICAL`, passive E `PASS`
+(single value 50.0). The archived run (summary, evaluator output, metadata, raw scans)
+is in [`published/tcov-2026-12-20/`](published/tcov-2026-12-20/README.md). It covers
+only the eight synthetic targets — not real sites, not A2 detection.
+
 **Individual commands** (what the runner executes; all options exist in the current
 CLI, `sergak active --help`):
 

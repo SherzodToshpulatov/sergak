@@ -400,7 +400,7 @@ paths or executable code.
 | `docker compose config` | Syntax check passed in CI (run on 2026-11-22, commit 9c01374); no container was started. NOT RUN locally — Docker unavailable |
 | `docker compose up`, live scans, live evaluation | NOT RUN — Docker unavailable |
 | T_cov(page) stand on real plugin output against in-process emulations, 3 repetitions (`tests/test_tcov_contract.py`) | Passed on the development machine (`sergak-active` 0.12.0): 24 of 24 units `MATCH`, order `PASS`, repetitions `IDENTICAL`; passive E not part of this run |
-| T_cov(page) stand on the live nginx container, with passive E | NOT RUN — Docker unavailable |
+| T_cov(page) stand on the live nginx container, with passive E | **Run 2026-12-20** (`sergak-active` 0.12.0, `nginx:1.30.7-alpine`, 3 repetitions): 24 of 24 units `MATCH`, order `PASS`, repetitions `IDENTICAL`, passive E `PASS` (single value 50.0). Results: [`published/tcov-2026-12-20/`](../published/tcov-2026-12-20/) |
 
 The CI job starts no container and scans nothing; `docker compose config` only parses
 and interpolates the file. Live scanning is a manual experiment on the Docker PC.
@@ -570,3 +570,16 @@ python testbed/run_experiment.py --groups synthetic --modes direct --repeat 3 --
 This runs the thirteen synthetic scans three times (39 active scans, A2 only on
 `consistent`) and, for the eight T_cov(page) targets, one passive scan per repetition
 (24, GET only). A0/A1 and behaviour expectations are evaluated on repetition 1.
+
+**Live result (2026-12-20).** This procedure was run on the real synthetic nginx
+container (`nginx:1.30.7-alpine`, scanner 0.12.0): **24 of 24** T_cov(page) units
+`MATCH` (reported = independently recomputed = expected for all eight targets),
+order `PASS`, repetitions `IDENTICAL`, and passive E `PASS` with a single distinct
+value **50.0** across all eight targets — the metric separates sites whose passive
+score is identical. The archived run (summary, evaluator output, metadata with the
+image digests and the host-resolution note, and the raw scans) is in
+[`published/tcov-2026-12-20/`](../published/tcov-2026-12-20/). Scope unchanged: these
+are eight synthetic targets; the run says nothing about real websites and nothing
+about A2 vulnerability detection. `split.sergak.test` / `www.split.sergak.test` were
+resolved to 127.0.0.1 inside the scanner process only (no `/etc/hosts` change);
+`run_experiment.py` records each host's resolution in `metadata.json`.

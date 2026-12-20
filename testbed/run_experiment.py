@@ -224,11 +224,13 @@ def main(argv=None) -> int:
         print(f"run_experiment.py: sergak executable {args.sergak!r} not found",
               file=sys.stderr)
         return 2
+    resolution = {}
     for host in sorted({urlsplit(s["url"]).hostname for s in plan}):
         ok, info = is_lab_address(host)
         if not ok:
             print(f"run_experiment.py: {info}", file=sys.stderr)
             return 2
+        resolution[host] = info                 # how each scanned host resolved
 
     exp_id = args.experiment_id or new_experiment_id()
     exp_dir = args.results_dir / exp_id
@@ -256,6 +258,7 @@ def main(argv=None) -> int:
         "dvwa_modes": sorted({"auth-disabled" if g == "dvwa-noauth" else "auth-required"
                               for g in groups if g.startswith("dvwa-")}),
         "host": {"python": sys.version.split()[0], "platform": sys.platform},
+        "host_resolution": resolution,          # {host: resolved addresses} at run time
         "scanner": None,
         "finished_at": None,
         "warnings": [],

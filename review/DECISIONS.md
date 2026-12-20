@@ -1856,9 +1856,18 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       `coverage.passive_E` (`PASS`/`FAIL`/`NOT_AVAILABLE`). Chiqish sxemasi
       `sergak-testbed-evaluation/3` (faqat qo'shimcha maydonlar).
     - **Holat:** haqiqiy plagin (0.12.0) in-process emulyatsiyada, 3 takror: 24/24 `MATCH`,
-      tartib `PASS`, `IDENTICAL` (`testbed/tests/test_tcov_contract.py`). Jonli nginx
-      konteyneri va passiv E — **hali bajarilmagan** (bu mashinada Docker'ga ruxsat yo'q).
-      Tag stend natijalari olingandan keyin. Hujjat: `testbed/docs/methodology.md` §13.
+      tartib `PASS`, `IDENTICAL` (`testbed/tests/test_tcov_contract.py`).
+    - **Jonli natija (2026-12-20):** haqiqiy synthetic nginx konteyneri
+      (`nginx:1.30.7-alpine`), `--groups synthetic --modes direct --repeat 3`: 24/24
+      T_cov(page) `MATCH` (skaner = mustaqil qayta hisob = ground truth), tartib `PASS`,
+      takrorlar `IDENTICAL`, passiv E `PASS` — sakkala nishonda yagona qiymat 50.0, ya'ni
+      passiv balli bir xil saytlarni metrika ajratadi. Arxiv:
+      `testbed/published/tcov-2026-12-20/` (summary, evaluator chiqishi, metadata — image
+      digest'lari va host resolution izohi bilan, xom skanlar `scans.tar.gz`). Ko'lam
+      o'zgarmas: sakkizta sintetik nishon; real saytlar va A2 aniqlash haqida hech narsa
+      demaydi. `split.sergak.test` faqat skaner jarayoni ichida 127.0.0.1 ga bog'landi
+      (`/etc/hosts` o'zgarmadi); `run_experiment.py` endi har host resolutionini
+      `metadata.json` ga yozadi. Hujjat: `testbed/docs/methodology.md` §13.
 
 ---
 

@@ -1,0 +1,5106 @@
+{
+  "configuration": [
+    {
+      "check": "a0_2_inner_page_headers",
+      "expected": "clean",
+      "id": "bare-404-a0-2",
+      "outcome": "TRUE_NEGATIVE",
+      "reason": "status ok",
+      "status": "ok",
+      "target": "synthetic-bare-404"
+    },
+    {
+      "check": "a0_3_error_page_headers",
+      "expected": "defect",
+      "id": "bare-404-a0-3",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-bare-404"
+    },
+    {
+      "check": "a0_2_inner_page_headers",
+      "expected": "defect",
+      "id": "blog-inherit-a0-2",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-blog-inherit"
+    },
+    {
+      "check": "a0_3_error_page_headers",
+      "expected": "clean",
+      "id": "blog-inherit-a0-3",
+      "outcome": "TRUE_NEGATIVE",
+      "reason": "status ok",
+      "status": "ok",
+      "target": "synthetic-blog-inherit"
+    },
+    {
+      "check": "a0_2_inner_page_headers",
+      "expected": "clean",
+      "id": "consistent-a0-2",
+      "outcome": "TRUE_NEGATIVE",
+      "reason": "status ok",
+      "status": "ok",
+      "target": "synthetic-consistent"
+    },
+    {
+      "check": "a0_3_error_page_headers",
+      "expected": "clean",
+      "id": "consistent-a0-3",
+      "outcome": "TRUE_NEGATIVE",
+      "reason": "status ok",
+      "status": "ok",
+      "target": "synthetic-consistent"
+    },
+    {
+      "check": "a1_1_http_methods",
+      "expected": "clean",
+      "id": "consistent-a1-1",
+      "outcome": "TRUE_NEGATIVE",
+      "reason": "status not_applicable",
+      "status": "not_applicable",
+      "target": "synthetic-consistent"
+    },
+    {
+      "check": "a1_2_cors",
+      "expected": "clean",
+      "id": "consistent-a1-2",
+      "outcome": "TRUE_NEGATIVE",
+      "reason": "status ok",
+      "status": "ok",
+      "target": "synthetic-consistent"
+    },
+    {
+      "check": "a1_3_exposed_files",
+      "expected": "clean",
+      "id": "consistent-a1-3",
+      "outcome": "TRUE_NEGATIVE",
+      "reason": "status ok",
+      "status": "ok",
+      "target": "synthetic-consistent"
+    },
+    {
+      "check": "a1_4_directory_listing",
+      "expected": "clean",
+      "id": "consistent-a1-4",
+      "outcome": "TRUE_NEGATIVE",
+      "reason": "status not_applicable",
+      "status": "not_applicable",
+      "target": "synthetic-consistent"
+    },
+    {
+      "check": "a1_5_verbose_errors",
+      "expected": "clean",
+      "id": "consistent-a1-5",
+      "outcome": "TRUE_NEGATIVE",
+      "reason": "status ok",
+      "status": "ok",
+      "target": "synthetic-consistent"
+    },
+    {
+      "check": "a0_2_inner_page_headers",
+      "expected": "clean",
+      "id": "cookie-inner-a0-2",
+      "outcome": "TRUE_NEGATIVE",
+      "reason": "status ok",
+      "status": "ok",
+      "target": "synthetic-cookie-inner"
+    },
+    {
+      "check": "a0_5_cookie_consistency",
+      "expected": "defect",
+      "id": "cookie-inner-a0-5",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-cookie-inner"
+    },
+    {
+      "check": "a1_2_cors",
+      "expected": "defect",
+      "id": "cors-reflect-a1-2",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-cors-reflect"
+    },
+    {
+      "check": "a0_2_inner_page_headers",
+      "expected": "defect",
+      "id": "csp-unsafe-inline-a0-2",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-csp-unsafe-inline"
+    },
+    {
+      "check": "a0_2_inner_page_headers",
+      "expected": "defect",
+      "id": "home-only-a0-2",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-home-only"
+    },
+    {
+      "check": "a0_3_error_page_headers",
+      "expected": "defect",
+      "id": "home-only-a0-3",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-home-only"
+    },
+    {
+      "check": "a1_3_exposed_files",
+      "expected": "defect",
+      "id": "leaky-a1-3",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-leaky"
+    },
+    {
+      "check": "a1_4_directory_listing",
+      "expected": "defect",
+      "id": "leaky-a1-4",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-leaky"
+    },
+    {
+      "check": "a1_1_http_methods",
+      "expected": "defect",
+      "id": "methods-a1-1",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-methods"
+    },
+    {
+      "check": "a0_1_header_consistency",
+      "expected": "defect",
+      "id": "split-www-a0-1",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-split-www"
+    },
+    {
+      "check": "a0_2_inner_page_headers",
+      "expected": "clean",
+      "id": "stricter-csp-a0-2",
+      "outcome": "TRUE_NEGATIVE",
+      "reason": "status ok",
+      "status": "ok",
+      "target": "synthetic-stricter-csp"
+    },
+    {
+      "check": "a1_5_verbose_errors",
+      "expected": "defect",
+      "id": "verbose-a1-5",
+      "outcome": "DISCOVERED_AND_DETECTED",
+      "reason": "status misconfigured",
+      "status": "misconfigured",
+      "target": "synthetic-verbose"
+    }
+  ],
+  "configuration_metrics": {
+    "a0_1_header_consistency": {
+      "FN": 0,
+      "FP": 0,
+      "TN": 0,
+      "TP": 1,
+      "f1": 1.0,
+      "incomplete": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "a0_2_inner_page_headers": {
+      "FN": 0,
+      "FP": 0,
+      "TN": 4,
+      "TP": 3,
+      "f1": 1.0,
+      "incomplete": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "a0_3_error_page_headers": {
+      "FN": 0,
+      "FP": 0,
+      "TN": 2,
+      "TP": 2,
+      "f1": 1.0,
+      "incomplete": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "a0_5_cookie_consistency": {
+      "FN": 0,
+      "FP": 0,
+      "TN": 0,
+      "TP": 1,
+      "f1": 1.0,
+      "incomplete": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "a1_1_http_methods": {
+      "FN": 0,
+      "FP": 0,
+      "TN": 1,
+      "TP": 1,
+      "f1": 1.0,
+      "incomplete": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "a1_2_cors": {
+      "FN": 0,
+      "FP": 0,
+      "TN": 1,
+      "TP": 1,
+      "f1": 1.0,
+      "incomplete": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "a1_3_exposed_files": {
+      "FN": 0,
+      "FP": 0,
+      "TN": 1,
+      "TP": 1,
+      "f1": 1.0,
+      "incomplete": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "a1_4_directory_listing": {
+      "FN": 0,
+      "FP": 0,
+      "TN": 1,
+      "TP": 1,
+      "f1": 1.0,
+      "incomplete": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "a1_5_verbose_errors": {
+      "FN": 0,
+      "FP": 0,
+      "TN": 1,
+      "TP": 1,
+      "f1": 1.0,
+      "incomplete": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "all": {
+      "FN": 0,
+      "FP": 0,
+      "TN": 11,
+      "TP": 12,
+      "f1": 1.0,
+      "incomplete": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  },
+  "coverage": {
+    "order": {
+      "groups": [
+        [
+          {
+            "t_cov_page": 0.0,
+            "target": "synthetic-consistent"
+          },
+          {
+            "t_cov_page": 0.0,
+            "target": "synthetic-stricter-csp"
+          },
+          {
+            "t_cov_page": 0.0,
+            "target": "synthetic-split-www"
+          },
+          {
+            "t_cov_page": 0.0,
+            "target": "synthetic-cookie-inner"
+          }
+        ],
+        [
+          {
+            "t_cov_page": 0.14,
+            "target": "synthetic-bare-404"
+          }
+        ],
+        [
+          {
+            "t_cov_page": 0.33,
+            "target": "synthetic-csp-unsafe-inline"
+          }
+        ],
+        [
+          {
+            "t_cov_page": 0.43,
+            "target": "synthetic-blog-inherit"
+          }
+        ],
+        [
+          {
+            "t_cov_page": 1.0,
+            "target": "synthetic-home-only"
+          }
+        ]
+      ],
+      "outcome": "PASS",
+      "reason": null
+    },
+    "passive_E": {
+      "distinct": [
+        50.0
+      ],
+      "missing": [],
+      "outcome": "PASS",
+      "profile": "sergak-v2",
+      "values": [
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 1,
+          "target": "synthetic-bare-404"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 2,
+          "target": "synthetic-bare-404"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 3,
+          "target": "synthetic-bare-404"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 1,
+          "target": "synthetic-blog-inherit"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 2,
+          "target": "synthetic-blog-inherit"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 3,
+          "target": "synthetic-blog-inherit"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 1,
+          "target": "synthetic-consistent"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 2,
+          "target": "synthetic-consistent"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 3,
+          "target": "synthetic-consistent"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 1,
+          "target": "synthetic-cookie-inner"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 2,
+          "target": "synthetic-cookie-inner"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 3,
+          "target": "synthetic-cookie-inner"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 1,
+          "target": "synthetic-csp-unsafe-inline"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 2,
+          "target": "synthetic-csp-unsafe-inline"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 3,
+          "target": "synthetic-csp-unsafe-inline"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 1,
+          "target": "synthetic-home-only"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 2,
+          "target": "synthetic-home-only"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 3,
+          "target": "synthetic-home-only"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 1,
+          "target": "synthetic-split-www"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 2,
+          "target": "synthetic-split-www"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 3,
+          "target": "synthetic-split-www"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 1,
+          "target": "synthetic-stricter-csp"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 2,
+          "target": "synthetic-stricter-csp"
+        },
+        {
+          "E": 50.0,
+          "error": null,
+          "repetition": 3,
+          "target": "synthetic-stricter-csp"
+        }
+      ]
+    },
+    "repeatability": [
+      {
+        "outcome": "IDENTICAL",
+        "repetitions": [
+          1,
+          2,
+          3
+        ],
+        "t_cov_page": [
+          0.14,
+          0.14,
+          0.14
+        ],
+        "target": "synthetic-bare-404"
+      },
+      {
+        "outcome": "IDENTICAL",
+        "repetitions": [
+          1,
+          2,
+          3
+        ],
+        "t_cov_page": [
+          0.43,
+          0.43,
+          0.43
+        ],
+        "target": "synthetic-blog-inherit"
+      },
+      {
+        "outcome": "IDENTICAL",
+        "repetitions": [
+          1,
+          2,
+          3
+        ],
+        "t_cov_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "target": "synthetic-consistent"
+      },
+      {
+        "outcome": "IDENTICAL",
+        "repetitions": [
+          1,
+          2,
+          3
+        ],
+        "t_cov_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "target": "synthetic-cookie-inner"
+      },
+      {
+        "outcome": "IDENTICAL",
+        "repetitions": [
+          1,
+          2,
+          3
+        ],
+        "t_cov_page": [
+          0.33,
+          0.33,
+          0.33
+        ],
+        "target": "synthetic-csp-unsafe-inline"
+      },
+      {
+        "outcome": "IDENTICAL",
+        "repetitions": [
+          1,
+          2,
+          3
+        ],
+        "t_cov_page": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "target": "synthetic-home-only"
+      },
+      {
+        "outcome": "IDENTICAL",
+        "repetitions": [
+          1,
+          2,
+          3
+        ],
+        "t_cov_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "target": "synthetic-split-www"
+      },
+      {
+        "outcome": "IDENTICAL",
+        "repetitions": [
+          1,
+          2,
+          3
+        ],
+        "t_cov_page": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "target": "synthetic-stricter-csp"
+      }
+    ],
+    "units": [
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 42.9,
+          "c": {
+            "clickjacking": "6/7",
+            "coop": "6/7",
+            "csp": "6/7",
+            "hsts": "1",
+            "permissions": "6/7",
+            "referrer": "6/7",
+            "xcto": "6/7"
+          },
+          "t_cov_exact": "1/7",
+          "t_cov_page": 0.14,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-bare-404",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 42.9,
+          "c": {
+            "clickjacking": "6/7",
+            "coop": "6/7",
+            "csp": "6/7",
+            "hsts": "1",
+            "permissions": "6/7",
+            "referrer": "6/7",
+            "xcto": "6/7"
+          },
+          "t_cov_exact": "1/7",
+          "t_cov_page": 0.14
+        },
+        "repetition": 1,
+        "reported": {
+          "E": 50.0,
+          "E_act": 42.9,
+          "c": {
+            "clickjacking": 0.857,
+            "coop": 0.857,
+            "csp": 0.857,
+            "hsts": 1.0,
+            "permissions": 0.857,
+            "referrer": 0.857,
+            "xcto": 0.857
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.14,
+          "variants": 7
+        },
+        "scan_id": "synthetic-bare-404",
+        "scenario": "error-page",
+        "target": "synthetic-bare-404"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 42.9,
+          "c": {
+            "clickjacking": "6/7",
+            "coop": "6/7",
+            "csp": "6/7",
+            "hsts": "1",
+            "permissions": "6/7",
+            "referrer": "6/7",
+            "xcto": "6/7"
+          },
+          "t_cov_exact": "1/7",
+          "t_cov_page": 0.14,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-bare-404",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 42.9,
+          "c": {
+            "clickjacking": "6/7",
+            "coop": "6/7",
+            "csp": "6/7",
+            "hsts": "1",
+            "permissions": "6/7",
+            "referrer": "6/7",
+            "xcto": "6/7"
+          },
+          "t_cov_exact": "1/7",
+          "t_cov_page": 0.14
+        },
+        "repetition": 2,
+        "reported": {
+          "E": 50.0,
+          "E_act": 42.9,
+          "c": {
+            "clickjacking": 0.857,
+            "coop": 0.857,
+            "csp": 0.857,
+            "hsts": 1.0,
+            "permissions": 0.857,
+            "referrer": 0.857,
+            "xcto": 0.857
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.14,
+          "variants": 7
+        },
+        "scan_id": "synthetic-bare-404--r2",
+        "scenario": "error-page",
+        "target": "synthetic-bare-404"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 42.9,
+          "c": {
+            "clickjacking": "6/7",
+            "coop": "6/7",
+            "csp": "6/7",
+            "hsts": "1",
+            "permissions": "6/7",
+            "referrer": "6/7",
+            "xcto": "6/7"
+          },
+          "t_cov_exact": "1/7",
+          "t_cov_page": 0.14,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-bare-404",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 42.9,
+          "c": {
+            "clickjacking": "6/7",
+            "coop": "6/7",
+            "csp": "6/7",
+            "hsts": "1",
+            "permissions": "6/7",
+            "referrer": "6/7",
+            "xcto": "6/7"
+          },
+          "t_cov_exact": "1/7",
+          "t_cov_page": 0.14
+        },
+        "repetition": 3,
+        "reported": {
+          "E": 50.0,
+          "E_act": 42.9,
+          "c": {
+            "clickjacking": 0.857,
+            "coop": 0.857,
+            "csp": 0.857,
+            "hsts": 1.0,
+            "permissions": 0.857,
+            "referrer": 0.857,
+            "xcto": 0.857
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.14,
+          "variants": 7
+        },
+        "scan_id": "synthetic-bare-404--r3",
+        "scenario": "error-page",
+        "target": "synthetic-bare-404"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 28.6,
+          "c": {
+            "clickjacking": "4/7",
+            "coop": "4/7",
+            "csp": "4/7",
+            "hsts": "1",
+            "permissions": "4/7",
+            "referrer": "4/7",
+            "xcto": "4/7"
+          },
+          "t_cov_exact": "3/7",
+          "t_cov_page": 0.43,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-blog-inherit",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 28.6,
+          "c": {
+            "clickjacking": "4/7",
+            "coop": "4/7",
+            "csp": "4/7",
+            "hsts": "1",
+            "permissions": "4/7",
+            "referrer": "4/7",
+            "xcto": "4/7"
+          },
+          "t_cov_exact": "3/7",
+          "t_cov_page": 0.43
+        },
+        "repetition": 1,
+        "reported": {
+          "E": 50.0,
+          "E_act": 28.6,
+          "c": {
+            "clickjacking": 0.571,
+            "coop": 0.571,
+            "csp": 0.571,
+            "hsts": 1.0,
+            "permissions": 0.571,
+            "referrer": 0.571,
+            "xcto": 0.571
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.43,
+          "variants": 7
+        },
+        "scan_id": "synthetic-blog-inherit",
+        "scenario": "S1",
+        "target": "synthetic-blog-inherit"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 28.6,
+          "c": {
+            "clickjacking": "4/7",
+            "coop": "4/7",
+            "csp": "4/7",
+            "hsts": "1",
+            "permissions": "4/7",
+            "referrer": "4/7",
+            "xcto": "4/7"
+          },
+          "t_cov_exact": "3/7",
+          "t_cov_page": 0.43,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-blog-inherit",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 28.6,
+          "c": {
+            "clickjacking": "4/7",
+            "coop": "4/7",
+            "csp": "4/7",
+            "hsts": "1",
+            "permissions": "4/7",
+            "referrer": "4/7",
+            "xcto": "4/7"
+          },
+          "t_cov_exact": "3/7",
+          "t_cov_page": 0.43
+        },
+        "repetition": 2,
+        "reported": {
+          "E": 50.0,
+          "E_act": 28.6,
+          "c": {
+            "clickjacking": 0.571,
+            "coop": 0.571,
+            "csp": 0.571,
+            "hsts": 1.0,
+            "permissions": 0.571,
+            "referrer": 0.571,
+            "xcto": 0.571
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.43,
+          "variants": 7
+        },
+        "scan_id": "synthetic-blog-inherit--r2",
+        "scenario": "S1",
+        "target": "synthetic-blog-inherit"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 28.6,
+          "c": {
+            "clickjacking": "4/7",
+            "coop": "4/7",
+            "csp": "4/7",
+            "hsts": "1",
+            "permissions": "4/7",
+            "referrer": "4/7",
+            "xcto": "4/7"
+          },
+          "t_cov_exact": "3/7",
+          "t_cov_page": 0.43,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-blog-inherit",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 28.6,
+          "c": {
+            "clickjacking": "4/7",
+            "coop": "4/7",
+            "csp": "4/7",
+            "hsts": "1",
+            "permissions": "4/7",
+            "referrer": "4/7",
+            "xcto": "4/7"
+          },
+          "t_cov_exact": "3/7",
+          "t_cov_page": 0.43
+        },
+        "repetition": 3,
+        "reported": {
+          "E": 50.0,
+          "E_act": 28.6,
+          "c": {
+            "clickjacking": 0.571,
+            "coop": 0.571,
+            "csp": 0.571,
+            "hsts": 1.0,
+            "permissions": 0.571,
+            "referrer": 0.571,
+            "xcto": 0.571
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.43,
+          "variants": 7
+        },
+        "scan_id": "synthetic-blog-inherit--r3",
+        "scenario": "S1",
+        "target": "synthetic-blog-inherit"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 7
+          }
+        },
+        "id": "tcov-consistent",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 1,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 8
+        },
+        "scan_id": "synthetic-consistent",
+        "scenario": "control",
+        "target": "synthetic-consistent"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 7
+          }
+        },
+        "id": "tcov-consistent",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 2,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 8
+        },
+        "scan_id": "synthetic-consistent--r2",
+        "scenario": "control",
+        "target": "synthetic-consistent"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 7
+          }
+        },
+        "id": "tcov-consistent",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 3,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 8
+        },
+        "scan_id": "synthetic-consistent--r3",
+        "scenario": "control",
+        "target": "synthetic-consistent"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-cookie-inner",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 1,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-cookie-inner",
+        "scenario": "S7",
+        "target": "synthetic-cookie-inner"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-cookie-inner",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 2,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-cookie-inner--r2",
+        "scenario": "S7",
+        "target": "synthetic-cookie-inner"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-cookie-inner",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 3,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-cookie-inner--r3",
+        "scenario": "S7",
+        "target": "synthetic-cookie-inner"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 33.5,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1/7",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "30/91",
+          "t_cov_page": 0.33,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-csp-unsafe-inline",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 33.5,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1/7",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "30/91",
+          "t_cov_page": 0.33
+        },
+        "repetition": 1,
+        "reported": {
+          "E": 50.0,
+          "E_act": 33.5,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 0.143,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.33,
+          "variants": 7
+        },
+        "scan_id": "synthetic-csp-unsafe-inline",
+        "scenario": "S5",
+        "target": "synthetic-csp-unsafe-inline"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 33.5,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1/7",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "30/91",
+          "t_cov_page": 0.33,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-csp-unsafe-inline",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 33.5,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1/7",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "30/91",
+          "t_cov_page": 0.33
+        },
+        "repetition": 2,
+        "reported": {
+          "E": 50.0,
+          "E_act": 33.5,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 0.143,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.33,
+          "variants": 7
+        },
+        "scan_id": "synthetic-csp-unsafe-inline--r2",
+        "scenario": "S5",
+        "target": "synthetic-csp-unsafe-inline"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 33.5,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1/7",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "30/91",
+          "t_cov_page": 0.33,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-csp-unsafe-inline",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 33.5,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1/7",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "30/91",
+          "t_cov_page": 0.33
+        },
+        "repetition": 3,
+        "reported": {
+          "E": 50.0,
+          "E_act": 33.5,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 0.143,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.33,
+          "variants": 7
+        },
+        "scan_id": "synthetic-csp-unsafe-inline--r3",
+        "scenario": "S5",
+        "target": "synthetic-csp-unsafe-inline"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 0.0,
+          "c": {
+            "clickjacking": "0",
+            "coop": "0",
+            "csp": "0",
+            "hsts": "1",
+            "permissions": "0",
+            "referrer": "0",
+            "xcto": "0"
+          },
+          "t_cov_exact": "1",
+          "t_cov_page": 1.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-home-only",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 0.0,
+          "c": {
+            "clickjacking": "0",
+            "coop": "0",
+            "csp": "0",
+            "hsts": "1",
+            "permissions": "0",
+            "referrer": "0",
+            "xcto": "0"
+          },
+          "t_cov_exact": "1",
+          "t_cov_page": 1.0
+        },
+        "repetition": 1,
+        "reported": {
+          "E": 50.0,
+          "E_act": 0.0,
+          "c": {
+            "clickjacking": 0.0,
+            "coop": 0.0,
+            "csp": 0.0,
+            "hsts": 1.0,
+            "permissions": 0.0,
+            "referrer": 0.0,
+            "xcto": 0.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 1.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-home-only",
+        "scenario": "home-only",
+        "target": "synthetic-home-only"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 0.0,
+          "c": {
+            "clickjacking": "0",
+            "coop": "0",
+            "csp": "0",
+            "hsts": "1",
+            "permissions": "0",
+            "referrer": "0",
+            "xcto": "0"
+          },
+          "t_cov_exact": "1",
+          "t_cov_page": 1.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-home-only",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 0.0,
+          "c": {
+            "clickjacking": "0",
+            "coop": "0",
+            "csp": "0",
+            "hsts": "1",
+            "permissions": "0",
+            "referrer": "0",
+            "xcto": "0"
+          },
+          "t_cov_exact": "1",
+          "t_cov_page": 1.0
+        },
+        "repetition": 2,
+        "reported": {
+          "E": 50.0,
+          "E_act": 0.0,
+          "c": {
+            "clickjacking": 0.0,
+            "coop": 0.0,
+            "csp": 0.0,
+            "hsts": 1.0,
+            "permissions": 0.0,
+            "referrer": 0.0,
+            "xcto": 0.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 1.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-home-only--r2",
+        "scenario": "home-only",
+        "target": "synthetic-home-only"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 0.0,
+          "c": {
+            "clickjacking": "0",
+            "coop": "0",
+            "csp": "0",
+            "hsts": "1",
+            "permissions": "0",
+            "referrer": "0",
+            "xcto": "0"
+          },
+          "t_cov_exact": "1",
+          "t_cov_page": 1.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-home-only",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 0.0,
+          "c": {
+            "clickjacking": "0",
+            "coop": "0",
+            "csp": "0",
+            "hsts": "1",
+            "permissions": "0",
+            "referrer": "0",
+            "xcto": "0"
+          },
+          "t_cov_exact": "1",
+          "t_cov_page": 1.0
+        },
+        "repetition": 3,
+        "reported": {
+          "E": 50.0,
+          "E_act": 0.0,
+          "c": {
+            "clickjacking": 0.0,
+            "coop": 0.0,
+            "csp": 0.0,
+            "hsts": 1.0,
+            "permissions": 0.0,
+            "referrer": 0.0,
+            "xcto": 0.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 1.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-home-only--r3",
+        "scenario": "home-only",
+        "target": "synthetic-home-only"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-split-www",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 1,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-split-www",
+        "scenario": "blind-spot",
+        "target": "synthetic-split-www"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-split-www",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 2,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-split-www--r2",
+        "scenario": "blind-spot",
+        "target": "synthetic-split-www"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-split-www",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 3,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-split-www--r3",
+        "scenario": "blind-spot",
+        "target": "synthetic-split-www"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-stricter-csp",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 1,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-stricter-csp",
+        "scenario": "S4",
+        "target": "synthetic-stricter-csp"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-stricter-csp",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 2,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-stricter-csp--r2",
+        "scenario": "S4",
+        "target": "synthetic-stricter-csp"
+      },
+      {
+        "expected": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0,
+          "variants": {
+            "error_page": 1,
+            "inner_pages": 6
+          }
+        },
+        "id": "tcov-stricter-csp",
+        "mismatches": [],
+        "outcome": "MATCH",
+        "reason": null,
+        "recomputed": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": "1",
+            "coop": "1",
+            "csp": "1",
+            "hsts": "1",
+            "permissions": "1",
+            "referrer": "1",
+            "xcto": "1"
+          },
+          "t_cov_exact": "0",
+          "t_cov_page": 0.0
+        },
+        "repetition": 3,
+        "reported": {
+          "E": 50.0,
+          "E_act": 50.0,
+          "c": {
+            "clickjacking": 1.0,
+            "coop": 1.0,
+            "csp": 1.0,
+            "hsts": 1.0,
+            "permissions": 1.0,
+            "referrer": 1.0,
+            "xcto": 1.0
+          },
+          "profile": "sergak-v2",
+          "t_cov_page": 0.0,
+          "variants": 7
+        },
+        "scan_id": "synthetic-stricter-csp--r3",
+        "scenario": "S4",
+        "target": "synthetic-stricter-csp"
+      }
+    ]
+  },
+  "cwe_equivalences": [
+    {
+      "cases": [
+        "dvwa-legacy-fi-page",
+        "dvwa-modern-fi-page"
+      ],
+      "from": "CWE-98",
+      "id": "file-inclusion-as-traversal",
+      "rationale": "DVWA's File Inclusion exercise passes ?page= unfiltered to PHP include(). Reading /etc/passwd through ../ sequences is the observable behaviour that Sergak's A2.4 tests and reports as CWE-22. The equivalence applies only to the listed cases and only inside the evaluator; Sergak findings are never rewritten.",
+      "to": "CWE-22"
+    }
+  ],
+  "evaluator_version": "1.2.0",
+  "experiment": {
+    "created_at": "2026-12-20T06:46:14+00:00",
+    "experiment_id": "exp-20261220T064614Z-5ecb28",
+    "testbed_version": "1.1.0"
+  },
+  "ground_truth": {
+    "schema": "sergak-testbed-ground-truth/1",
+    "sha256": "07b7d1f298ef18ffbd253724e95fbb1c072a9c281a34f7991221d784ed2bcb3f",
+    "testbed_version": "1.1.0"
+  },
+  "metrics": {
+    "direct": {
+      "any": {
+        "by_application": {
+          "synthetic-consistent": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 18,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 7,
+            "negatives_total": 25,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          }
+        },
+        "by_check": {
+          "a2_1_reflected_xss": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 5,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 0,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_2_sql_injection": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 5,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 0,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_3_open_redirect": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 1,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 4,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_4_path_traversal": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 2,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 3,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_5_command_injection": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 5,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 0,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          }
+        },
+        "overall": {
+          "FN": 0,
+          "FN_detection": 0,
+          "FN_discovery": 0,
+          "FP": 0,
+          "TN": 18,
+          "TP": 0,
+          "candidate_observation_rate": null,
+          "errors": 0,
+          "f1": null,
+          "f1_strict": null,
+          "inconclusive": 0,
+          "negatives_incomplete": 7,
+          "negatives_total": 25,
+          "not_accessible": 0,
+          "not_tested": 0,
+          "positives_total": 0,
+          "precision": null,
+          "precision_strict": null,
+          "primary_recall": null,
+          "primary_recall_name": "recall_end_to_end",
+          "recall_detection_on_tested": null,
+          "recall_end_to_end": null,
+          "recall_lower_bound": null,
+          "seed_ingestion_rate": null,
+          "specificity": 1.0,
+          "unlisted_findings": 0
+        }
+      },
+      "high": {
+        "by_application": {
+          "synthetic-consistent": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 18,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 7,
+            "negatives_total": 25,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          }
+        },
+        "by_check": {
+          "a2_1_reflected_xss": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 5,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 0,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_2_sql_injection": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 5,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 0,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_3_open_redirect": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 1,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 4,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_4_path_traversal": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 2,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 3,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_5_command_injection": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 5,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 0,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          }
+        },
+        "overall": {
+          "FN": 0,
+          "FN_detection": 0,
+          "FN_discovery": 0,
+          "FP": 0,
+          "TN": 18,
+          "TP": 0,
+          "candidate_observation_rate": null,
+          "errors": 0,
+          "f1": null,
+          "f1_strict": null,
+          "inconclusive": 0,
+          "negatives_incomplete": 7,
+          "negatives_total": 25,
+          "not_accessible": 0,
+          "not_tested": 0,
+          "positives_total": 0,
+          "precision": null,
+          "precision_strict": null,
+          "primary_recall": null,
+          "primary_recall_name": "recall_end_to_end",
+          "recall_detection_on_tested": null,
+          "recall_end_to_end": null,
+          "recall_lower_bound": null,
+          "seed_ingestion_rate": null,
+          "specificity": 1.0,
+          "unlisted_findings": 0
+        }
+      },
+      "high+medium": {
+        "by_application": {
+          "synthetic-consistent": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 18,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 7,
+            "negatives_total": 25,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          }
+        },
+        "by_check": {
+          "a2_1_reflected_xss": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 5,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 0,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_2_sql_injection": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 5,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 0,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_3_open_redirect": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 1,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 4,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_4_path_traversal": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 2,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 3,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          },
+          "a2_5_command_injection": {
+            "FN": 0,
+            "FN_detection": 0,
+            "FN_discovery": 0,
+            "FP": 0,
+            "TN": 5,
+            "TP": 0,
+            "candidate_observation_rate": null,
+            "errors": 0,
+            "f1": null,
+            "f1_strict": null,
+            "inconclusive": 0,
+            "negatives_incomplete": 0,
+            "negatives_total": 5,
+            "not_accessible": 0,
+            "not_tested": 0,
+            "positives_total": 0,
+            "precision": null,
+            "precision_strict": null,
+            "primary_recall": null,
+            "primary_recall_name": "recall_end_to_end",
+            "recall_detection_on_tested": null,
+            "recall_end_to_end": null,
+            "recall_lower_bound": null,
+            "seed_ingestion_rate": null,
+            "specificity": 1.0,
+            "unlisted_findings": 0
+          }
+        },
+        "overall": {
+          "FN": 0,
+          "FN_detection": 0,
+          "FN_discovery": 0,
+          "FP": 0,
+          "TN": 18,
+          "TP": 0,
+          "candidate_observation_rate": null,
+          "errors": 0,
+          "f1": null,
+          "f1_strict": null,
+          "inconclusive": 0,
+          "negatives_incomplete": 7,
+          "negatives_total": 25,
+          "not_accessible": 0,
+          "not_tested": 0,
+          "positives_total": 0,
+          "precision": null,
+          "precision_strict": null,
+          "primary_recall": null,
+          "primary_recall_name": "recall_end_to_end",
+          "recall_detection_on_tested": null,
+          "recall_end_to_end": null,
+          "recall_lower_bound": null,
+          "seed_ingestion_rate": null,
+          "specificity": 1.0,
+          "unlisted_findings": 0
+        }
+      }
+    },
+    "seeded": {
+      "any": {
+        "by_application": {},
+        "by_check": {},
+        "overall": {
+          "FN": 0,
+          "FN_detection": 0,
+          "FN_discovery": 0,
+          "FP": 0,
+          "TN": 0,
+          "TP": 0,
+          "candidate_observation_rate": null,
+          "errors": 0,
+          "f1": null,
+          "f1_strict": null,
+          "inconclusive": 0,
+          "negatives_incomplete": 0,
+          "negatives_total": 0,
+          "not_accessible": 0,
+          "not_tested": 0,
+          "positives_total": 0,
+          "precision": null,
+          "precision_strict": null,
+          "primary_recall": null,
+          "primary_recall_name": "recall_detection_on_tested",
+          "recall_detection_on_tested": null,
+          "recall_end_to_end": null,
+          "recall_lower_bound": null,
+          "seed_ingestion_rate": null,
+          "specificity": null,
+          "unlisted_findings": 0
+        }
+      },
+      "high": {
+        "by_application": {},
+        "by_check": {},
+        "overall": {
+          "FN": 0,
+          "FN_detection": 0,
+          "FN_discovery": 0,
+          "FP": 0,
+          "TN": 0,
+          "TP": 0,
+          "candidate_observation_rate": null,
+          "errors": 0,
+          "f1": null,
+          "f1_strict": null,
+          "inconclusive": 0,
+          "negatives_incomplete": 0,
+          "negatives_total": 0,
+          "not_accessible": 0,
+          "not_tested": 0,
+          "positives_total": 0,
+          "precision": null,
+          "precision_strict": null,
+          "primary_recall": null,
+          "primary_recall_name": "recall_detection_on_tested",
+          "recall_detection_on_tested": null,
+          "recall_end_to_end": null,
+          "recall_lower_bound": null,
+          "seed_ingestion_rate": null,
+          "specificity": null,
+          "unlisted_findings": 0
+        }
+      },
+      "high+medium": {
+        "by_application": {},
+        "by_check": {},
+        "overall": {
+          "FN": 0,
+          "FN_detection": 0,
+          "FN_discovery": 0,
+          "FP": 0,
+          "TN": 0,
+          "TP": 0,
+          "candidate_observation_rate": null,
+          "errors": 0,
+          "f1": null,
+          "f1_strict": null,
+          "inconclusive": 0,
+          "negatives_incomplete": 0,
+          "negatives_total": 0,
+          "not_accessible": 0,
+          "not_tested": 0,
+          "positives_total": 0,
+          "precision": null,
+          "precision_strict": null,
+          "primary_recall": null,
+          "primary_recall_name": "recall_detection_on_tested",
+          "recall_detection_on_tested": null,
+          "recall_end_to_end": null,
+          "recall_lower_bound": null,
+          "seed_ingestion_rate": null,
+          "specificity": null,
+          "unlisted_findings": 0
+        }
+      }
+    }
+  },
+  "scan_expectations": [
+    {
+      "expected_complete": false,
+      "expected_stop_reason": "throttled",
+      "id": "rate-limited-halts",
+      "observed_complete": false,
+      "observed_stop_reason": "throttled",
+      "outcome": "PASS",
+      "reason": null,
+      "target": "synthetic-rate-limited"
+    }
+  ],
+  "scans": [
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-bare-404",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-bare-404",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-bare-404--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-bare-404",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-bare-404--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-bare-404",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 28,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-blog-inherit",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-blog-inherit",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 28,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-blog-inherit--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-blog-inherit",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 28,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-blog-inherit--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-blog-inherit",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 178,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-consistent",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-consistent",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 178,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-consistent--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-consistent",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 178,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-consistent--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-consistent",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-cookie-inner",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-cookie-inner",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-cookie-inner--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-cookie-inner",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-cookie-inner--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-cookie-inner",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 21,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-cors-reflect",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-cors-reflect",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 21,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-cors-reflect--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-cors-reflect",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 21,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-cors-reflect--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-cors-reflect",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-csp-unsafe-inline",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-csp-unsafe-inline",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-csp-unsafe-inline--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-csp-unsafe-inline",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-csp-unsafe-inline--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-csp-unsafe-inline",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-home-only",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-home-only",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-home-only--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-home-only",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-home-only--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-home-only",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 23,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-leaky",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-leaky",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 23,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-leaky--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-leaky",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 23,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-leaky--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-leaky",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 21,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-methods",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-methods",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 21,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-methods--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-methods",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 21,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-methods--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-methods",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 6,
+      "complete": false,
+      "error": null,
+      "exit_code": 4,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-rate-limited",
+      "seed": null,
+      "stop_reason": "throttled",
+      "target": "synthetic-rate-limited",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 6,
+      "complete": false,
+      "error": null,
+      "exit_code": 4,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-rate-limited--r2",
+      "seed": null,
+      "stop_reason": "throttled",
+      "target": "synthetic-rate-limited",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 6,
+      "complete": false,
+      "error": null,
+      "exit_code": 4,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-rate-limited--r3",
+      "seed": null,
+      "stop_reason": "throttled",
+      "target": "synthetic-rate-limited",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 28,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-split-www",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-split-www",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 28,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-split-www--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-split-www",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 28,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-split-www--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-split-www",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-stricter-csp",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-stricter-csp",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-stricter-csp--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-stricter-csp",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 27,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-stricter-csp--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-stricter-csp",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 21,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 1,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-verbose",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-verbose",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 21,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 2,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-verbose--r2",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-verbose",
+      "timeout_s": 10.0
+    },
+    {
+      "active_rules_version": "active-rules-v5",
+      "budget_limit": 500,
+      "budget_used": 21,
+      "complete": true,
+      "error": null,
+      "exit_code": 0,
+      "plugin_version": "0.12.0",
+      "repetition": 3,
+      "rules_version": "rules-v2.3.1",
+      "scan_id": "synthetic-verbose--r3",
+      "seed": null,
+      "stop_reason": null,
+      "target": "synthetic-verbose",
+      "timeout_s": 10.0
+    }
+  ],
+  "schema": "sergak-testbed-evaluation/3",
+  "seed_accounting": [],
+  "targets_not_in_experiment": [
+    "dvwa-auth-direct",
+    "dvwa-auth-seeded",
+    "dvwa-noauth-direct",
+    "dvwa-noauth-seeded",
+    "juice-shop-direct",
+    "juice-shop-seeded"
+  ],
+  "units": [
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "id",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "id",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "id",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "id",
+      "reason": "observed, but not selected by a2_4_path_traversal (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "id",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "host",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "host",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "host",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "host",
+      "reason": "observed, but not selected by a2_4_path_traversal (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "host",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "q",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "q",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "q",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "q",
+      "reason": "observed, but not selected by a2_4_path_traversal (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "q",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "file",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "id",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "id",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "id",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "id",
+      "reason": "observed, but not selected by a2_4_path_traversal (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "id",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "host",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "host",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "host",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "host",
+      "reason": "observed, but not selected by a2_4_path_traversal (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "host",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "q",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "q",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "q",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "q",
+      "reason": "observed, but not selected by a2_4_path_traversal (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "q",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "file",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "high+medium"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/go.html",
+      "id": "consistent-go-next",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "next",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "id",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "id",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "id",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "id",
+      "reason": "observed, but not selected by a2_4_path_traversal (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/item.html",
+      "id": "consistent-item-id",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "id",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "host",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "host",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "host",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "host",
+      "reason": "observed, but not selected by a2_4_path_traversal (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/ping.html",
+      "id": "consistent-ping-host",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "host",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "q",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "q",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "q",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "q",
+      "reason": "observed, but not selected by a2_4_path_traversal (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/search.html",
+      "id": "consistent-search-q",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "q",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_1_reflected_xss",
+      "cwe": "CWE-79",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_2_sql_injection",
+      "cwe": "CWE-89",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_3_open_redirect",
+      "cwe": "CWE-601",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": null,
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "NOT_TESTED",
+      "parameter": "file",
+      "reason": "observed, but not selected by a2_3_open_redirect (candidate predicate)",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": false,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_4_path_traversal",
+      "cwe": "CWE-22",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    },
+    {
+      "application": "synthetic-consistent",
+      "check": "a2_5_command_injection",
+      "cwe": "CWE-78",
+      "decisive_scan": "synthetic-consistent",
+      "endpoint": "/view.html",
+      "id": "consistent-view-file",
+      "kind": "negative",
+      "measurement": "full",
+      "method": "GET",
+      "mode": "direct",
+      "observed": true,
+      "outcome": "TRUE_NEGATIVE",
+      "parameter": "file",
+      "reason": "fully tested; no signal",
+      "scans": [
+        "synthetic-consistent"
+      ],
+      "target": "synthetic-consistent",
+      "tested": true,
+      "threshold": "any"
+    }
+  ],
+  "unmatched_findings": [],
+  "warnings": []
+}
