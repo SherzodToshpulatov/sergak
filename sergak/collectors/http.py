@@ -40,7 +40,10 @@ from sergak.collectors import netguard, retry
 from sergak.collectors.ratelimit import HostRateLimiter
 from sergak.evidence import Evidence, RequestLog
 
-USER_AGENT = f"Sergak/{__version__} (passiv xavfsizlik auditi)"
+# Sayt egasi uchun identifikatsiya: vosita tavsifi va opt-out (/scanner) hamda aloqa
+# manzili. Faqat tanishtiradi — o'lchovga ta'sir qilmaydi (DECISIONS 102).
+USER_AGENT = (f"Sergak/{__version__} (+https://sergak.dev/scanner; contact@sergak.dev; "
+              f"passive security research)")
 MAX_REDIRECTS = 5
 REDACTED = "<yashirildi>"
 

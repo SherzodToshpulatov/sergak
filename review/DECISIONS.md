@@ -1891,6 +1891,22 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       3. v2 natijasi v1 bilan yonma-yon beriladi; har tuzatish FN/FP tahlilidan kelib
          chiqqani ochiq yoziladi; imkon bo'lsa, DVWA/Juice'dan boshqa nishonda ham sinaladi.
 
+102. **Passiv skaner User-Agent'i — kontakt va /scanner havolasi (2026-12-20).** 100 ta .uz
+    sayt bo'yicha passiv o'lchovdan (sergak-v2 maqolasi) oldin, muallif tasdig'i bilan.
+    - `sergak/collectors/http.py::USER_AGENT`: `Sergak/{versiya} (passiv xavfsizlik auditi)` →
+      `Sergak/{versiya} (+https://sergak.dev/scanner; contact@sergak.dev; passive security
+      research)`. HTTP so'rovlari va TLS AIA yuklash shu satrdan foydalanadi. Aktiv plagin
+      UA'si (`Sergak-Active/…`) o'zgarmaydi.
+    - Sayt egasi vositani va opt-out yo'lini topa olishi uchun; `/scanner` sahifasidagi
+      o'lchov tavsifi va opt-out matni — muallifniki (alohida). Opt-out so'ragan domenlar
+      tanlovdan chiqariladi (`sampling.md` qoidasi).
+    - **Versiya oshirilmadi** (`sergak` 0.5.0 qoladi): UA o'lchov natijasiga ta'sir qilmaydi,
+      plagin esa `sergak==0.5.0` ga aniq bog'langan — oshirish plagin bog'liqligi va
+      o'rnatilgan paket metadata'sini ham o'zgartirardi. O'rniga har o'lchovning
+      `metadata.json` iga to'liq UA satri va git commit yoziladi. `rules-v2.x`, ballash va
+      `RULES_VERSION` o'zgarmaydi.
+    - Test: `tests/test_target.py::test_user_agent_identifies_the_tool_and_a_contact`.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

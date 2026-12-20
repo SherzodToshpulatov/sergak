@@ -538,6 +538,14 @@ def test_client_uses_address_errors_backend():
     assert type(backend).__name__ == "AddressErrorsBackend"
 
 
+def test_user_agent_identifies_the_tool_and_a_contact():
+    from sergak import __version__
+    assert http.USER_AGENT == (f"Sergak/{__version__} (+https://sergak.dev/scanner; "
+                               f"contact@sergak.dev; passive security research)")
+    with http._client(False, 2) as client:
+        assert client.headers["User-Agent"] == http.USER_AGENT
+
+
 # --- rules-v2.2: HTTP tekshiruvida host unreachable -----------------------------------
 
 def host_unreach(request):
