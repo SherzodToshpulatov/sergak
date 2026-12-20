@@ -1,0 +1,229 @@
+# uz100 — tanlash qoidasi (sampling protocol)
+
+Tadqiqot: sergak-v2 maqolasi uchun 100 ta `.uz` sayt bo'yicha passiv o'lchov.
+Bu hujjat **birinchi so'rovdan oldin** commit qilinadi. Commit'dan keyingi har qanday
+o'zgarish alohida commit bilan, sababi va sanasi yozilgan holda, §13 "Protokoldan chetga
+chiqishlar" bo'limiga kiritiladi. Tahlil rejasi: [analysis-plan.md](analysis-plan.md).
+
+| Maydon | Qiymat |
+|---|---|
+| Tadqiqot ID | `uz100-2026` |
+| Protokol versiyasi | 1 (commit hash shu fayl tarixidan) |
+| Tasodifiy seed | `20261220` (shu commit'da e'lon qilinadi, manbalar yuklab olinishidan oldin) |
+| Sektorlar va kodlar | fintech `F`, e-commerce `E`, davlat `G`, ta'lim `T`, media `M` |
+| Asosiy tanlov | har sektorda 20 sayt, **faqat tasodifiy tartib bo'yicha** — jami 100 |
+| Panel | oldingi o'lchovning 15 sayti — asosiy tanlovga **qo'shimcha** (§2); jami ~115 skan |
+
+## 1. Birlik (sayt)
+
+- Birlik — tashkilotning rasmiy bosh sahifasi host'i, `www.` siz
+  (`sergak.sitekey.site_key` bilan bir xil ta'rif). `sub.example.uz` va `example.uz` — alohida
+  saytlar. Skan shu host'ning bosh sahifasi: `https://<host>/`.
+- Bir tashkilot — bitta sayt. Tashkilotning bir nechta domeni bo'lsa, manbada ko'rsatilgan
+  yoki tashkilotning rasmiy sahifasidagi asosiy domen olinadi; qolganlari chiqariladi.
+- Faqat `.uz` (Public Suffix List bo'yicha `.uz` ostidagi har qanday suffiks: `uz`,
+  `co.uz`, `com.uz`, …). Rasmiy sayti `.uz` bo'lmagan tashkilot chiqariladi (sabab:
+  `non-uz`).
+- **Yagona davlat portali.** Rasmiy sayti alohida domen emas, balki yagona davlat
+  portalidagi `/<til>/<tashkilot>` sahifasi bo'lgan tashkilotlar bitta host'ni (portal
+  host'ini) baham ko'radi. G freymida ular **bitta birlik** — portal host'i — sifatida bir
+  marta hisoblanadi (§6). Bunday tashkilotlar soni hisobotda alohida beriladi.
+- **Yakuniy host bo'yicha birlik.** Boshqa host'ga yo'naltiradigan sayt o'sha yakuniy host
+  bilan bitta birlik hisoblanadi. Preflight'dan keyin takrorlar birlashtiriladi (§7, sabab:
+  `duplicate-final-host`). Birlik host'i — yakuniy host.
+
+## 2. Panel (oldingi 15 sayt)
+
+- Oldingi o'lchovning 15 sayti **panel** guruhi. Panel asosiy 100 talik tanlovning
+  **ustida**: u sektor kvotalarini egallamaydi va tasodifiy tartibga ta'sir qilmaydi.
+- Panel saytlari ikkala to'lqinda ham **preflight natijasidan qat'i nazar** qo'shimcha skan
+  qilinadi (bo'ylama taqqoslash uchun). Preflight natijasi va sababi panel uchun ham
+  qayd etiladi.
+- Tasodifiy tanlovga o'zi tushgan panel sayti **ikkala guruhda ham** hisoblanadi: asosiy
+  tahlilda — tasodifiy tanlov a'zosi sifatida, panel tahlilida — panel a'zosi sifatida
+  (bitta skan ikkalasiga xizmat qiladi). Bunday kesishmalar soni hisobotda beriladi.
+- Panel faqat bo'ylama tahlilda (analysis-plan O6) ishlatiladi; asosiy tahlillarga
+  (O1–O5, O7) kirmaydi.
+- **Panel manbasi — faqat xom fayllar** (lokal, `research/panel-2026-04/`, git'ga kirmaydi):
+
+  | Fayl | Mazmuni | SHA-256 |
+  |---|---|---|
+  | `results.json` | eski Sₙ, 2026-04-16: xom sarlavhalar, statuslar, xatolar | `1e8953161b7186d64bd4019d10f624673b57338ef5294657bbcb7782ef40d42d` |
+  | `article.odt` | eski Sₓ: securityheaders.com skrinshotlari, 2026-03-22/23 | `06952c75a294596d46ed019cc485c4217c5de05140b1d624ac4defea34ddccf7` |
+
+  E'lon qilingan maqoladagi jadval ishlatilmaydi (xom ma'lumot bilan mos kelmaydi).
+  Repozitoriyda panel saytlari faqat kod bilan ko'rsatiladi.
+- **Panel saytining yangi birligi** §1 qoidalari bo'yicha. Eski o'lchov yagona davlat
+  portalidagi tashkilot sahifasini o'lchagan bo'lsa: tashkilotning o'z `.uz` domeni bo'lsa —
+  shu domen; bo'lmasa — yakuniy host qoidasi (§1), izoh bilan. Har panel sayti uchun aniq
+  "eski URL → yangi birlik" moslashuvi lokal panel faylida qat'iylashtiriladi (preflight'dan
+  oldin, xeshi `metadata.json` da).
+- Panel saytining sektori §4 mezonlari bo'yicha belgilanadi (E va M mezonlari ham — sayt
+  Tranco'da bor-yo'qligidan qat'i nazar).
+- securityheaders.com bu tadqiqotda yangi skan qilinmaydi. Eski Sₓ faqat `article.odt`
+  skrinshotlaridan, iqtibos sifatida, panel tahlilida ishlatiladi.
+
+## 3. Ro'yxat manbalari (sampling frame)
+
+Har manba tanlov kuni yuklab olinadi; fayl, URL, yuklab olish vaqti (UTC) va SHA-256 lokal
+saqlanadi va `metadata.json` ga yoziladi. Manba fayllari git'ga kirmaydi.
+
+| Sektor | Manba | Izoh |
+|---|---|---|
+| F — fintech | Markaziy bank: tijorat banklari bosh ofislari ro'yxati (`cbu.uz/uz/credit-organizations/banks/head-offices/`) va to'lov tashkilotlari reyestri (`cbu.uz/.../payment-systems/registers/payment-organizations/`) | To'liq rasmiy ro'yxat. Ikki ro'yxat bitta freym sifatida birlashtiriladi; bank va to'lov tashkiloti farqi `subtype` maydonida (lokal) |
+| G — davlat | Yagona davlat portalidagi "Davlat tashkilotlari": vazirliklar, qo'mitalar, agentliklar, inspeksiyalar | To'liq rasmiy ro'yxat. Hokimliklar, markazlar, jamg'armalar kirmaydi. Respublika darajasidagi tashkilotlar. Portal sahifasi bo'lgan tashkilotlar — bitta birlik (§1) |
+| T — ta'lim | Oliy ta'lim, fan va innovatsiyalar vazirligining "Oliy ta'lim tashkilotlari ro'yxati" | To'liq rasmiy ro'yxat. Davlat, nodavlat va xorijiy OTM filiallari birga |
+| E — e-commerce, M — media | Tranco, ro'yxat **ID 29479** (2026-12-19 yaratilgan; Crux, Farsight, Majestic, Radar, Umbrella; 2026-11-20 — 2026-12-19, 30 kun), top-1M | Mashhurlik bo'yicha ro'yxat (§12). §5 qoidalari bo'yicha |
+
+Domen manbada bo'lmasa, u manbadagi havoladan yoki tashkilotning o'z rasmiy sahifasidan
+olinadi; aniqlab bo'lmasa — chiqariladi (sabab: `no-domain`).
+
+## 4. Sektor mezonlari
+
+- **F:** Markaziy bank litsenziyasiga ega bank yoki reyestrdagi to'lov tashkiloti.
+- **G:** §3 dagi tashkilot turlaridan biri.
+- **T:** ro'yxatdagi oliy ta'lim tashkiloti.
+- **E:** sayt o'zi tovar yoki xizmat sotadi va saytda savat yoki buyurtma berish imkoniyati
+  bor (marketplace ham). Faqat ma'lumot beruvchi kompaniya sayti — E emas.
+- **M:** asosiy mazmuni yangilik yoki tahririyat materiali (onlayn nashr, telekanal/radio
+  sayti, yangilik agregatori).
+- Asosiy tanlovda E va M faqat Tranco'dan olinadi. Panel saytlariga E va M mezonlari
+  Tranco'da bor-yo'qligidan qat'i nazar qo'llanadi.
+- Boshqa sektor freymiga tegishli tashkilot (bank, OTM, davlat organi) Tranco'dan E/M sifatida
+  olinmaydi. Aralash yoki noaniq sayt — `other`, chiqariladi.
+- E/M kodlash faqat bosh sahifa mazmuni bo'yicha va **skan natijasini ko'rmasdan** qilinadi.
+  Har domen uchun `sector`, `criterion`, `note` yoziladi. Ikkinchi kodlovchi bo'lsa,
+  kodlangan domenlarning kamida 20% ini mustaqil kodlaydi; Cohen κ hisobotda beriladi.
+
+## 5. Tranco qoidasi va zaxira
+
+- Freym: ro'yxat 29479 top-1M ichida Public Suffix List bo'yicha `.uz` ostidagi ro'yxatga
+  olinadigan domenlar. Tekshiruv (2026-12-20, `publicsuffixlist` 1.1.2.20261114):
+  **699 ta** (`uz` 696, `com.uz` 2, `co.uz` 1); top-100k ichida 72 ta. To'liq ro'yxatda
+  (4 157 944 domen) — 2 038 ta. Fayllar xeshi: top-1M
+  `8b453256869aacf094e59d0b5e8dd5b46190d5631d307213e1d09d401478db8e`, full
+  `211f3311aed62b42fa19848ff97c089e44ac083dbff1c0efaee703c6c7206e11`.
+- PSL'da yagona davlat portali domeni suffiks emas: Tranco uning subdomenlarini bitta
+  domenga birlashtiradi. Davlat saytlari Tranco'dan olinmaydi (§4), shuning uchun bu
+  ta'sir qilmaydi.
+- Tranco o'rni faqat freymga kirish mezoni; tartib — §6 dagi seed bilan.
+- **Zaxira** (faqat top-1M dagi barcha `.uz` domenlar kodlanib, sektorda 20 to'lmasa):
+  1. Ikkinchi manba: media uchun — ro'yxatga olingan onlayn OAV reyestri; e-commerce uchun —
+     Cloudflare Radar'ning O'zbekiston bo'yicha top domenlari. Mavjudligi, formati va
+     litsenziyasi ishlatishdan oldin tekshiriladi va yoziladi; topilmasa — bu qadam
+     o'tkazib yuboriladi. Ikkinchi manba ham §6 tartibida (o'z seed'i bilan) ishlatiladi.
+  2. Sektor mezonlari yumshatilmaydi; boshqa sektordan sayt olinmaydi.
+  3. Shundan keyin ham n < 20 bo'lsa, sektor kichik n bilan qoladi va n hisobotda
+     ko'rsatiladi. n < 10 bo'lsa, sektor xulosaviy taqqoslashga kirmaydi, faqat tavsifiy
+     ko'rsatiladi.
+
+## 6. Tasodifiy tartib
+
+1. Har sektor freymi normallashtiriladi: kichik harf, IDNA (punycode), `www.` olib tashlanadi,
+   takrorlar birlashtiriladi. G freymida rasmiy sayti yagona davlat portali sahifasi bo'lgan
+   barcha tashkilotlar bitta yozuvga — portal host'iga — birlashtiriladi (birlashtirilgan
+   tashkilotlar soni yoziladi). Keyin alfavit bo'yicha saralanadi.
+2. `random.Random(f"{20261220}:{sektor}")` bilan aralashtiriladi (Python `random.shuffle`).
+   Python versiyasi `metadata.json` ga yoziladi.
+3. Tartib preflight'dan oldin saqlanadi (lokal `order.json`, SHA-256 bilan).
+
+## 7. Preflight, takrorlarni birlashtirish va almashtirmaslik
+
+- Har sektorda faqat tasodifiy tartib bo'yicha (panel bu tartibda yo'q).
+- Preflight — bosh sahifaga bitta `GET` (`https://` avval, javob bo'lmasa `http://`),
+  5 tagacha redirect, timeout 10 s, Sergak passiv UA bilan.
+- Preflight TLS ulanishi Sergak bilan bir xil (rules-v2.4): server RFC 5746 ni qo'llamasa,
+  bitta qayta urinish mijoz tomonidagi `OP_LEGACY_SERVER_CONNECT` bilan qilinadi va
+  `tls-legacy-renegotiation` belgisi qayd etiladi (sayt chiqarilmaydi).
+- **Javob berdi:** yakuniy javob statusi 200–399, yakuniy host `.uz` ostida va javob
+  hujjatlashtirilgan challenge sahifasi emas (rules-v2.4 `valid` qoidasi:
+  `cf-mitigated: challenge` yoki `x-amzn-waf-action: challenge|captcha`).
+- **Takrorlar (barcha sektorlar bo'yicha umumiy):** javob bergan saytning yakuniy host'i
+  (`www.` siz) avval tanlangan birlikning host'i bilan bir xil bo'lsa, u tanlanmaydi
+  (sabab: `duplicate-final-host`) va tartibdagi keyingi sayt olinadi. Avval tasodifiy
+  tartibda kelgani qoladi; sektorlar F, E, G, T, M tartibida ko'rib chiqiladi.
+- **Javob bermadi** — sababi yoziladi: `dns`, `connect`, `tls`, `timeout`, `http-4xx`,
+  `http-5xx`, `challenge`, `redirect-off-uz`, `redirect-loop`, `opt-out`, `other`.
+- Javob bermagan yoki takror sayt **almashtirilmaydi**: u qayd etiladi va tartibdagi keyingi
+  sayt olinadi. Har sektor uchun 20 ta javob bergan, takror bo'lmagan sayt to'lganda
+  to'xtatiladi.
+- Hisobotda har sektor bo'yicha: freym hajmi, ko'rib chiqilgan, mos kelmagan (sababi bilan),
+  javob bermagan (sababi bilan), `duplicate-final-host`, opt-out, tanlangan; G uchun
+  portal birligiga birlashtirilgan tashkilotlar soni.
+
+## 8. Opt-out
+
+- `/scanner` sahifasi orqali yoki `contact@sergak.dev` ga opt-out so'ragan domen tanlovdan
+  chiqariladi (sabab: `opt-out`) va uning o'rni tartib bo'yicha keyingi sayt bilan
+  to'ldiriladi. 1-to'lqindan keyin so'ralsa, 2-to'lqinda skan qilinmaydi va uning
+  ma'lumotlari tahlildan chiqariladi; bu hol alohida sanaladi. Panel saytiga ham shu qoida.
+- Opt-out so'rovlari (sana, domen) lokal saqlanadi; repozitoriyda faqat soni.
+
+## 9. Skan
+
+- **Boshlash shartlari:** (a) `/scanner` sahifasidagi o'lchov tavsifi va opt-out matni
+  saytda e'lon qilingan; (b) shu fayl va `analysis-plan.md` commit qilingan; (c) panel
+  fayli ("eski URL → yangi birlik") qat'iylashtirilgan; (d) `rules-v2.4` (legacy
+  renegotiation, vergulli XFO/XCTO, challenge sahifasi —
+  [analysis-plan.md §10](analysis-plan.md#10-metodika-ozgarishi-eski-formula-va-sergak-v2))
+  testlari bilan commit qilingan; (e) `studies/uz100/` maxfiylik tekshiruvi qo'shilgan.
+  Ikkala to'lqin bir xil `RULES_VERSION` bilan o'tadi.
+- **Skan qilinadiganlar:** asosiy tanlovning 100 sayti va panelning 15 sayti (kesishma bir
+  marta skan qilinadi).
+- **Sergak:** faqat `sergak passive <url> --research --vantage <joy> --sector <kod> --json`.
+  Saytlar ketma-ket; bir host'ga kamida 1 s oraliq (`HostRateLimiter`); saytlar orasida
+  10 s + tasodifiy 0–5 s pauza; to'liq bo'lmagan natija ko'pi bilan 3 marta qayta
+  urinadi, har urinish jurnalga yoziladi.
+- **Observatory (Sₓ):** `npx @mdn/mdn-http-observatory@1.7.2 <host>`,
+  `RETRIEVER_USER_AGENT="Sergak-research (+https://sergak.dev/scanner; contact@sergak.dev) mdn-http-observatory/1.7.2"`.
+  Har sayt uchun Sergak skanidan keyin, o'sha to'lqinda. JSON natija (`scan.grade`,
+  `scan.score`, `scan.algorithmVersion`, `tests`) to'liq saqlanadi.
+- **Ikki to'lqin:** bir xil tanlov, bir xil tartib; 2-to'lqin 1-to'lqin tugaganidan
+  kamida 24 soat keyin boshlanadi. 2-to'lqinda javob bermagan sayt almashtirilmaydi,
+  sababi bilan qayd etiladi.
+
+## 10. Qayd etiladigan metadata
+
+Har to'lqin uchun `metadata.json`: boshlanish va tugash vaqti (UTC), `sergak` versiyasi,
+`RULES_VERSION`, git commit, to'liq Sergak UA satri, Observatory paket versiyasi va
+`algorithmVersion`, Node va Python versiyalari, `publicsuffixlist` versiyasi, seed, manba
+fayllari, `order.json` va panel fayli xeshlari, vantage (shahar), provayder,
+IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozilmaydi.
+
+## 11. Maxfiylik va nomlash
+
+- Domen nomlari bilan xom natijalar, freymlar, tartib, preflight jurnali, panel fayli va
+  "kod ↔ domen" kaliti faqat lokal saqlanadi (gitignored).
+- Repozitoriyga faqat anonim jadval kiradi: kod (`F1`, `E1`, `G1`, `T1`, `M1`, …; panel
+  uchun alohida kodlar), sektor, ballar va nazoratlar holati. Kodlar tasodifiy beriladi
+  (reyting tartibida emas) va ikkala to'lqinda bir xil. Qayta tanib olishga yordam
+  beradigan maydonlar (Tranco o'rni, tashkilot turi yoki hajmi, `subtype`) repozitoriyga
+  yozilmaydi.
+- Domenli fayllar `research/` ostida (`.gitignore` ushlaydi). `scripts/review_privacy.py`
+  panel `results.json` nusxasini ruxsat etilmagan hostname'lar bilan rad etishi tekshirildi
+  (2026-12-20). Lekin u hozir CI'da faqat `review/` ni tekshiradi va faqat JSON fayllarni
+  o'qiydi: skandan oldin `studies/uz100/` ni (Markdown va CSV ham) tekshiradigan qadam
+  qo'shiladi (alohida commit). Shu sababli bu hujjatda ham tadqiqot saytlarining
+  domenlari yozilmaydi.
+- **Ochiq nomlash qoidasi (muallif tasdiqlagan):** sayt nomi faqat **ikkala to'lqinda ham
+  E ≥ 80 va `is_theater` = yo'q** bo'lsa ochiq yozilishi mumkin. Qolganlari — faqat kod.
+  Davlat saytlariga ham shu qoida.
+- Past natijali saytlarga nashrdan oldin `/scanner#oshkor-qilish` tartibi bo'yicha xabar
+  beriladi.
+
+## 12. Tanlov cheklovlari
+
+- **Freymlar har xil turda.** F, G, T — to'liq rasmiy ro'yxatlar (tashkilot ro'yxatda bo'lsa,
+  mashhurligidan qat'i nazar freymga kiradi); E, M — Tranco, ya'ni **mashhurlik** bo'yicha
+  ro'yxat (faqat yetarlicha trafikli saytlar). Shuning uchun sektorlar orasidagi farqlar
+  qisman mashhurlik farqi bo'lishi mumkin: mashhur saytlar xavfsizlikka ko'proq resurs
+  ajratishi yoki CDN/WAF orqali xizmat ko'rsatishi mumkin. Natijalar shu cheklov bilan
+  talqin qilinadi (analysis-plan §12).
+- Yagona davlat portalidagi tashkilotlar bitta birlik: G sektori natijasi alohida domenli
+  davlat saytlarini va portalni ifodalaydi, portal ichidagi tashkilotlar sonini emas.
+- Bitta vantage, bitta kun (har to'lqin): mintaqaviy CDN yoki geo-bloklash farqlari
+  qamralmaydi.
+
+## 13. Protokoldan chetga chiqishlar
+
+(Hozircha yo'q.)
