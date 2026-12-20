@@ -1962,6 +1962,29 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     hostname emas. CI: `tests` job'ida "studies/ maxfiyligi" qadami. Testlar:
     `tests/test_review_privacy.py` (`--text` bo'limi, `test_committed_studies_are_clean`).
 
+105. **Saqlanadigan dalilda sessiya va token qiymatlari yo'q (2026-12-20).** uz100 boshlash
+    sharti (f) va `/scanner` sahifasidagi "cookie qiymatlarini yoki shaxsiy ma'lumotlarni
+    saqlamaydi" va'dasi (`studies/uz100/sampling.md` §13). Avval faqat `Set-Cookie` qiymati
+    yashirilardi; endi `sergak/collectors/http.py`:
+    `redact()` — token/sessiya nomli javob sarlavhasi (`SENSITIVE_HEADER`: csrf, xsrf,
+    token, session, secret, api-key; masalan `X-CSRF-Token`) qiymati `<yashirildi>`;
+    `Location`/`Content-Location`/`Refresh` — `redact_url()`. `redact_url()` — URL'dagi
+    sessiya parametrlari (`;jsessionid=`, `?sid=`, `&token=`, `#access_token=`, `ticket=` va
+    h.k., ASP.NET `/(S(...))/`) qiymati; parametr nomi, sxema, host, yo'l qoladi.
+    `redact_evidence()` — `collect`/`collect_site` chiqishida bir marta: `url`, `final_url`,
+    `redirect_chain`, `requests[].url/error`, `tls_errors`, `http_probe`, `https_error`.
+    So'rovlar asl URL bilan yuboriladi (faqat saqlanadigan nusxa o'zgaradi); research
+    urinishlar jurnalidagi `error_message` ham `redact_url()` dan o'tadi. Baholash
+    o'zgarmaydi: tekshiruvlar sxema/host va xavfsizlik sarlavhalarini o'qiydi, ularning
+    hech biri shablonga tushmaydi (test qotiradi); yashirilgan va asl dalil bir xil baholanadi.
+    Qoidalar (`rules-v2.4`) va `engine_version` o'zgarmaydi; mavjud korpus va review/
+    hisobotlarida bunday qiymat yo'q (bayt-bayt bir xil). Observatory natijasi uchun ham shu
+    funksiyalar: `scripts/survey_observatory.py::sanitize()` (`scan.responseHeaders` —
+    `redact()`, qolgan matnlar — `redact_url()`; baho, ball, `pass`/`result`/`scoreModifier`
+    o'zgarmaydi). Doirada emas: `sergak-active` chiqishidagi so'rov URL'lari (A2 asl
+    parametr qiymatlari bilan — `docs/active-scanner/limitations.md`), uz100 da ishlatilmaydi.
+    Testlar: `tests/test_redaction.py`, `tests/test_survey_observatory.py`.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4

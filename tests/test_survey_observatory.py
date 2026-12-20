@@ -71,6 +71,37 @@ def test_without_headers_or_on_error_result():
     assert obs.sanitize({}) == {}
 
 
+def test_token_headers_and_urls_redacted_everywhere():
+    """Kengaytirilgan yashirish (DECISIONS 105): token nomli sarlavhalar, Location va
+    tests ichidagi URL'lar (redirection.route/destination, SRI kalitlari)."""
+    res = copy.deepcopy(RESULT)
+    res["scan"]["responseHeaders"].update({
+        "x-csrf-token": SECRET, "location": f"/app;jsessionid={SECRET}"})
+    res["tests"]["redirection"] = {
+        "pass": True, "result": "redirection-to-https", "scoreModifier": 0,
+        "destination": f"https://site.example/home?sid={SECRET}",
+        "route": ["http://site.example/", f"https://site.example/;jsessionid={SECRET}"],
+        "redirects": True}
+    res["tests"]["subresource-integrity"] = {
+        "pass": True, "result": "sri-implemented-and-external-scripts-loaded-securely",
+        "scoreModifier": 5,
+        "data": {f"https://cdn.example/a.js?token={SECRET}": {"crossorigin": "anonymous",
+                                                              "integrity": "sha384-x"}}}
+    out = obs.sanitize(res)
+    assert SECRET not in json.dumps(out)
+    h = out["scan"]["responseHeaders"]
+    assert h["x-csrf-token"] == REDACTED
+    assert h["location"] == f"/app;jsessionid={REDACTED}"
+    assert h["x-frame-options"] == "DENY"
+    red = out["tests"]["redirection"]
+    assert red["route"] == ["http://site.example/", f"https://site.example/;jsessionid={REDACTED}"]
+    assert red["destination"] == f"https://site.example/home?sid={REDACTED}"
+    for name, test in res["tests"].items():                 # baholash maydonlari o'zgarmaydi
+        for k in ("pass", "result", "scoreModifier"):
+            assert out["tests"][name][k] == test[k]
+    assert out["tests"]["cookies"] == res["tests"]["cookies"]
+
+
 def test_unexpected_type_fails_loudly():
     with pytest.raises(ValueError):
         obs.sanitize({"scan": {"responseHeaders": {"set-cookie": {"x": 1}}}})

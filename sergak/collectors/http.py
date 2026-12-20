@@ -36,6 +36,7 @@ bilan skanni to'xtatadi.
 from __future__ import annotations
 
 import errno
+import re
 import socket
 import ssl
 from contextlib import ExitStack
@@ -57,13 +58,65 @@ MAX_REDIRECTS = 5
 REDACTED = "<yashirildi>"
 
 
+# Saqlanadigan dalildan sessiya/token qiymatlari olib tashlanadi (DECISIONS 105;
+# studies/uz100/sampling.md §13, 2026-12-20). Faqat saqlanadigan nusxa: keyingi so'rov
+# va baholash uchun ahamiyatli qismlar (sxema, host, port, xavfsizlik sarlavhalari) o'zgarmaydi.
+# Nomi token yoki sessiyaga o'xshagan javob sarlavhasi (X-CSRF-Token, X-XSRF-Token,
+# X-Session-Id, X-Api-Key ...) — qiymati butunlay yashiriladi. Hech bir tekshiruv
+# o'qiydigan sarlavha bu shablonga tushmaydi (test qotiradi).
+SENSITIVE_HEADER = re.compile(r"csrf|xsrf|token|session|secret|api[-_]?key", re.IGNORECASE)
+# URL saqlaydigan sarlavhalar: ulardagi sessiya parametrlari yashiriladi.
+URL_HEADERS = frozenset({"location", "content-location", "refresh"})
+# URL'dagi sessiya/token parametrlari: yo'l parametri (;jsessionid=), so'rov (?sid=, &token=)
+# va fragment (#access_token=); ASP.NET cookie'siz sessiyasi /(S(...))/.
+_SESSION_PARAM = re.compile(
+    r"([;?&#](?:jsessionid|phpsessid|aspsessionid\w*|sessionid|session_id|session|sid|token|"
+    r"access_token|auth_token|id_token|csrf_token|_csrf|xsrf_token|ticket)=)[^&;#?\s]*",
+    re.IGNORECASE)
+_ASPNET_COOKIELESS = re.compile(r"\(([A-Z])\([^()/]*\)\)")
+
+
+def redact_url(url: str) -> str:
+    """URL (yoki URL'li matn) dagi sessiya/token parametr qiymatlari -> <yashirildi>;
+    parametr nomi, sxema, host va yo'l qoladi."""
+    url = _SESSION_PARAM.sub(lambda m: m.group(1) + REDACTED, url)
+    return _ASPNET_COOKIELESS.sub(lambda m: f"({m.group(1)}({REDACTED}))", url)
+
+
 def redact(name: str, value: str) -> str:
-    """Set-Cookie qiymatini yashiradi, faqat nomi va atributlari qoladi.
-    Sessiya tokenlari dalil sifatida bazaga yozilmasligi kerak."""
-    if name.lower() != "set-cookie":
-        return value
-    first, sep, rest = value.partition(";")
-    return f"{first.split('=', 1)[0].strip()}={REDACTED}{sep}{rest}"
+    """Saqlanadigan javob sarlavhasi qiymati. Set-Cookie: faqat nomi va atributlari
+    qoladi; token/sessiya nomli sarlavha: qiymat yashiriladi; Location va boshqa URL
+    sarlavhalari: sessiya parametrlari yashiriladi. Qolganlari o'zgarmaydi."""
+    n = name.lower()
+    if n == "set-cookie":
+        first, sep, rest = value.partition(";")
+        return f"{first.split('=', 1)[0].strip()}={REDACTED}{sep}{rest}"
+    if n in URL_HEADERS:
+        return redact_url(value)
+    if SENSITIVE_HEADER.search(n):
+        return REDACTED
+    return value
+
+
+def _redact_opt(text):
+    return redact_url(text) if isinstance(text, str) else text
+
+
+def redact_evidence(ev: Evidence) -> Evidence:
+    """Saqlanadigan dalildagi barcha URL va xato matnlaridagi sessiya parametrlari.
+    Kollektor chiqishida bir marta: zanjir ichidagi taqqoslashlar (http_url zanjirda bormi,
+    oxirgi hop'ning TLS xatosi) bir xil yashirilgan qiymatlar bilan izchil qoladi."""
+    ev.url, ev.final_url = redact_url(ev.url), redact_url(ev.final_url)
+    ev.redirect_chain = [redact_url(u) for u in ev.redirect_chain]
+    for r in ev.requests:
+        r.url, r.error = redact_url(r.url), _redact_opt(r.error)
+    for d in [*ev.tls_errors, *(x for x in (ev.http_probe, ev.https_error) if x)]:
+        for k in ("url", "error"):
+            if k in d:
+                d[k] = _redact_opt(d[k])
+        if isinstance(d.get("chain"), list):
+            d["chain"] = [redact_url(u) for u in d["chain"]]
+    return ev
 
 
 def _pick_connect_error(errors: list[BaseException]) -> BaseException:
@@ -247,7 +300,8 @@ def collect(url: str, *, block_private: bool = True, timeout: float = 10.0,
     """url dan bitta zanjir (standart bo'lmagan port, masalan lokal sinov stendi).
     limiter — bir host'ga sur'at cheklovi (None: standart oraliq bilan yangisi)."""
     limiter = limiter or HostRateLimiter()
-    return _follow(url, [], [], block_private, timeout, vantage, allowed_ports, limiter)
+    return redact_evidence(
+        _follow(url, [], [], block_private, timeout, vantage, allowed_ports, limiter))
 
 
 def collect_site(https_url: str, http_url: str, *, block_private: bool = True,
@@ -296,7 +350,7 @@ def collect_site(https_url: str, http_url: str, *, block_private: bool = True,
             probe["result"], probe["status_code"] = "content", evidence.status_code
         probe["from_main_chain"] = True
         evidence.requests, evidence.http_probe, evidence.https_error = log, probe, None
-        return evidence
+        return redact_evidence(evidence)
     try:
         got = _follow(http_url, chain, log, block_private, timeout, vantage, allowed_ports,
                       limiter, stop_on_https=True, transient=_probe_transient)
@@ -323,7 +377,7 @@ def collect_site(https_url: str, http_url: str, *, block_private: bool = True,
     evidence.requests = log
     evidence.http_probe = probe
     evidence.https_error = https_error
-    return evidence
+    return redact_evidence(evidence)
 
 
 def _follow(url: str, chain: list[str], log: list[RequestLog], block_private: bool,

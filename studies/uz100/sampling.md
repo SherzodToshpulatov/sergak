@@ -180,7 +180,7 @@ olinadi; aniqlab bo'lmasa — chiqariladi (sabab: `no-domain`).
   `RETRIEVER_USER_AGENT="Sergak-research (+https://sergak.dev/scanner; contact@sergak.dev) mdn-http-observatory/1.7.2"`.
   Har sayt uchun Sergak skanidan keyin, o'sha to'lqinda. JSON natija (`scan.grade`,
   `scan.score`, `scan.algorithmVersion`, `tests`) `scripts/survey_observatory.py::sanitize()`
-  dan o'tib saqlanadi (`set-cookie` qiymatlari yashiriladi, baholash maydonlari
+  dan o'tib saqlanadi (sessiya/token qiymatlari yashiriladi, baholash maydonlari
   o'zgarmaydi; §13, 2026-12-20).
 - **Ikki to'lqin:** bir xil tanlov, bir xil tartib; 2-to'lqin 1-to'lqin tugaganidan
   kamida 24 soat keyin boshlanadi. 2-to'lqinda javob bermagan sayt almashtirilmaydi,
@@ -240,3 +240,8 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   natijalar (xom skanlar, Observatory JSON, preflight yozuvlari, tahlil jadvallari) run
   skripti tomonidan haqiqatan o'chiriladi, "tahlildan chiqarish" bilan cheklanmaydi.
   Opt-out so'rovining o'zi (sana, domen) lokal saqlanadi; repozitoriyda faqat soni.
+- **2026-12-20: kengaytirilgan yashirish** (§11, boshlash sharti (f) ga kiradi). Ikkala
+  vositada ham saqlashdan oldin token/sessiya nomli javob sarlavhalari (masalan,
+  `X-CSRF-Token`, `X-XSRF-Token`) qiymati va URL'lardagi sessiya parametrlari
+  (`;jsessionid=`, `sid=`, `token=` kabi; `Location`, redirect zanjiri, Observatory
+  `route`/`destination`) qiymati yashiriladi; baholash o'zgarmaydi (DECISIONS 105).

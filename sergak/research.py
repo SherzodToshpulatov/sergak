@@ -132,6 +132,7 @@ def record_attempt(path: str | Path, *, url: str, vantage: str, result: str,
     canary | scan | pool. report bo'lsa not_measured ro'yxati undan olinadi.
     """
     from sergak import __version__
+    from sergak.collectors.http import redact_url as _redact_url
     if result not in (COMPLETE, INCOMPLETE, FAILED):
         raise ValueError(f"noma'lum natija: {result}")
     not_measured = [f.check_id for f in report.not_measured] if report is not None else []
@@ -146,7 +147,7 @@ def record_attempt(path: str | Path, *, url: str, vantage: str, result: str,
         "not_measured_reasons": {f.check_id: (f.issues[0] if f.issues else "")
                                  for f in report.not_measured} if report is not None else {},
         "error_type": type(error).__name__ if error is not None else None,
-        "error_message": str(error) if error is not None else None,
+        "error_message": _redact_url(str(error)) if error is not None else None,
         "engine_version": __version__,
         "canaries": canaries,
     }
