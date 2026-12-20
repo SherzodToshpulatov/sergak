@@ -1,0 +1,27 @@
+# studies/ da commit qilinadigan matn fayllarida ruxsat etilgan hostname'lar.
+# "*.X" — X va uning barcha subdomenlari; "X" — faqat aynan X.
+# Tadqiqot saytlarining domenlari bu yerga HECH QACHON qo'shilmaydi (ular faqat
+# lokal, research/ ostida). Har bir qo'shimcha — maxfiylik qarori, alohida commit
+# va sababi izohda (studies/uz100/sampling.md §11).
+
+[project]
+sergak.dev                    # /scanner sahifasi va contact@ manzili
+
+[frame_sources]
+cbu.uz                        # Markaziy bank reyestrlari (F freymi manbasi; tanlovda yo'q)
+
+[references]
+developers.cloudflare.com     # cf-mitigated hujjati (rules-v2.4)
+docs.aws.amazon.com           # x-amzn-waf-action hujjati (rules-v2.4)
+securityheaders.com           # oldingi o'lchovning vositasi (iqtibos)
+ssl_client_socket_impl.cc     # Chromium manba fayli nomi (.cc — TLD), hostname emas
+
+[illustrative]
+example.uz                    # §1 dagi birlik ta'rifi misoli
+sub.example.uz
+
+[reserved]
+example.com
+example.net
+example.org
+*.example

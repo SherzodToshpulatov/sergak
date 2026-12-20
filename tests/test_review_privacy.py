@@ -173,3 +173,50 @@ def test_review_scan_scrubs_before_writing(tmp_path, monkeypatch):
 def test_committed_review_is_clean(priv):
     """Repozitoriydagi review/ standart allowlist bilan toza (CI bilan bir xil)."""
     assert priv.check(ROOT / "review", priv.load_allowlist(priv.DEFAULT_ALLOWLIST)) == []
+
+
+# --- --text rejimi (studies/: Markdown, CSV va boshqa matn fayllari) ----------
+
+STUDIES_ALLOWLIST = ROOT / "scripts" / "studies_hosts_allowlist.txt"
+
+
+@pytest.mark.parametrize("name,content,needle", [
+    ("a.md", "Natija: G1 — sayt-nomi.uz past ball", "ruxsat etilmagan hostname 'sayt-nomi.uz'"),
+    ("t.csv", "kod,domen\nF1,bank.uz\n", "t.csv:2: ruxsat etilmagan hostname 'bank.uz'"),
+    ("sub/b.md", "https://www.misol.co.uz/oz/", "sub/b.md:1: ruxsat etilmagan hostname"),
+    ("c.txt", "admin@maktab.uz", "ruxsat etilmagan hostname 'maktab.uz'"),
+    ("d.md", "server 10.1.2.3 javob bermadi", "d.md:1: IP manzil"),
+    ("e.md", "fayl /home/user/research/x.json", "e.md:1: lokal yo'l"),
+    ("f.odt", "binary", "f.odt: tekshirilmaydigan fayl turi"),
+    ("g", "kengaytmasiz", "g: tekshirilmaydigan fayl turi"),
+])
+def test_text_mode_violations(priv, tmp_path, name, content, needle):
+    (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / name).write_text(content)
+    problems = priv.check_text(tmp_path, priv.load_allowlist(STUDIES_ALLOWLIST), tracked=set())
+    assert any(needle in p for p in problems), problems
+
+
+def test_text_mode_clean(priv, tmp_path):
+    (tmp_path / "plan.md").write_text(
+        "contact@sergak.dev; npx @mdn/mdn-http-observatory@1.7.2; publicsuffixlist "
+        "1.1.2.20261114; https://example.uz/ va sub.example.uz; G1, E3")
+    (tmp_path / "anon.csv").write_text("kod,sektor,E\nG1,G,42.5\n")
+    assert priv.check_text(tmp_path, priv.load_allowlist(STUDIES_ALLOWLIST),
+                           tracked=set()) == []
+
+
+def test_email_domain_must_have_public_suffix(priv):
+    assert priv.hostnames("npx pkg@1.7.2 va ali@maktab.uz") == {"maktab.uz"}
+
+
+def test_text_mode_cli(priv, tmp_path, capsys):
+    (tmp_path / "x.md").write_text("bank.uz")
+    assert priv.main(["--text", "--dir", str(tmp_path), "--allowlist",
+                      str(STUDIES_ALLOWLIST)]) == 1
+    assert "BUZILGAN" in capsys.readouterr().err
+
+
+def test_committed_studies_are_clean(priv):
+    """Repozitoriydagi studies/ studies allowlist bilan toza (CI bilan bir xil)."""
+    assert priv.check_text(ROOT / "studies", priv.load_allowlist(STUDIES_ALLOWLIST)) == []

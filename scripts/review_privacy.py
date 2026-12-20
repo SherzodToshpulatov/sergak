@@ -3,6 +3,8 @@ runs.jsonl va xato matnlarida lokal yo'llar va IP manzillar yo'q.
 
     python scripts/review_privacy.py                 # review/ ni tekshirish (CI)
     python scripts/review_privacy.py --dir boshqa/
+    python scripts/review_privacy.py --text --dir studies \
+        --allowlist scripts/studies_hosts_allowlist.txt   # tadqiqot hujjatlari (CI)
 
 Tekshiruvlar (birortasi buzilsa — chiqish kodi 1):
   1. review/*.json va review/runs.jsonl dagi barcha satrlarda uchragan har bir
@@ -15,6 +17,11 @@ Tekshiruvlar (birortasi buzilsa — chiqish kodi 1):
   2. runs.jsonl dagi va xato matnlaridagi (ERROR_KEYS) satrlarda lokal fayl
      yo'llari va IP manzillar yo'q — ular review_scan.py tomonidan yashiriladi
      (scrub_report / scrub_text).
+
+--text (check_text; tadqiqot hujjatlari, masalan studies/): papka rekursiv,
+TEXT_SUFFIXES dagi har bir faylning har bir satri — 1-qoida (hostname'lar) va
+lokal yo'llar hamda IP manzillar umuman yo'q. Boshqa turdagi fayl (masalan,
+.odt, .xlsx, rasm) — xato: ichini tekshirib bo'lmaydi, domen oshkor bo'lishi mumkin.
 """
 from __future__ import annotations
 
@@ -84,7 +91,10 @@ def hostnames(text: str) -> set[str]:
     text = _FILE_SUFFIX.sub(" ", text)
     found = set()
     for m in _EMAIL.finditer(text):
-        found.add(m.group(1).lower())
+        # "paket@1.7.2" (npm versiyasi) — email emas: domen PSL suffiksi bilan tugashi shart.
+        domain = m.group(1).lower()
+        if _psl().publicsuffix(domain) is not None and domain != _psl().publicsuffix(domain):
+            found.add(domain)
     for m in _HOST.finditer(text):
         host = m.group(0).lower().lstrip("*.").rstrip(".")
         if _psl().publicsuffix(host) is not None and host != _psl().publicsuffix(host):
@@ -174,13 +184,44 @@ def check(review_dir: Path, allowlist, tracked: set[str] | None = None) -> list[
     return problems
 
 
+TEXT_SUFFIXES = {".md", ".csv", ".tsv", ".txt", ".json", ".jsonl"}
+
+
+def check_text(root: Path, allowlist, tracked: set[str] | None = None) -> list[str]:
+    """--text rejimi: root ostidagi barcha fayllar, satrma-satr (yuqoridagi docstring)."""
+    tracked = tracked_basenames() if tracked is None else {t.lower() for t in tracked}
+    problems = []
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        rel = path.relative_to(root).as_posix()
+        if path.suffix.lower() not in TEXT_SUFFIXES:
+            problems.append(f"{rel}: tekshirilmaydigan fayl turi ({path.suffix or 'kengaytmasiz'})"
+                            " — faqat " + ", ".join(sorted(TEXT_SUFFIXES)))
+            continue
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except UnicodeDecodeError:
+            problems.append(f"{rel}: UTF-8 matn emas")
+            continue
+        for i, line in enumerate(lines, 1):
+            for host in sorted(hostnames(line)):
+                if not allowed(host, allowlist) and host not in tracked:
+                    problems.append(f"{rel}:{i}: ruxsat etilmagan hostname '{host}'")
+            if _PATH.search(line):
+                problems.append(f"{rel}:{i}: lokal yo'l: {_PATH.search(line).group(0)!r}")
+            if any(_ip(m.group(0)) for r in (_IPV4, _IPV6) for m in r.finditer(line)):
+                problems.append(f"{rel}:{i}: IP manzil")
+    return problems
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--dir", type=Path, default=ROOT / "review")
     p.add_argument("--allowlist", type=Path, default=DEFAULT_ALLOWLIST)
+    p.add_argument("--text", action="store_true",
+                   help="papkadagi barcha matn fayllari rekursiv (Markdown, CSV, ...)")
     args = p.parse_args(argv)
     cats = load_allowlist_categories(args.allowlist)
-    problems = check(args.dir, load_allowlist(args.allowlist))
+    problems = (check_text if args.text else check)(args.dir, load_allowlist(args.allowlist))
     for x in problems:
         print(f"  XATO: {x}", file=sys.stderr)
     desc = "; ".join(f"{c}: {', '.join(p)}" for c, p in cats.items())

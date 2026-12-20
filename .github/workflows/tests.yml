@@ -164,6 +164,11 @@ jobs:
       # xato matnlarida lokal yo'l va IP yo'q. Buzilsa — CI yiqiladi.
       - name: review/ maxfiyligi
         run: python scripts/review_privacy.py
+      # studies/ maxfiyligi (uz100 va keyingilar): barcha matn fayllari (Markdown, CSV, ...)
+      # rekursiv; tadqiqot saytlarining domenlari, IP va lokal yo'llar yo'q; boshqa
+      # turdagi fayl — xato. Allowlist: scripts/studies_hosts_allowlist.txt.
+      - name: studies/ maxfiyligi
+        run: python scripts/review_privacy.py --text --dir studies --allowlist scripts/studies_hosts_allowlist.txt
 
   corpus-expected:
     name: korpus expected.json — RULES_BASELINE (git worktree)

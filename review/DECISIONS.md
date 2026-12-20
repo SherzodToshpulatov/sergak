@@ -1951,6 +1951,17 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       HTTP va TLS kollektorlari bitta legacy qayta urinish bilan sarlavhalarni oladi
       (`tls_legacy: true`), `tls_protocol` q ≤ 0.5. CI: `TESTBED_REQUIRE_TLSLITE=1`.
 
+104. **studies/ maxfiyligi CI'da (2026-12-20).** uz100 boshlash sharti (e)
+    (`studies/uz100/sampling.md` §9, §11). `scripts/review_privacy.py --text`: papka
+    rekursiv, `.md/.csv/.tsv/.txt/.json/.jsonl` fayllarining har bir satri — hostname
+    allowlist'da (`scripts/studies_hosts_allowlist.txt`: loyiha, freym manbasi, hujjat
+    manbalari, misollar, zaxira domenlar), IP manzil va lokal mutlaq yo'l yo'q; boshqa
+    turdagi fayl (`.odt`, `.xlsx`, rasm) — xato, chunki ichini tekshirib bo'lmaydi.
+    Tadqiqot saytlarining domenlari allowlist'ga hech qachon qo'shilmaydi. Yon tuzatish
+    (ikkala rejimga): email domeni ham PSL suffiksi bilan tugashi shart — `paket@1.7.2`
+    hostname emas. CI: `tests` job'ida "studies/ maxfiyligi" qadami. Testlar:
+    `tests/test_review_privacy.py` (`--text` bo'limi, `test_committed_studies_are_clean`).
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
