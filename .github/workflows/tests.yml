@@ -106,14 +106,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: O'rnatish (yadro + sergak-active + PyYAML)
-        run: python -m pip install -e ".[dev]" -e ./sergak-active "pyyaml==6.0.2"
+      - name: O'rnatish (yadro + sergak-active + PyYAML + tlslite-ng)
+        # tlslite-ng — faqat test: RFC 5746'siz lokal TLS server (rules-v2.4 legacy yo'li).
+        run: python -m pip install -e ".[dev]" -e ./sergak-active "pyyaml==6.0.2" "tlslite-ng==0.8.2"
       - name: Seed fayllari ground truth bilan mos
         run: python testbed/seed.py --check
       - name: pytest testbed/tests
         env:
           TESTBED_REQUIRE_PLUGIN: "1"
           TESTBED_REQUIRE_YAML: "1"
+          TESTBED_REQUIRE_TLSLITE: "1"
         run: python -m pytest -q testbed/tests
       - name: docker compose config (sintaksis; konteyner ishga tushmaydi)
         run: |

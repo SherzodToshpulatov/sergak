@@ -89,7 +89,11 @@ python -m pytest -q testbed/tests         # evaluator, ground truth, seeds, synt
 `tests/test_compose.py` needs PyYAML and `tests/test_scanner_contract.py` needs the
 plugin; both are skipped when the dependency is missing, unless
 `TESTBED_REQUIRE_YAML=1` / `TESTBED_REQUIRE_PLUGIN=1` is set (the CI job is configured
-to set both; it has not been executed yet). Install
+to set both; it has not been executed yet). `tests/test_legacy_renegotiation.py`
+needs `tlslite-ng==0.8.2` (test-only, LGPL-2.1, not shipped): it starts a loopback
+TLS 1.2 server without RFC 5746 support and checks the rules-v2.4 legacy retry of the
+real HTTP and TLS collectors (DECISIONS.md, 103); `TESTBED_REQUIRE_TLSLITE=1` turns
+the skip into a failure (set in CI). Install
 the plugin only in a separate virtual environment, never in an environment that
 runs the Sergak API or worker (they refuse to start when the plugin is present).
 

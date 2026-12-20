@@ -1944,7 +1944,12 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
     - `RULES_VERSION = RULES_BASELINE = "rules-v2.4"`; korpus `expected.json` qayta
       qotirildi. **Versiya oshirilmadi** (`sergak` 0.5.0, 102-banddagi sabab: plagin
       `sergak==0.5.0` ga bog'langan); hisobotda `rules_version` qoidalarni aniqlaydi.
-    - Testlar: `tests/test_rules_v24.py`.
+    - Testlar: `tests/test_rules_v24.py`; haqiqiy server bilan —
+      `testbed/tests/test_legacy_renegotiation.py`: tlslite-ng (faqat test) asosidagi
+      lokal TLS 1.2 server ClientHello'dagi RFC 5746 signalini e'tiborsiz qoldiradi,
+      Python/OpenSSL 3 mijozi haqiqatan `UNSAFE_LEGACY_RENEGOTIATION_DISABLED` beradi;
+      HTTP va TLS kollektorlari bitta legacy qayta urinish bilan sarlavhalarni oladi
+      (`tls_legacy: true`), `tls_protocol` q ≤ 0.5. CI: `TESTBED_REQUIRE_TLSLITE=1`.
 
 ---
 
