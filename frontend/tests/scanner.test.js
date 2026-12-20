@@ -44,12 +44,43 @@ describe('/scanner statik sahifasi', () => {
 
   it('mazmun: loyiha, trafik, User-Agent, chiqish, inglizcha xulosa', () => {
     expect(html).toMatch(/<html lang="uz">/);
-    for (const text of ['TATU', 'tijoriy emas', 'Passiv skan', 'Aktiv skan', 'Skandan chiqish',
-      'contact@sergak.dev', 'Sergak/&lt;versiya&gt; (passiv xavfsizlik auditi)',
+    for (const text of ['TATU', 'Kiberxavfsizlik kafedrasi', 'ikki o\'lchov bosqichida',
+      'Aktiv skan', 'Tadqiqotdan chiqish (opt-out)', 'contact@sergak.dev',
       'Sergak-Active/&lt;versiya&gt; (+https://sergak.dev/scanner)',
       'Summary for server administrators', 'Opt out']) {
       expect(html).toContain(text);
     }
+    // jurnalda ko'rinadigan UA satrlari kod va protokol bilan bir xil
+    const httpPy = readFileSync(
+      new URL('../../sergak/collectors/http.py', import.meta.url), 'utf8');
+    expect(httpPy).toContain('USER_AGENT = (f"Sergak/{__version__} (+https://sergak.dev/scanner; '
+      + 'contact@sergak.dev; "\n              f"passive security research)")');
+    expect(html).toContain('<span class="ua">Sergak/&lt;versiya&gt; (+https://sergak.dev/scanner; '
+      + 'contact@sergak.dev; passive security research)</span>');
+    const sampling = readFileSync(
+      new URL('../../studies/uz100/sampling.md', import.meta.url), 'utf8');
+    const obsUa = 'Sergak-research (+https://sergak.dev/scanner; contact@sergak.dev) '
+      + 'mdn-http-observatory/1.7.2';
+    expect(sampling).toContain(`RETRIEVER_USER_AGENT="${obsUa}"`);
+    expect(html).toContain(`<span class="ua">${obsUa}</span>`);
+    expect(html).not.toMatch(/passiv xavfsizlik auditi/);           // eski UA (DECISIONS 102)
+    // tasdiqlangan qiymatlar: 2 bosqich, 24 soat, 3 takror, 3 ish kuni, 30 kun
+    const text = html.replace(/\s+/g, ' ');
+    for (const t of ['bosqichlar orasida kamida 24 soat', 'ko\'pi bilan 3 marta takrorlanadi',
+      '3 ish kuni ichida tasdiq javobi', '<strong>kamida 30 kun oldin</strong>',
+      'bitta <code>GET</code> so\'rovi yuboriladi', '<code>/robots.txt</code> faylini so\'raydi',
+      'bosh sahifaga (yoki u yo\'naltirgan sahifaga) bitta CORS tekshiruv so\'rovini (<code>OPTIONS</code>)',
+      'xabar beriladigan saytlarda bitta <code>GET /.well-known/security.txt</code> so\'rovi',
+      'cookie qiymatlarini yoki shaxsiy ma\'lumotlarni saqlamaydi']) {
+      expect(text).toContain(t);
+    }
+    // 1 soniya pauza — Sergak'ning o'z cheklovchisi (Observatory uchun va'da qilinmaydi)
+    const ratelimit = readFileSync(
+      new URL('../../sergak/collectors/ratelimit.py', import.meta.url), 'utf8');
+    expect(ratelimit).toMatch(/DEFAULT_MIN_INTERVAL = 1\.0/);
+    const sergakBlock = text.slice(text.indexOf('<dt>Sergak passiv skaneri</dt>'),
+      text.indexOf('<dt>MDN HTTP Observatory'));
+    expect(sergakBlock).toContain('kamida 1 soniya pauza');
     // sahifadagi chegaralar plagin kodidagi qiymatlar bilan bir xil
     const transport = readFileSync(
       new URL('../../sergak-active/sergak_active/transport.py', import.meta.url), 'utf8');
@@ -61,7 +92,8 @@ describe('/scanner statik sahifasi', () => {
     const allowed = transport.match(/ALLOWED_METHODS = frozenset\(\{([^}]*)\}\)/)[1]
       .match(/[A-Z]+/g).sort();
     expect(allowed).toEqual(['GET', 'HEAD', 'OPTIONS']);
-    const uz = html.slice(html.indexOf('<dt>Aktiv skan</dt>'), html.indexOf('</dl>'));
+    const uzAt = html.indexOf('<dt>Aktiv skan</dt>');
+    const uz = html.slice(uzAt, html.indexOf('</dl>', uzAt));
     const en = html.slice(html.indexOf('<strong>Active scans</strong>'));
     for (const block of [uz, en]) {
       for (const method of allowed) expect(block).toContain(`<code>${method}</code>`);
@@ -78,16 +110,44 @@ describe('/scanner statik sahifasi', () => {
     }
     expect(uz).toMatch(/ochiq-qolgan xizmat fayllari/);
     expect(uz).toMatch(/mazmuni hech qachon saqlanmaydi/);
-    expect(uz).toMatch(/zararsiz noyob belgi bilan reflection/);
-    expect(uz).toMatch(/belgi\s+bajarilmaydi va hech narsa o.zgartirmaydi/);
+    // A2 (--active-vuln): payload oilalari va kechikish kodga mos; F3 (SQL OR-payloadlari)
+    // tuzatilmaguncha "ma'lumotni o'zgartirmaydi" deyilmaydi (discrepancies.md D2).
+    const uzN = uz.replace(/\s+/g, ' ');
+    const enN = en.replace(/\s+/g, ' ');
+    for (const t of ['<code>--active-vuln</code>', 'zararsiz aks etish belgisi',
+      'doim rost va doim yolg\'on shartlar', '3 soniyalik kechikish so\'raydigan funksiyalar',
+      'mavjud bo\'lmagan domenga', '<code>/etc/passwd</code>, <code>win.ini</code>',
+      'faqat 3 soniyalik kechikish so\'raydigan OS buyruq', '3 soniyadan ancha uzoq',
+      'ruxsat berilgan tizimlar uchun']) {
+      expect(uzN).toContain(t);
+    }
+    for (const t of ['<code>--active-vuln</code>', 'harmless reflection marker',
+      'always-true and always-false conditions', 'request a 3-second delay',
+      'non-existent domain', '<code>/etc/passwd</code>, <code>win.ini</code>',
+      'OS-command probes that only request a 3-second delay', 'much longer than 3 seconds',
+      'authorized to test']) {
+      expect(enN).toContain(t);
+    }
+    for (const block of [uzN, enN]) {
+      expect(block).not.toMatch(/hech narsa o.zgartirmaydi|changes nothing|do not (read or )?change data/);
+    }
     expect(en).toMatch(/contents\s+are never stored/);
-    expect(en).toMatch(/harmless unique token that is never executed/);
     // sahifada tilga olingan fayllar plaginning qat'iy ro'yxatida bor
     const rules = readFileSync(
       new URL('../../sergak-active/sergak_active/rules/__init__.py', import.meta.url), 'utf8');
     expect(rules).toContain('"/.git/HEAD"');
     expect(rules).toContain('"/.env"');
     expect(rules).toMatch(/MAX_EXPOSED_PATHS = 15/);
+    expect(rules).toMatch(/SQL_SLEEP_SECONDS = 3\b/);
+    expect(rules).toContain(`("mysql", "' OR SLEEP(3)-- -")`);
+    expect(rules).toContain(`BOOLEAN_TRUE = ("' OR '1'='1"`);           // F3 hali ochiq
+    expect(rules).toContain('OPEN_REDIRECT_PROBE_HOST = "sgk-probe.invalid"');
+    expect(rules).toContain('("linux", "../../../../etc/passwd")');
+    expect(rules).toMatch(/\\windows\\win\.ini/);
+    for (const cmd of ['";sleep 3"', '"|sleep 3"', '"$(sleep 3)"', '"`sleep 3`"', '"& sleep 3"',
+      '"& timeout /t 3 /nobreak"']) {
+      expect(rules).toContain(cmd);
+    }
     expect(html).toMatch(/150 ta\s+so'rov/);
   });
 
@@ -100,19 +160,28 @@ describe('/scanner statik sahifasi', () => {
     expect(csp).toContain("script-src 'self'");
   });
 
-  it('oshkor qilish bo‘limi (#oshkor-qilish): "Skandan chiqish" dan oldin, anonimlashtirish va havola', () => {
+  it('oshkor qilish bo‘limi (#oshkor-qilish): sarlavha, 30 kun, opt-out\'dan keyin', () => {
     const at = html.indexOf('<section id="oshkor-qilish">');
     expect(at).toBeGreaterThan(0);
     expect(html.match(/id="oshkor-qilish"/g)).toHaveLength(1);
-    expect(at).toBeLessThan(html.indexOf('<h2>Skandan chiqish</h2>'));
+    expect(at).toBeGreaterThan(html.indexOf('<section id="opt-out">'));
     const sec = html.slice(at, html.indexOf('</section>', at)).replace(/\s+/g, ' ');
     for (const text of [
-      'sukut bo\'yicha anonimlashtiriladi',
-      'faqat jamlangan ko\'rsatkichlarda (medianalar, ulushlar)',
-      'alohida nuqta yoki qator sifatida chiqmaydi',
-      'Sayt nomi faqat natijasi ochiq deb belgilangan saytlar uchun ko\'rsatiladi.',
-      'sergak.dev orqali qilingan skan natijasini uning havolasini bilgan kishi ko\'ra oladi.']) {
+      '<h2>Mas\'uliyatli oshkor qilish</h2>',
+      'nashr qilinishidan <strong>kamida 30 kun oldin</strong> sizga shaxsan xabar beriladi',
+      '<code>/.well-known/security.txt</code>',
+      'hech qachon saytga hujum qilish uchun yetarli tafsilot bilan e\'lon qilinmaydi']) {
       expect(sec).toContain(text);
     }
+  });
+
+  it('natijalar: anonim kod va ochiq nomlash chegarasi protokol bilan bir xil', () => {
+    const text = html.replace(/\s+/g, ' ');
+    expect(text).toContain('<strong>anonim kod</strong> bilan ko\'rsatiladi');
+    expect(text).toContain('(E ≥ 80) va soxta xavfsizlik aniqlanmagan');
+    const sampling = readFileSync(
+      new URL('../../studies/uz100/sampling.md', import.meta.url), 'utf8');
+    expect(sampling).toContain('E ≥ 80 va `is_theater` = yo\'q**');
+    expect(sampling).toContain('`/scanner#oshkor-qilish`');
   });
 });

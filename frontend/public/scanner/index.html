@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sergak skaneri haqida</title>
-  <meta name="description" content="Sergak — TATU akademik tadqiqot loyihasi skaneri: u nima, qanday so'rov yuboradi, kim bilan bog'lanish va skandan qanday chiqish mumkin.">
+  <meta name="description" content="Sergak — TATU tadqiqot skaneri: u nima, saytga qanday so'rovlar yuboradi, natijalar qanday ishlatiladi, tadqiqotdan qanday chiqish va kim bilan bog'lanish mumkin.">
   <link rel="stylesheet" href="/scanner/scanner.css">
 </head>
 <body>
@@ -17,25 +17,111 @@
 
   <main class="wrap">
     <p class="eyebrow">Shaffoflik sahifasi</p>
-    <h1>Server jurnalingizda Sergak'ni ko'rdingizmi?</h1>
-    <p class="lead">Bu sahifa saytingizga kelgan so'rov nima ekanini, uni kim yuborganini va
-      undan qanday voz kechish mumkinligini tushuntiradi.</p>
+    <h1>Sergak tadqiqot skaneri</h1>
+    <p class="lead">Agar server jurnallaringizda quyidagi <code>User-Agent</code>'lardan birini
+      ko'rgan bo'lsangiz, bu sahifa siz uchun:</p>
+    <span class="ua">Sergak/&lt;versiya&gt; (+https://sergak.dev/scanner; contact@sergak.dev; passive security research)</span>
+    <span class="ua">Sergak-research (+https://sergak.dev/scanner; contact@sergak.dev) mdn-http-observatory/1.7.2</span>
 
     <section>
       <h2>Sergak nima</h2>
-      <p>Sergak — Toshkent axborot texnologiyalari universitetida (TATU) bajarilayotgan
-        magistrlik dissertatsiyasi doirasidagi akademik tadqiqot loyihasi. U veb-saytlarning
-        xavfsizlik sozlamalarini (HTTPS, xavfsizlik header'lari, pochta himoyasi yozuvlari)
-        o'lchaydi. Loyiha tijoriy emas: hech narsa sotilmaydi va reklama qilinmaydi. Kodi ochiq.</p>
+      <p>Sergak — Muhammad al-Xorazmiy nomidagi Toshkent axborot texnologiyalari universiteti
+        (TATU) Kiberxavfsizlik kafedrasida ishlab chiqilayotgan ochiq kodli web xavfsizlik audit
+        vositasi. U magistrlik dissertatsiyasi doirasidagi ilmiy tadqiqotda .uz domen zonasidagi
+        saytlarning HTTP xavfsizlik sarlavhalari qanchalik to'g'ri sozlanganini o'lchash uchun
+        ishlatiladi.</p>
+    </section>
+
+    <section id="sorovlar">
+      <h2>Skaner nima qiladi</h2>
+      <p>Tadqiqot davomida har bir sayt <strong>ikki o'lchov bosqichida</strong> tekshiriladi,
+        bosqichlar orasida kamida 24 soat bo'ladi. Har bir bosqichda saytingizga quyidagi
+        so'rovlar yuboriladi.</p>
+      <dl>
+        <dt>Sergak passiv skaneri</dt>
+        <dd>
+          <ul>
+            <li>bosh sahifani HTTPS va HTTP orqali <code>GET</code> so'rovi bilan yuklaydi va
+              yo'naltirishlarga amal qiladi;</li>
+            <li>TLS ulanishini o'rnatib, sertifikat va protokol sozlamalarini qayd etadi;</li>
+            <li>bitta saytga so'rovlar orasida kamida 1 soniya pauza qiladi.</li>
+          </ul>
+          <p>DNS yozuvlari (masalan, CAA, SPF, DMARC) va sertifikat zanjiri bo'yicha so'rovlar
+            saytingiz serveriga emas, DNS xizmatlari va sertifikat markazlariga yuboriladi.</p>
+        </dd>
+        <dt>MDN HTTP Observatory (mustaqil taqqoslash uchun ishlatiladigan ochiq kodli vosita)</dt>
+        <dd>
+          <ul>
+            <li>bosh sahifani HTTP va HTTPS orqali <code>GET</code> so'rovi bilan yuklaydi;</li>
+            <li><code>/robots.txt</code> faylini so'raydi;</li>
+            <li>bosh sahifaga (yoki u yo'naltirgan sahifaga) bitta CORS tekshiruv so'rovini
+              (<code>OPTIONS</code>) yuboradi.</li>
+          </ul>
+        </dd>
+      </dl>
+      <p>Bundan tashqari, tadqiqotga saytlarni tanlash bosqichida sayt javob berishini tekshirish
+        uchun bosh sahifaga bitta <code>GET</code> so'rovi yuboriladi. Vaqtinchalik tarmoq xatosi
+        bo'lsa, so'rov qayta yuborilishi mumkin. To'liq yakunlanmagan o'lchov bir bosqich ichida
+        ko'pi bilan 3 marta takrorlanadi. Natijalar haqida xabar beriladigan saytlarda bitta
+        <code>GET /.well-known/security.txt</code> so'rovi yuboriladi.</p>
+      <p>Bitta o'lchov bosqichida saytingizga odatda bir necha o'nlab emas, bir necha so'rov
+        yuboriladi.</p>
+      <p>Skaner <strong>qilmaydigan</strong> ishlar:</p>
+      <ul>
+        <li>zaifliklarni ishlatmaydi va hech qanday hujum yuklamasi (payload) yubormaydi;</li>
+        <li>formalarni to'ldirmaydi, <code>POST</code> so'rovlarini yubormaydi, tizimga kirmaydi;</li>
+        <li>saytning ichki sahifalarini aylanib chiqmaydi;</li>
+        <li>sahifa mazmunini, cookie qiymatlarini yoki shaxsiy ma'lumotlarni saqlamaydi.</li>
+      </ul>
     </section>
 
     <section>
-      <h2>Qanday so'rovlar yuboriladi</h2>
+      <h2>Natijalar qanday ishlatiladi</h2>
+      <ul>
+        <li>Natijalar ilmiy maqolalarda va dissertatsiyada umumlashtirilgan holda, sektorlar
+          bo'yicha statistikada e'lon qilinadi.</li>
+        <li>Saytlar sukut bo'yicha <strong>anonim kod</strong> bilan ko'rsatiladi (masalan, F1, G3).</li>
+        <li>Sayt nomi faqat ijobiy holatda ochiq yoziladi: ikkala o'lchov bosqichida ham samarali
+          himoya bahosi yuqori bo'lsa (E ≥ 80) va soxta xavfsizlik aniqlanmagan bo'lsa.</li>
+        <li>Domen nomlari bilan xom natijalar faqat tadqiqotchida saqlanadi va ochiq
+          repozitoriyga joylanmaydi.</li>
+      </ul>
+    </section>
+
+    <section id="opt-out">
+      <h2>Tadqiqotdan chiqish (opt-out)</h2>
+      <p>Saytingiz tadqiqotga kiritilishini istamasangiz,
+        <a href="mailto:contact@sergak.dev"><strong>contact@sergak.dev</strong></a> manziliga domen
+        nomingizni yozing. So'rov olingach:</p>
+      <ul>
+        <li>domen keyingi barcha o'lchovlardan chiqariladi;</li>
+        <li>u bo'yicha to'plangan natijalar o'chiriladi va nashrlarga kiritilmaydi;</li>
+        <li>3 ish kuni ichida tasdiq javobi yuboriladi.</li>
+      </ul>
+      <p>Sababini ko'rsatish shart emas.</p>
+    </section>
+
+    <section id="oshkor-qilish">
+      <h2>Mas'uliyatli oshkor qilish</h2>
+      <p>Agar o'lchov saytingizda jiddiy konfiguratsiya kamchiligini aniqlasa, natijalar nashr
+        qilinishidan <strong>kamida 30 kun oldin</strong> sizga shaxsan xabar beriladi:</p>
+      <ul>
+        <li>saytda <code>/.well-known/security.txt</code> bo'lsa, undagi manzilga;</li>
+        <li>bo'lmasa, saytdagi rasmiy aloqa manziliga.</li>
+      </ul>
+      <p>Xabarda aniqlangan kamchilik va uni tuzatish bo'yicha tavsiya bo'ladi. Muddat ichida
+        tuzatilgan kamchiliklar nashrda alohida qayd etiladi. Kamchiliklar haqidagi ma'lumot hech
+        qachon saytga hujum qilish uchun yetarli tafsilot bilan e'lon qilinmaydi.</p>
+    </section>
+
+    <section id="boshqa">
+      <h2>Boshqa Sergak so'rovlari</h2>
+      <p>Tadqiqotdan tashqari, Sergak so'rovlari quyidagi ikki yo'l bilan ham kelishi mumkin.</p>
       <dl>
-        <dt>Passiv skan (standart)</dt>
-        <dd>Oddiy brauzer tashrifiga o'xshash bir nechta <code>GET</code> so'rovi, TLS ulanishi
-          va ochiq DNS yozuvlarini o'qish. Forma yuborilmaydi, tizimga kirishga urinilmaydi,
-          zaiflik sinab ko'rilmaydi. Bitta saytga ulanishlar orasida kamida 1 soniya kutiladi.</dd>
+        <dt>sergak.dev saytidagi skan</dt>
+        <dd>Kimdir sergak.dev saytida saytingiz manzilini kiritsa, yuqoridagi passiv skaner
+          so'rovlari (o'sha <code>Sergak/&lt;versiya&gt;</code> satri bilan) bir marta yuboriladi.
+          Bunday skan natijasini uning havolasini bilgan kishi ko'ra oladi.</dd>
         <dt>Aktiv skan</dt>
         <dd>Faqat odam o'z kompyuterida qo'lda ishga tushirgan buyruq satri dasturidan
           (<code>sergak-active</code>) keladi; bizning serverimizdan yuborilmaydi. Faqat tanasiz
@@ -45,62 +131,58 @@
           hech qachon chaqirilmaydi. Konfiguratsiya tekshiruvi doirasida ba'zan keng tarqalgan
           ochiq-qolgan xizmat fayllari (masalan, <code>.git</code>, <code>.env</code>)
           bor-yo'qligi so'rovlar bilan tekshiriladi; ularning mazmuni hech qachon saqlanmaydi.
-          Ixtiyoriy chuqur rejimda zararsiz noyob belgi bilan reflection tekshiriladi; belgi
-          bajarilmaydi va hech narsa o'zgartirmaydi. Soniyasiga ko'pi bilan 2 ta (hech
+          Operator alohida yoqadigan ixtiyoriy rejimda (<code>--active-vuln</code>) dastur
+          mavjud URL so'rov parametrlariga keng tarqalgan zaifliklar belgilarini qidiruvchi sinov
+          qiymatlarini yuboradi: zararsiz aks etish belgisi; SQL injection sinovlari (qo'shtirnoq
+          belgilari, doim rost va doim yolg'on shartlar, 3 soniyalik kechikish so'raydigan
+          funksiyalar); mavjud bo'lmagan domenga yo'naltiruvchi open-redirect sinovi; standart
+          tizim faylini (<code>/etc/passwd</code>, <code>win.ini</code>) o'qishga urinuvchi
+          path-traversal sinovlari; faqat 3 soniyalik kechikish so'raydigan OS buyruq sinovlari.
+          Sinovlar ma'lumotni olib chiqish yoki yozish uchun mo'ljallanmagan va javob mazmuni
+          saqlanmaydi; ammo zaif tizimda doim rost SQL sharti so'rovni mo'ljallangandan ko'proq
+          yozuvlarga tatbiq etishi, kechikish funksiyasi esa har bir yozuv uchun alohida ishlab,
+          3 soniyadan ancha uzoq davom etishi mumkin. Shuning uchun bu rejim faqat operatorga
+          sinash uchun ruxsat berilgan tizimlar uchun mo'ljallangan. Soniyasiga ko'pi bilan 2 ta (hech
           qachon 5 tadan oshmaydi), bir vaqtda bitta ulanish, bir skanda standart holda 150 ta
           so'rov (hech qachon 500 tadan oshmaydi). Server <code>429</code> yoki <code>503</code>
-          qaytarsa — skaner kutadi, takrorlansa yoki himoya tizimi bloklasa — to'xtaydi.</dd>
+          qaytarsa — skaner kutadi, takrorlansa yoki himoya tizimi bloklasa — to'xtaydi.
+          So'rovlar <code>Sergak-Active/&lt;versiya&gt; (+https://sergak.dev/scanner)</code>
+          satri bilan keladi. Bu dastur ochiq kodli: uni mustaqil foydalanuvchilar ishga
+          tushiradi va biz ularning skanlarini to'xtata olmaymiz; bunday so'rovlarni
+          <code>User-Agent</code> satridagi <code>Sergak-Active</code> so'zi bo'yicha o'z
+          serveringizda bloklashingiz mumkin. Dastur foydalanuvchidan faqat o'ziga tegishli yoki
+          ruxsat berilgan saytlarni skan qilishni talab qiladi.</dd>
       </dl>
-      <p>Skaner saytga zarar yetkazish, ma'lumot o'zgartirish yoki himoyani chetlab o'tish
-        uchun mo'ljallanmagan va bunday so'rovlar yubormaydi.</p>
     </section>
 
     <section>
-      <h2>Jurnalda qanday ko'rinadi</h2>
-      <p>So'rovlar quyidagi <code>User-Agent</code> satrlari bilan keladi
-        (<code>&lt;versiya&gt;</code> o'rnida versiya raqami turadi):</p>
-      <span class="ua">Sergak/&lt;versiya&gt; (passiv xavfsizlik auditi)</span>
-      <span class="ua">Sergak-Active/&lt;versiya&gt; (+https://sergak.dev/scanner)</span>
-    </section>
-
-    <section id="oshkor-qilish">
-      <h2>Natijalar qanday ko'rsatiladi</h2>
-      <p>Tadqiqot to'plamidagi saytlar sukut bo'yicha anonimlashtiriladi: ular faqat jamlangan
-        ko'rsatkichlarda (medianalar, ulushlar) hisobga olinadi va statistika yoki reytingda
-        alohida nuqta yoki qator sifatida chiqmaydi. Sayt nomi faqat natijasi ochiq deb
-        belgilangan saytlar uchun ko'rsatiladi.</p>
-      <p>sergak.dev orqali qilingan skan natijasini uning havolasini bilgan kishi ko'ra oladi.</p>
-    </section>
-
-    <section>
-      <h2>Skandan chiqish</h2>
-      <p>Saytingiz Sergak tomonidan skan qilinishini istamasangiz,
-        <a href="mailto:contact@sergak.dev">contact@sergak.dev</a> manziliga domen nomini yozib
-        yuboring. Domeningizni platformamiz skanlaridan va tadqiqot ma'lumotlaridan qo'lda
-        chiqarib qo'yamiz.</p>
-      <p>Aktiv skaner — ochiq kodli dastur: uni mustaqil foydalanuvchilar o'z kompyuterlaridan
-        ishga tushiradi va biz ularning skanlarini to'xtata olmaymiz. Bunday so'rovlarni
-        <code>User-Agent</code> satridagi <code>Sergak-Active</code> so'zi bo'yicha o'z
-        serveringizda bloklashingiz mumkin. Dastur foydalanuvchidan faqat o'ziga tegishli yoki
-        ruxsat berilgan saytlarni skan qilishni talab qiladi.</p>
-    </section>
-
-    <section>
-      <h2>Bog'lanish</h2>
+      <h2>Aloqa</h2>
       <ul>
-        <li>Email: <a href="mailto:contact@sergak.dev">contact@sergak.dev</a> — savol, shikoyat
-          yoki skandan chiqish so'rovi uchun.</li>
+        <li>Tadqiqotchi: Toshpo'latov Sherzod, TATU magistranti</li>
+        <li>Ilmiy rahbar: DSc Nasrullayev N.B., TATU Kiberxavfsizlik kafedrasi</li>
+        <li>Pochta: <a href="mailto:contact@sergak.dev">contact@sergak.dev</a></li>
         <li>Manba kodi: <a href="https://github.com/SherzodToshpulatov/sergak">github.com/SherzodToshpulatov/sergak</a></li>
       </ul>
     </section>
 
     <section class="note" lang="en">
       <h2>Summary for server administrators</h2>
-      <p>Sergak is a non-commercial academic research project (master's thesis, Tashkent
-        University of Information Technologies) that measures website security configuration.</p>
+      <p>Sergak is an open-source web security audit tool developed at the Department of
+        Cybersecurity, Tashkent University of Information Technologies (TATU). In a master's
+        thesis study it measures how well .uz websites configure their HTTP security headers.</p>
       <ul>
-        <li><strong>Passive scans</strong> (default): a few ordinary <code>GET</code> requests,
-          a TLS handshake and public DNS lookups; at least 1 second between connections to a host.</li>
+        <li><strong>Study scans</strong>: each site is measured in two rounds at least 24 hours
+          apart. Per round, the Sergak passive scanner sends <code>GET</code> requests for the
+          home page over HTTPS and HTTP (following redirects) and makes a TLS handshake, with at
+          least 1 second between requests to a site; MDN HTTP Observatory fetches the home page
+          over HTTP and HTTPS with <code>GET</code>, requests <code>/robots.txt</code> and sends
+          one CORS preflight (<code>OPTIONS</code>) to the home page (or the page it redirects
+          to). One <code>GET</code> checks reachability during site selection. A request may be
+          retried after a transient network error, and an incomplete measurement is repeated at
+          most 3 times within a round. Sites that are notified about results also receive one
+          <code>GET /.well-known/security.txt</code>. No exploits,
+          payloads, forms, <code>POST</code> requests, logins or crawling; page content and
+          cookie values are not stored.</li>
         <li><strong>Active scans</strong>: only from a command-line tool that a person runs on
           their own machine, never from our servers. Bodiless <code>GET</code>, <code>HEAD</code>
           and <code>OPTIONS</code> only, sometimes with one extra header (e.g. <code>Origin</code>)
@@ -108,18 +190,36 @@
           <code>DELETE</code>, …) are never invoked. As part of the configuration check the
           tool sometimes requests a few well-known service files that are commonly left exposed
           (e.g. <code>.git</code>, <code>.env</code>) to see whether they exist; their contents
-          are never stored. In an optional deep mode it also checks for reflection with a
-          harmless unique token that is never executed and changes nothing. 2 requests per second
+          are never stored. In an optional mode that the operator must enable explicitly
+          (<code>--active-vuln</code>), it sends test inputs into existing URL query parameters
+          to look for signs of common vulnerabilities: a harmless reflection marker; SQL
+          injection probes (quote characters, always-true and always-false conditions, database
+          functions that request a 3-second delay); open-redirect probes pointing to a
+          non-existent domain; path-traversal probes that try to read a standard system file
+          (<code>/etc/passwd</code>, <code>win.ini</code>); and OS-command probes that only
+          request a 3-second delay. The probes are not designed to extract or write data and
+          response contents are not stored, but on a vulnerable system an always-true SQL
+          condition can apply a query to more rows than intended, and a delay function may run
+          once per row and take much longer than 3 seconds. This mode is meant only for systems
+          the operator is authorized to test. 2 requests per second
           by default (hard
           cap 5), one connection at a time,
           150 requests per scan by default (hard cap 500). The tool backs off on
           <code>429</code>/<code>503</code> and stops when blocked.</li>
-        <li><strong>User-Agent</strong>: <code>Sergak/&lt;version&gt;</code> or
+        <li><strong>User-Agent</strong>: <code>Sergak/&lt;version&gt; (+https://sergak.dev/scanner; …)</code>,
+          <code>Sergak-research (…) mdn-http-observatory/1.7.2</code> or
           <code>Sergak-Active/&lt;version&gt;</code>.</li>
+        <li><strong>Results</strong>: published in aggregate, by sector; sites are shown by
+          anonymous codes, and a site is named only if it scores well (E ≥ 80 in both rounds, no
+          security theater detected). Raw results with domain names stay with the researcher.</li>
         <li><strong>Opt out</strong>: email <a href="mailto:contact@sergak.dev">contact@sergak.dev</a>
-          with your domain and we will manually exclude it from our platform's scans and
-          research data. Active scans are run by independent users of open-source software;
-          you can block them by the <code>Sergak-Active</code> User-Agent.</li>
+          with your domain; it is excluded from all further measurements, its collected results
+          are deleted and kept out of publications, and you get a confirmation within 3 business
+          days. No reason needed. Active scans are run by independent users of open-source
+          software; you can block them by the <code>Sergak-Active</code> User-Agent.</li>
+        <li><strong>Disclosure</strong>: serious configuration issues are reported to you
+          privately at least 30 days before publication (via <code>security.txt</code> or the
+          site's official contact).</li>
       </ul>
     </section>
   </main>

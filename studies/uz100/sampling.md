@@ -166,7 +166,9 @@ olinadi; aniqlab bo'lmasa — chiqariladi (sabab: `no-domain`).
   fayli ("eski URL → yangi birlik") qat'iylashtirilgan; (d) `rules-v2.4` (legacy
   renegotiation, vergulli XFO/XCTO, challenge sahifasi —
   [analysis-plan.md §10](analysis-plan.md#10-metodika-ozgarishi-eski-formula-va-sergak-v2))
-  testlari bilan commit qilingan; (e) `studies/uz100/` maxfiylik tekshiruvi qo'shilgan.
+  testlari bilan commit qilingan; (e) `studies/uz100/` maxfiylik tekshiruvi qo'shilgan;
+  (f) saqlashdan oldin sessiya/token qiymatlarini yashirish (Sergak va Observatory)
+  testlari bilan tatbiq etilgan (§13, 2026-12-20).
   Ikkala to'lqin bir xil `RULES_VERSION` bilan o'tadi.
 - **Skan qilinadiganlar:** asosiy tanlovning 100 sayti va panelning 15 sayti (kesishma bir
   marta skan qilinadi).
@@ -226,4 +228,13 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
 
 ## 13. Protokoldan chetga chiqishlar
 
-(Hozircha yo'q.)
+- **2026-12-20: maxfiylik aniqligi.** Observatory natijasidagi `scan.responseHeaders`
+  dagi `set-cookie` qiymatlari diskka yozilishidan oldin Sergak'dagi `redact()` bilan
+  yashiriladi (`nomi=<yashirildi>; atributlar`); baho, ball va `tests` o'zgarmaydi
+  (`/scanner` sahifasidagi "cookie qiymatlarini saqlamaydi" va'dasi shunga tayanadi).
+  §9 boshlash shartlariga **(f)** qo'shildi: shu yashirish run skriptida testlari bilan
+  tatbiq etilgan.
+- **2026-12-20: opt-out aniqligi** (§8). Opt-out qilingan domen bo'yicha to'plangan barcha
+  natijalar (xom skanlar, Observatory JSON, preflight yozuvlari, tahlil jadvallari) run
+  skripti tomonidan haqiqatan o'chiriladi, "tahlildan chiqarish" bilan cheklanmaydi.
+  Opt-out so'rovining o'zi (sana, domen) lokal saqlanadi; repozitoriyda faqat soni.
