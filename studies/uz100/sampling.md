@@ -179,7 +179,9 @@ olinadi; aniqlab bo'lmasa — chiqariladi (sabab: `no-domain`).
 - **Observatory (Sₓ):** `npx @mdn/mdn-http-observatory@1.7.2 <host>`,
   `RETRIEVER_USER_AGENT="Sergak-research (+https://sergak.dev/scanner; contact@sergak.dev) mdn-http-observatory/1.7.2"`.
   Har sayt uchun Sergak skanidan keyin, o'sha to'lqinda. JSON natija (`scan.grade`,
-  `scan.score`, `scan.algorithmVersion`, `tests`) to'liq saqlanadi.
+  `scan.score`, `scan.algorithmVersion`, `tests`) `scripts/survey_observatory.py::sanitize()`
+  dan o'tib saqlanadi (`set-cookie` qiymatlari yashiriladi, baholash maydonlari
+  o'zgarmaydi; §13, 2026-12-20).
 - **Ikki to'lqin:** bir xil tanlov, bir xil tartib; 2-to'lqin 1-to'lqin tugaganidan
   kamida 24 soat keyin boshlanadi. 2-to'lqinda javob bermagan sayt almashtirilmaydi,
   sababi bilan qayd etiladi.
