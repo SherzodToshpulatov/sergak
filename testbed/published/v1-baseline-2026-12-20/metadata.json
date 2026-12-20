@@ -1,0 +1,105 @@
+{
+  "config_sha256": {
+    "docker-compose.yml": "a18771633a6e4deed09f46d922a928cfabd6b3e8a0a3db147f46f91cb140f9a6",
+    "ground_truth.json": "07b7d1f298ef18ffbd253724e95fbb1c072a9c281a34f7991221d784ed2bcb3f",
+    "nginx/generated/seed-dvwa-auth.conf": "cb7b603d38c68a353dba6a1e1837af0de33855f4dc6f041c9571df4eec516c25",
+    "nginx/generated/seed-dvwa-noauth.conf": "3d1c0ac2295936e4bb1b17164f27f1938101a70b0805df11b542ab22f0b85754",
+    "nginx/generated/seed-juice-shop.conf": "93935fbd733988c898aa63084d21283e4649437dc67963c0841dd6e7afd3bc6e",
+    "nginx/nginx.conf": "574d851fc3a76d013cdd69caf0d782091800db5dcb868fa912c0cc756eccdd61",
+    "nginx/snippets/security-headers-always.conf": "e3378701145dca85824b96e93ac571efda3f214015f6c702c5c2b8c316bfb5b8",
+    "nginx/snippets/security-headers-csp-unsafe-inline.conf": "099cd08546d9a7fe891fb44f9b99e17948a3217af0792a8793a4229e58417f7a",
+    "nginx/snippets/security-headers-strict-csp.conf": "8450d0022be51bfdbcca3e10c5c0feeb82efa470fd5a380cafdcba6a4a5ef9b9",
+    "nginx/snippets/security-headers-success-only.conf": "6f1b1ad3f048a85fc16d8af2a00ae93fb3d1459eb8965c3347004de8c895ddb1",
+    "nginx/synthetic.conf": "53351aceff3fe7bec321c73cee0e26d599ccb84b3846ff6cda214023f7ca1f56",
+    "seeds/seeds.json": "d6eb2f1b7ff487b336edf2314aabb1b691d1a2ed3005f5d75d7da898ebd4c3cf"
+  },
+  "created_at": "2026-12-20T07:58:30+00:00",
+  "dvwa_modes": [
+    "auth-disabled"
+  ],
+  "experiment_id": "exp-20261220T075830Z-221a35",
+  "finished_at": "2026-12-20T08:19:18+00:00",
+  "ground_truth_sha256": "07b7d1f298ef18ffbd253724e95fbb1c072a9c281a34f7991221d784ed2bcb3f",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  },
+  "host_resolution": {
+    "127.0.0.1": "127.0.0.1"
+  },
+  "images_declared": {
+    "dvwa-legacy": "vulnerables/web-dvwa:latest@sha256:dae203fe11646a86937bf04db0079adef295f426da68a92b40e3b181f337daa7",
+    "dvwa-modern": "ghcr.io/digininja/dvwa:502ac15@sha256:61167ec23fbf861f7d96a7beb4be3612d043d48dbc6b239d4f90d7e8cdff8115",
+    "juice-shop": "bkimminich/juice-shop:v20.4.0@sha256:9bbaecc41791f00b002bc65931cc5ff355fbdb941fa72b06558c18dace43197b",
+    "synthetic-bare-404": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-blog-inherit": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-consistent": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-cookie-inner": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-cors-reflect": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-csp-unsafe-inline": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-home-only": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-leaky": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-methods": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-rate-limited": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-split-www": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-stricter-csp": "nginx (testbed/nginx/synthetic.conf)",
+    "synthetic-verbose": "nginx (testbed/nginx/synthetic.conf)"
+  },
+  "images_running": {
+    "available": true,
+    "exit_code": 0,
+    "services": [
+      {
+        "Health": "healthy",
+        "Image": "mariadb:10.11.19@sha256:e5fe75b2b9de0eb9f6f9a4d9c97272fb3a7480e389ccd487a786bab2a12cc0d7",
+        "Service": "dvwa-db",
+        "State": "running"
+      },
+      {
+        "Health": "healthy",
+        "Image": "ghcr.io/digininja/dvwa:502ac15@sha256:61167ec23fbf861f7d96a7beb4be3612d043d48dbc6b239d4f90d7e8cdff8115",
+        "Service": "dvwa-noauth",
+        "State": "running"
+      },
+      {
+        "Health": "healthy",
+        "Image": "bkimminich/juice-shop:v20.4.0@sha256:9bbaecc41791f00b002bc65931cc5ff355fbdb941fa72b06558c18dace43197b",
+        "Service": "juice-shop",
+        "State": "running"
+      },
+      {
+        "Health": "",
+        "Image": "nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3",
+        "Service": "seed-dvwa-noauth",
+        "State": "running"
+      },
+      {
+        "Health": "",
+        "Image": "nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3",
+        "Service": "seed-juice-shop",
+        "State": "running"
+      }
+    ]
+  },
+  "scan_configuration": {
+    "budget": 500,
+    "groups": [
+      "dvwa-noauth",
+      "juice-shop"
+    ],
+    "modes": [
+      "direct",
+      "seeded"
+    ],
+    "rate": 2.0,
+    "repeat": 3,
+    "timeout": 30.0
+  },
+  "scanner": {
+    "active_rules_version": "active-rules-v5",
+    "plugin_version": "0.12.0",
+    "rules_version": "rules-v2.3.1"
+  },
+  "testbed_version": "1.1.0",
+  "warnings": []
+}
