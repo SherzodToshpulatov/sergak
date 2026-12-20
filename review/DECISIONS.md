@@ -1869,6 +1869,28 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       (`/etc/hosts` o'zgarmadi); `run_experiment.py` endi har host resolutionini
       `metadata.json` ga yozadi. Hujjat: `testbed/docs/methodology.md` §13.
 
+101. **A2 v1 baseline — DVWA A + Juice Shop jonli aniqlash (2026-12-20).** Birinchi jonli
+    A2 tajribasi (sergak-active 0.12.0): `--groups juice-shop,dvwa-noauth --repeat 3
+    --timeout 30 --budget 500`. 30 skan, hammasi complete, 3 takror bir xil. Seeded recall
+    0.625 (5/8), direct 0.00 (topish cheklovi). precision 1.00 / precision_strict 0.714.
+    Arxiv: `testbed/published/v1-baseline-2026-12-20/` (README, post-hoc.md,
+    timeout-comparison.md, xom skanlar). Tag `a2-v1-baseline-2026-12`. Kod va
+    `ground_truth.json` **o'zgartirilmagan** — v1 skanerni borligicha o'lchaydi.
+    - **Aniqlangan nuqsonlar (post-hoc.md da dalil bilan):** (FN) fi — A2.4 chuqurligi
+      qattiq 4, nishon katalogi 5 talab qiladi, absolut yo'l varianti yo'q; Juice `q` —
+      SQLite xatosi `SQLITE_ERROR: ...` qavssiz, imzo esa `\[SQLITE_ERROR\]` talab qiladi;
+      Juice redirect — dizayn bo'yicha (allow-list substring). (FP) ikki A2.1 "high" —
+      aks ettirish HTML-escape qilinadi, A2.1 esa metabelgilarni sinamaydi (discrepancies D4).
+    - **v2 tartibi (kelishilgan, HALI BOSHLANMAGAN — qat'iy ketma-ketlik):**
+      1. Ikki post-hoc FP (DVWA `fi?page`, Juice `redirect?to`) `ground_truth.json` ga
+         oddiy **negativ** sifatida qo'shiladi (v1 uchun post-hoc, v2 uchun oldindan
+         belgilangan) + evaluator/test yangilanadi — **ALOHIDA commit, har qanday kod
+         tuzatishidan OLDIN**.
+      2. Keyin qoida tuzatishlari: SQLite imzosiga qavssiz `SQLITE_ERROR`; A2.4 —
+         o'zgaruvchan chuqurlik + absolut-yo'l varianti; A2.1 — escape tekshiruvi (D4).
+      3. v2 natijasi v1 bilan yonma-yon beriladi; har tuzatish FN/FP tahlilidan kelib
+         chiqqani ochiq yoziladi; imkon bo'lsa, DVWA/Juice'dan boshqa nishonda ham sinaladi.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
