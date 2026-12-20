@@ -270,7 +270,7 @@ def test_json_output_schema(capsys):
     assert doc["survey"]["cmdinj"] is None
     # ikki qoida manbai, ikki versiya: yadro (A0) va plagin (A1)
     import sergak
-    assert doc["rules_version"] == sergak.RULES_VERSION == "rules-v2.3.1"
+    assert doc["rules_version"] == sergak.RULES_VERSION == "rules-v2.4"
     assert doc["active_rules_version"] == "active-rules-v5"
     assert doc["plugin_version"] == __version__
     assert doc["target"] == {"requested": "https://example.uz/a?b=1", "host": "example.uz",

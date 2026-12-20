@@ -24,6 +24,17 @@ def field_names(cls) -> set[str]:
     return {f.name for f in fields(cls)}
 
 
+# rules-v2.4: challenge sahifasining rasmiy belgilari (sarlavha -> qiymatlar).
+# Cloudflare: developers.cloudflare.com/cloudflare-challenges/challenge-types/
+#   challenge-pages/detect-response/ ("challenge is the only valid value").
+# AWS WAF: docs.aws.amazon.com/waf/latest/developerguide/
+#   waf-captcha-and-challenge-actions.html (challenge — 202, captcha — 405).
+CHALLENGE_MARKERS = {
+    "cf-mitigated": ("challenge",),
+    "x-amzn-waf-action": ("challenge", "captcha"),
+}
+
+
 @dataclass
 class RequestLog:
     """Yuborilgan har bir so'rov. Passivlikni isbotlash uchun saqlanadi."""
@@ -34,6 +45,10 @@ class RequestLog:
     verified: bool = True
     # Urinish muvaffaqiyatsiz bo'lsa — xato turi (qayta urinishlar ham yoziladi).
     error: str | None = None
+    # rules-v2.4: True — server RFC 5746'ni qo'llamagani uchun mijoz tomonidagi
+    # OP_LEGACY_SERVER_CONNECT bilan qayta urinish. False bo'lsa JSON'ga
+    # yozilmaydi (avvalgi hisobotlar bayt-bayt o'zgarmaydi).
+    tls_legacy: bool = False
 
 
 @dataclass
@@ -107,7 +122,20 @@ class Evidence:
         d = asdict(self)
         if self.active is None:
             del d["active"]
+        for r in d["requests"]:
+            if not r["tls_legacy"]:
+                del r["tls_legacy"]
         return d
+
+    def challenge_marker(self) -> str | None:
+        """rules-v2.4: javob WAF/bot challenge sahifasi ekanini bildiruvchi rasmiy
+        hujjatlashtirilgan sarlavha (Cloudflare "cf-mitigated: challenge"; AWS WAF
+        "x-amzn-waf-action: challenge|captcha"). Topilsa — "header: qiymat"."""
+        for name, values in CHALLENGE_MARKERS.items():
+            for v in self.header_values(name):
+                if v.strip().lower() in values:
+                    return f"{name}: {v.strip()}"
+        return None
 
     @classmethod
     def from_dict(cls, d: dict) -> "Evidence":

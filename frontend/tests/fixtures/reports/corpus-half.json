@@ -4,7 +4,7 @@
   "valid": true,
   "complete": true,
   "http_tls_verified": false,
-  "rules_version": "rules-v2.3.1",
+  "rules_version": "rules-v2.4",
   "analyzer_version": "0.5.0",
   "analyzed_at": "2026-10-17T00:00:00+00:00",
   "reanalyzed": false,
@@ -205,14 +205,14 @@
     {
       "check_id": "xfo",
       "name": "X-Frame-Options",
-      "status": "misconfigured",
-      "quality": 0.5,
+      "status": "ok",
+      "quality": 1.0,
       "observed": [
         "DENY",
         "SAMEORIGIN"
       ],
       "issues": [
-        "header bir-biriga zid qiymatlar bilan bir necha marta yuborilgan"
+        "zid yoki aralash qiymatlar — brauzer freymni butunlay bloklaydi (HTML: X-Frame-Options qiymatlari to'plami)"
       ],
       "recommendation": "DENY yoki SAMEORIGIN",
       "cwe": "CWE-1021",
@@ -221,14 +221,14 @@
     {
       "check_id": "clickjacking",
       "name": "Clickjacking himoyasi",
-      "status": "misconfigured",
-      "quality": 0.5,
+      "status": "ok",
+      "quality": 1.0,
       "observed": [
         "DENY",
         "SAMEORIGIN"
       ],
       "issues": [
-        "header bir-biriga zid qiymatlar bilan bir necha marta yuborilgan"
+        "zid yoki aralash qiymatlar — brauzer freymni butunlay bloklaydi (HTML: X-Frame-Options qiymatlari to'plami)"
       ],
       "recommendation": "CSP: frame-ancestors 'self' (yoki X-Frame-Options: DENY)",
       "cwe": "CWE-1021",
@@ -237,15 +237,13 @@
     {
       "check_id": "xcto",
       "name": "X-Content-Type-Options",
-      "status": "misconfigured",
-      "quality": 0.5,
+      "status": "ok",
+      "quality": 1.0,
       "observed": [
         "nosniff",
         "sniff"
       ],
-      "issues": [
-        "header bir-biriga zid qiymatlar bilan bir necha marta yuborilgan"
-      ],
+      "issues": [],
       "recommendation": "nosniff",
       "cwe": "CWE-693",
       "owasp": "ASVS 4.0 V14.4"
@@ -431,19 +429,17 @@
     "sergak-v2": {
       "profile": "sergak-v2",
       "P": 100.0,
-      "E": 52.5,
-      "T": 0.47,
+      "E": 58.8,
+      "T": 0.41,
       "is_theater": true,
       "layers": {
         "browser": {
           "P": 100.0,
-          "E": 50.0,
-          "T": 0.5,
+          "E": 65.6,
+          "T": 0.34,
           "breakdown": {
             "csp": 15.6,
-            "clickjacking": 9.4,
             "cookies": 9.4,
-            "xcto": 6.2,
             "referrer": 3.1,
             "permissions": 3.1,
             "coop": 3.1
@@ -475,10 +471,8 @@
         "csp": 6.2,
         "tls_protocol": 5.0,
         "hsts": 5.0,
-        "clickjacking": 3.8,
         "cookies": 3.8,
         "spf": 3.3,
-        "xcto": 2.5,
         "referrer": 1.2,
         "permissions": 1.2,
         "coop": 1.2
@@ -493,15 +487,13 @@
     },
     "sergak-v1": {
       "profile": "sergak-v1",
-      "sn": 75,
+      "sn": 85,
       "present_points": 100,
-      "n": 5,
+      "n": 3,
       "missing": [],
       "misconfigured": [
         "csp",
         "hsts",
-        "xfo",
-        "xcto",
         "xxp"
       ],
       "not_measured": []

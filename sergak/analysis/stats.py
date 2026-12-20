@@ -111,7 +111,7 @@ def load(path: str | Path) -> Loaded:
             out.unreadable.append(f"{source}: {e}")
             continue
         if not rep.valid:
-            out.skipped["valid=False (xato sahifasi)"] += 1
+            out.skipped["valid=False (xato yoki challenge sahifasi)"] += 1
             continue
         if not rep.complete:
             out.skipped["complete=False (o'lchanmagan check bor)"] += 1

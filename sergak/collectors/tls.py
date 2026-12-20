@@ -63,16 +63,22 @@ PROTOCOL_REJECTED = {"UNSUPPORTED_PROTOCOL", "TLSV1_ALERT_PROTOCOL_VERSION",
 # OpenSSL: zanjirni ishonchli ildizgacha qurib bo'lmadi (X509_V_ERR_UNABLE_TO_
 # GET_ISSUER_CERT, ..._LOCALLY, ..._VERIFY_LEAF_SIGNATURE).
 NO_ISSUER_CODES = {2, 20, 21}
+# OpenSSL 3: server RFC 5746 (renegotiation_info) ni qo'llamaydi (rules-v2.4).
+LEGACY_REASON = "UNSAFE_LEGACY_RENEGOTIATION_DISABLED"
 MAX_AIA_FETCHES = 4             # leaf -> oraliq -> kross-imzo -> ... (Chrome ham bir necha pog'ona)
 AIA_MAX_BYTES = 64 * 1024
 
 
-def _context(verify: bool) -> ssl.SSLContext:
+def _context(verify: bool, legacy: bool = False) -> ssl.SSLContext:
+    """legacy=True (rules-v2.4) — RFC 5746'siz server uchun bitta qayta urinish:
+    mijoz tomonidagi OP_LEGACY_SERVER_CONNECT (Firefox/Chromium kabi ulanadi)."""
     import certifi
     ctx = ssl.create_default_context(cafile=certifi.where())
     if not verify:
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
+    if legacy:
+        ctx.options |= ssl.OP_LEGACY_SERVER_CONNECT
     return ctx
 
 
@@ -298,25 +304,39 @@ def collect(url: str, *, block_private: bool = True, timeout: float = 10.0,
             netguard.check_url(url)
         limiter.before(host)
 
+    legacy = False
+
     def attempt(verify: bool) -> dict:
-        hs, _ = retry.call(lambda: _handshake(host, port, _context(verify), timeout),
+        hs, _ = retry.call(lambda: _handshake(host, port, _context(verify, legacy), timeout),
                            log=log, before=guard, after=lambda: limiter.after(host),
-                           entry=lambda: RequestLog("TLS", target, None, verified=verify))
+                           entry=lambda: RequestLog("TLS", target, None, verified=verify,
+                                                    tls_legacy=legacy))
         return hs
 
-    hs = None
-    try:
-        hs = attempt(verify=True)
+    def verified_attempt() -> tuple[dict | None, BaseException | None]:
+        try:
+            return attempt(verify=True), None
+        except Exception as e:  # noqa: BLE001  chaqiruvchi tahlil qiladi
+            return None, e
+
+    hs, exc = verified_attempt()
+    if isinstance(exc, ssl.SSLError) and getattr(exc, "reason", None) == LEGACY_REASON:
+        # rules-v2.4: server RFC 5746'ni qo'llamaydi — bitta qayta urinish (except
+        # blokidan tashqarida). Kamchilik tls_protocol'da baholanadi.
+        legacy = True
+        data["legacy_renegotiation"] = True
+        hs, exc = verified_attempt()
+    if exc is None:
         data.update(verified=True, verify_error=None, verify_code=None)
-    except ssl.SSLCertVerificationError as e:
-        data.update(verified=False, verify_error=e.verify_message, verify_code=e.verify_code)
-    except Exception as e:  # noqa: BLE001  ulanish xatosi skanni to'xtatmaydi
-        if isinstance(e, ssl.SSLError) and not retry.is_transient(e):
-            reason = e.reason or type(e).__name__
+    elif isinstance(exc, ssl.SSLCertVerificationError):
+        data.update(verified=False, verify_error=exc.verify_message, verify_code=exc.verify_code)
+    else:                                          # ulanish xatosi skanni to'xtatmaydi
+        if isinstance(exc, ssl.SSLError) and not retry.is_transient(exc):
+            reason = exc.reason or type(exc).__name__
             data["handshake_error"] = reason
             data["protocol_rejected"] = reason in PROTOCOL_REJECTED
         else:
-            data["error"] = retry.describe(e)
+            data["error"] = retry.describe(exc)
         return data, log
 
     if hs is None:

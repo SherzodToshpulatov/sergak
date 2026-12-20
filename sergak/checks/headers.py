@@ -9,8 +9,8 @@ from __future__ import annotations
 import re
 from urllib.parse import urlparse
 
-from sergak.checks.base import (CONFLICT_ISSUE, Check, Finding, HeaderCheck,
-                                aia_port_policy_reason, browser_sees_tls_error)
+from sergak.checks.base import (Check, Finding, HeaderCheck, aia_port_policy_reason,
+                                browser_sees_tls_error)
 from sergak.evidence import Evidence
 from sergak.registry import register
 
@@ -142,13 +142,71 @@ class HSTSCheck(HeaderCheck):
 
 # --- X-Frame-Options va clickjacking -----------------------------------------
 
-def xfo_quality(value: str) -> tuple[float, list[str]]:
-    v = value.strip().lower()
-    if v in ("deny", "sameorigin"):
+HTTP_WS = " \t\n\r"
+
+
+def split_header_values(values: list[str]) -> list[str]:
+    """WHATWG Fetch "get, decode, and split" (rules-v2.4): header'ning barcha
+    qatorlari ", " bilan birlashtiriladi va vergul bo'yicha ajratiladi;
+    qo'shtirnoq ichidagi vergul ajratmaydi, har qiymat HTTP bo'shliqlaridan
+    tozalanadi. Bo'sh qiymatlar ham qoladi ("a," -> ["a", ""])."""
+    text = ", ".join(values)
+    out, value, i, n = [], "", 0, len(text)
+    while True:
+        while i < n and text[i] not in '",':
+            value += text[i]
+            i += 1
+        if i < n and text[i] == '"':
+            # HTTP quoted string: yopuvchi qo'shtirnoqqacha; teskari chiziq
+            # keyingi belgini ekranlaydi.
+            value += text[i]
+            i += 1
+            while i < n and text[i] != '"':
+                if text[i] == "\\" and i + 1 < n:
+                    value += text[i]
+                    i += 1
+                value += text[i]
+                i += 1
+            if i < n:
+                value += text[i]
+                i += 1
+            if i < n:
+                continue
+        out.append(value.strip(HTTP_WS))
+        if i >= n:
+            return out
+        i += 1                                     # vergul
+        value = ""
+
+
+XFO_VALID = ("deny", "sameorigin")
+XFO_MIXED_ISSUE = ("zid yoki aralash qiymatlar — brauzer freymni butunlay bloklaydi "
+                   "(HTML: X-Frame-Options qiymatlari to'plami)")
+
+
+def xfo_quality(values: list[str]) -> tuple[float, list[str]]:
+    """X-Frame-Options — WHATWG HTML "check a navigation response's adherence to
+    X-Frame-Options" (rules-v2.4). Barcha qatorlar birlashtirilib ajratiladi,
+    kichik harfli to'plamga yig'iladi:
+      - to'plamda > 1 qiymat va deny/allowall/sameorigin bor — brauzer freymni
+        rad etadi: himoya ishlaydi (q = 1, izoh bilan);
+      - > 1 qiymat, hammasi yaroqsiz — sarlavha yo'qdek (q = 0);
+      - bitta deny yoki sameorigin — q = 1;
+      - bitta yaroqsiz qiymat (ALLOWALL, ALLOW-FROM ham) — yo'qdek (q = 0)."""
+    xfo: list[str] = []
+    for v in split_header_values(values):
+        if v.lower() not in xfo:
+            xfo.append(v.lower())
+    if len(xfo) > 1:
+        if any(v in ("deny", "allowall", "sameorigin") for v in xfo):
+            return 1.0, [XFO_MIXED_ISSUE]
+        return 0.0, [f"faqat noto'g'ri qiymatlar ({', '.join(values)}): brauzer "
+                     "sarlavhani e'tiborsiz qoldiradi"]
+    if xfo[0] in XFO_VALID:
         return 1.0, []
-    if v.startswith("allow-from"):
+    if xfo[0].startswith("allow-from"):
         return 0.0, ["ALLOW-FROM eskirgan: zamonaviy brauzerlar uni e'tiborsiz qoldiradi"]
-    return 0.0, [f"noto'g'ri qiymat: {value}"]
+    return 0.0, [f"noto'g'ri qiymat: {values[0] if len(values) == 1 else ', '.join(values)}"]
 
 
 @register
@@ -159,9 +217,10 @@ class XFrameOptionsCheck(HeaderCheck):
     recommendation = "DENY yoki SAMEORIGIN"
     cwe = "CWE-1021"
     owasp = ASVS
+    allow_multiple = True       # rules-v2.4: takrorlar HTML algoritmi bo'yicha (xfo_quality)
 
-    def assess_value(self, value):
-        return xfo_quality(value)
+    def assess(self, values, evidence):
+        return xfo_quality(values)
 
 
 @register
@@ -188,9 +247,7 @@ class ClickjackingCheck(Check):
         xfo = [v.strip() for v in evidence.header_values("X-Frame-Options")]
         if not xfo:
             return self.finding(present=False)
-        q, issues = xfo_quality(xfo[0])
-        if len({v.lower() for v in xfo}) > 1:
-            q, issues = min(q, 0.5), issues + [CONFLICT_ISSUE]
+        q, issues = xfo_quality(xfo)
         return self.finding(present=True, quality=q, observed=xfo, issues=issues)
 
 
@@ -205,10 +262,16 @@ class XContentTypeOptionsCheck(HeaderCheck):
     cwe = "CWE-693"
     owasp = ASVS
 
-    def assess_value(self, value):
-        if value.lower() == "nosniff":
+    # rules-v2.4: WHATWG Fetch §3.6 "determine nosniff" — barcha qatorlar
+    # birlashtirilib ajratiladi, faqat birinchi qiymat hal qiladi; keyingi
+    # (shu jumladan zid) qiymatlarni brauzer o'qimaydi.
+    allow_multiple = True
+
+    def assess(self, values, evidence):
+        first = split_header_values(values)[0]
+        if first.lower() == "nosniff":
             return 1.0, []
-        return 0.0, [f"qiymat nosniff emas: {value}"]
+        return 0.0, [f"birinchi qiymat nosniff emas: {first}"]
 
 
 # --- X-XSS-Protection (v1 nazorati, v2 da gigiyena) --------------------------

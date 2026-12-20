@@ -12,6 +12,14 @@ host bo'yicha: keyingi hop boshqa host'ga o'tsa, u yana tekshiruv bilan
 so'raladi. Faqat sertifikat xatosi qayta urinishga sabab bo'ladi; protokol
 yoki ulanish xatosida ko'rsatiladigan sahifa yo'q va skan to'xtaydi.
 
+Istisno (rules-v2.4): server RFC 5746 xavfsiz qayta kelishuvini qo'llamaydi
+(OpenSSL 3: "unsafe legacy renegotiation disabled"). Firefox (NSS,
+security.ssl.require_safe_negotiation = false) va Chromium (BoringSSL,
+SSL_OP_LEGACY_SERVER_CONNECT) bunday serverga ulanadi va sahifani ko'rsatadi.
+Shuning uchun faqat shu xatoda shu hop bir marta mijoz tomonidagi
+ssl.OP_LEGACY_SERVER_CONNECT bilan qayta so'raladi; urinish
+RequestLog.tls_legacy = True bilan yoziladi, kamchilik tls_protocol'da.
+
 Vaqtinchalik tarmoq xatosida (reset, timeout) har bir so'rov bir marta
 takrorlanadi (collectors.retry); har bir urinish dalilga yoziladi.
 
@@ -38,6 +46,7 @@ from urllib.parse import urljoin, urlsplit
 from sergak import __version__
 from sergak.collectors import netguard, retry
 from sergak.collectors.ratelimit import HostRateLimiter
+from sergak.collectors.tls import LEGACY_REASON
 from sergak.evidence import Evidence, RequestLog
 
 # Sayt egasi uchun identifikatsiya: vosita tavsifi va opt-out (/scanner) hamda aloqa
@@ -128,10 +137,22 @@ def _address_errors_backend():
     return AddressErrorsBackend()
 
 
-def _client(verify: bool, timeout: float):
-    """Testlarda httpx.MockTransport bilan almashtiriladi."""
+def legacy_ssl_context(verify: bool) -> ssl.SSLContext:
+    """RFC 5746'siz serverga ulanish uchun kontekst (rules-v2.4): httpx'ning odatiy
+    konteksti (certifi) + OP_LEGACY_SERVER_CONNECT. Faqat ulanishga ruxsat beradi,
+    sertifikat tekshiruvi o'zgarmaydi."""
     import httpx
-    client = httpx.Client(follow_redirects=False, timeout=timeout, verify=verify,
+    ctx = httpx.create_ssl_context(verify=verify)
+    ctx.options |= ssl.OP_LEGACY_SERVER_CONNECT
+    return ctx
+
+
+def _client(verify: bool, timeout: float, legacy: bool = False):
+    """Testlarda httpx.MockTransport bilan almashtiriladi. legacy=True — faqat
+    RFC 5746'siz server uchun qayta urinishda (legacy_renegotiation_error)."""
+    import httpx
+    client = httpx.Client(follow_redirects=False, timeout=timeout,
+                          verify=legacy_ssl_context(verify) if legacy else verify,
                           headers={"User-Agent": USER_AGENT})
     # Manzil xatolarini yig'ish (_connect_all). httpcore'ning ichki atributi:
     # versiya o'zgarsa tests/test_target.py::test_client_uses_address_errors_backend yiqiladi.
@@ -150,6 +171,17 @@ def cert_error(exc: BaseException) -> ssl.SSLCertVerificationError | None:
         seen.add(id(exc))
         exc = exc.__cause__ or exc.__context__
     return None
+
+
+def legacy_renegotiation_error(exc: BaseException) -> bool:
+    """Xato zanjirida OpenSSL "unsafe legacy renegotiation disabled" bormi:
+    server RFC 5746 (renegotiation_info) ni qo'llamaydi (rules-v2.4)."""
+    for e in retry._chain(exc):
+        if isinstance(e, ssl.SSLError) and (
+                getattr(e, "reason", None) == LEGACY_REASON
+                or "unsafe legacy renegotiation" in str(e).lower()):
+            return True
+    return False
 
 
 def unreachable_reason(exc: BaseException) -> str | None:
@@ -306,8 +338,14 @@ def _follow(url: str, chain: list[str], log: list[RequestLog], block_private: bo
     current = url
 
     with ExitStack() as stack:
-        client = stack.enter_context(_client(True, timeout))
-        unverified = None
+        clients: dict = {}
+
+        def client_for(verify: bool, legacy: bool):
+            if (verify, legacy) not in clients:
+                clients[verify, legacy] = stack.enter_context(
+                    _client(verify, timeout, legacy=True) if legacy else _client(verify, timeout))
+            return clients[verify, legacy]
+
         for _ in range(MAX_REDIRECTS + 1):
             hop = current
 
@@ -321,27 +359,38 @@ def _follow(url: str, chain: list[str], log: list[RequestLog], block_private: bo
 
             def done():
                 limiter.after(hop_host)
-            err = None
+
+            def get(verify: bool, legacy: bool):
+                return retry.call(lambda: client_for(verify, legacy).get(hop), log=log,
+                                  before=guard, after=done,
+                                  entry=lambda: RequestLog("GET", hop, None, verified=verify,
+                                                           tls_legacy=legacy),
+                                  transient=transient)
+
+            # Qayta urinishlar except bloklaridan tashqarida: ularning xatolari
+            # oldingi xatoni __context__ sifatida olmasligi uchun.
+            legacy, err, resp = False, None, None
             try:
-                resp, record = retry.call(lambda: client.get(hop), log=log, before=guard,
-                                          after=done, entry=lambda: RequestLog("GET", hop, None),
-                                          transient=transient)
-                hop_verified = True
+                resp, record = get(True, False)
             except httpx.ConnectError as e:
-                err = cert_error(e)
-                if err is None:
-                    raise
-            # Tekshiruvsiz qayta urinish except blokidan tashqarida: uning
-            # xatolari sertifikat xatosini __context__ sifatida olmasligi uchun.
+                if legacy_renegotiation_error(e):
+                    legacy = True                  # rules-v2.4: bitta qayta urinish
+                else:
+                    err = cert_error(e)
+                    if err is None:
+                        raise
+            if legacy:
+                try:
+                    resp, record = get(True, True)
+                except httpx.ConnectError as e:
+                    err = cert_error(e)
+                    if err is None:
+                        raise
+            hop_verified = err is None
             if err is not None:
                 tls_errors.append({"url": current, "code": err.verify_code,
                                    "error": err.verify_message or str(err)})
-                if unverified is None:
-                    unverified = stack.enter_context(_client(False, timeout))
-                resp, record = retry.call(
-                    lambda: unverified.get(hop), log=log, before=guard, after=done,
-                    entry=lambda: RequestLog("GET", hop, None, verified=False))
-                hop_verified = False
+                resp, record = get(False, legacy)
             record.status_code = resp.status_code
             chain.append(current)
             location = resp.headers.get("location")

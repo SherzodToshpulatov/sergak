@@ -9,15 +9,18 @@
   },
   "xfo": {
     "not_applicable": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi",
-    "not_measured": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi"
+    "not_measured": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi",
+    "q=0.5": "rules-v2.4: HTML X-Frame-Options algoritmi — qiymatlar to'plami yo himoya qiladi (q=1), yo yo'qdek (q=0); zid qiymatlar uchun q=0.5 yo'li yo'q"
   },
   "clickjacking": {
     "not_applicable": "faqat header'lar: har doim baholanadi",
-    "not_measured": "faqat header'lar: o'lchash xatosi yo'q"
+    "not_measured": "faqat header'lar: o'lchash xatosi yo'q",
+    "q=0.5": "rules-v2.4: HTML X-Frame-Options algoritmi — qiymatlar to'plami yo himoya qiladi (q=1), yo yo'qdek (q=0); zid qiymatlar uchun q=0.5 yo'li yo'q; frame-ancestors ham faqat q=1 yoki q=0"
   },
   "xcto": {
     "not_applicable": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi",
-    "not_measured": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi"
+    "not_measured": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi",
+    "q=0.5": "rules-v2.4: Fetch §3.6 — faqat birinchi qiymat (nosniff -> q=1, aks holda q=0); zid qiymatlar uchun q=0.5 yo'li yo'q"
   },
   "xxp": {
     "not_applicable": "HeaderCheck: sarlavha bor/yo'qligi bo'yicha har doim baholanadi — taalluqli emas yoki o'lchanmagan natija qaytarmaydi",

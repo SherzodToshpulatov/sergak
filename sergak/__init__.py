@@ -12,11 +12,15 @@ __version__ = "0.5.0"
 #                (DECISIONS.md, 63)
 #   rules-v2.3.1 — v2.3 doirasida: CNAME TXT javobining zanjiridan, TXT xato —
 #                SPF o'lchanmagan (rules-v2.3 tegi push qilingan — ko'chirilmaydi)
-RULES_VERSION = "rules-v2.3.1"
+#   rules-v2.4 — takroriy/vergulli XFO va XCTO brauzer algoritmlari bo'yicha
+#                (HTML, Fetch §3.6), RFC 5746'siz server — bitta legacy qayta
+#                urinish va tls_protocol q = 0.5, challenge sahifasi —
+#                valid = False (DECISIONS.md, 103)
+RULES_VERSION = "rules-v2.4"
 # Qoidalar invarianti (scripts/check_rules_invariant.py) joriy yadro status/q
 # natijasini shu teg bilan solishtiradi (review/, korpus). Yangi qoidalar
 # versiyasi chiqqanda — uning tegi; v2.0 -> v2.1 farqlari DECISIONS.md da.
-RULES_BASELINE = "rules-v2.3.1"
+RULES_BASELINE = "rules-v2.4"
 
 
 def scan(url: str, **kwargs):

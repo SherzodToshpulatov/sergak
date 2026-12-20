@@ -17,7 +17,7 @@ def cases():
 
 def test_expected_matches_cases_and_current_engine():
     exp = json.loads((CORPUS / "expected.json").read_text())
-    assert exp["ref"] == RULES_BASELINE == "rules-v2.3.1" and exp["engine_version"] == "0.4.3"
+    assert exp["ref"] == RULES_BASELINE == "rules-v2.4" and exp["engine_version"] == "0.5.0"
     assert set(exp["results"]) == set(cases())
     for name, ev in cases().items():
         rep = Engine().analyze(Evidence.from_dict(ev))

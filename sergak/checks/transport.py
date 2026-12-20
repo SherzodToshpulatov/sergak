@@ -210,6 +210,17 @@ class TLSCertificateCheck(TLSCheck):
             f"sertifikat tekshiruvdan o'tmadi: brauzer ogohlantirish beradi ({reason})"])
 
 
+# rules-v2.4: server RFC 5746 xavfsiz qayta kelishuvini qo'llamaydi. Brauzerlar
+# ulanadi (Firefox: security.ssl.require_safe_negotiation = false; Chromium:
+# SSL_OP_LEGACY_SERVER_CONNECT), lekin ulanish CVE-2009-3555 sinfidagi
+# hujumlarga ochiq. Muallif qarori: q = 0.5 (uz100 tahlil rejasida q = 0
+# sezgirlik varianti).
+LEGACY_RENEGOTIATION_Q = 0.5
+LEGACY_RENEGOTIATION_ISSUE = ("server RFC 5746 xavfsiz qayta kelishuvini qo'llamaydi "
+                              "(CVE-2009-3555 sinfi): ulanish faqat mijoz tomonidagi "
+                              "legacy ruxsati bilan o'rnatildi")
+
+
 @register
 class TLSProtocolCheck(TLSCheck):
     """Server oddiy zamonaviy mijoz bilan kelishgan protokol va shifr.
@@ -239,14 +250,18 @@ class TLSProtocolCheck(TLSCheck):
         proto, cipher = tls.get("protocol") or "", tls.get("cipher") or ""
         observed = [f"{proto} {cipher}"]
         if proto == "TLSv1.3":
-            return self.finding(present=True, quality=1.0, observed=observed)
-        if proto == "TLSv1.2":
+            q, issues = 1.0, []
+        elif proto == "TLSv1.2":
             if any(a in cipher.upper() for a in ("GCM", "CHACHA20")):
-                return self.finding(present=True, quality=1.0, observed=observed)
-            return self.finding(present=True, quality=0.5, observed=observed, issues=[
-                f"{cipher}: CBC rejimi (padding oracle sinfidagi hujumlar), AEAD shifr afzal"])
-        return self.finding(present=True, quality=0.0, observed=observed,
-                            issues=[f"{proto}: eskirgan protokol"])
+                q, issues = 1.0, []
+            else:
+                q, issues = 0.5, [f"{cipher}: CBC rejimi (padding oracle sinfidagi hujumlar), "
+                                  "AEAD shifr afzal"]
+        else:
+            q, issues = 0.0, [f"{proto}: eskirgan protokol"]
+        if tls.get("legacy_renegotiation"):
+            q, issues = min(q, LEGACY_RENEGOTIATION_Q), issues + [LEGACY_RENEGOTIATION_ISSUE]
+        return self.finding(present=True, quality=q, observed=observed, issues=issues)
 
 
 # --- CAA ---------------------------------------------------------------------

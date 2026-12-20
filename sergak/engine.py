@@ -101,9 +101,18 @@ class Report:
 
     @property
     def valid(self) -> bool:
-        """Xato sahifasi (4xx/5xx) baholangan bo'lsa, natija saytning haqiqiy
-        sozlamasini ifodalamasligi mumkin: statistikaga kiritilmaydi."""
-        return self.evidence.status_code < 400
+        """Xato sahifasi (4xx/5xx) yoki (rules-v2.4) hujjatlashtirilgan WAF
+        challenge sahifasi baholangan bo'lsa, natija saytning haqiqiy sozlamasini
+        ifodalamasligi mumkin: statistikaga kiritilmaydi. Ballga ta'sir qilmaydi."""
+        return self.invalid_reason is None
+
+    @property
+    def invalid_reason(self) -> str | None:
+        """valid = False sababi (None — yaroqli)."""
+        if self.evidence.status_code >= 400:
+            return f"HTTP {self.evidence.status_code}"
+        marker = self.evidence.challenge_marker()
+        return f"challenge sahifasi ({marker})" if marker else None
 
     @property
     def not_measured(self) -> list[Finding]:

@@ -81,7 +81,8 @@ def test_hsts_over_http_is_ignored_by_browsers():
     ([("X-Frame-Options", "ALLOW-FROM https://a.uz")], 0.0),
     ([(CSP, "frame-ancestors 'self'"), ("X-Frame-Options", "ALLOW-FROM x")], 1.0),
     ([(CSP, "frame-ancestors *")], 0.0),
-    ([("X-Frame-Options", "DENY"), ("X-Frame-Options", "SAMEORIGIN")], 0.5),
+    # rules-v2.4: HTML algoritmi — zid qiymatlar to'plami freymni butunlay bloklaydi.
+    ([("X-Frame-Options", "DENY"), ("X-Frame-Options", "SAMEORIGIN")], 1.0),
 ])
 def test_clickjacking(headers, q):
     assert ClickjackingCheck().run(ev(headers)).quality == q

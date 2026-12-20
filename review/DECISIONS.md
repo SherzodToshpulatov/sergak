@@ -1907,6 +1907,45 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
       `RULES_VERSION` o'zgarmaydi.
     - Test: `tests/test_target.py::test_user_agent_identifies_the_tool_and_a_contact`.
 
+103. **rules-v2.4 — takroriy/vergulli XFO va XCTO, RFC 5746'siz server, challenge sahifasi
+    (2026-12-20).** uz100 o'lchovining 1-to'lqinidan oldin, muallif qarori bilan; asoslar va
+    manbalar — `studies/uz100/analysis-plan.md` §10 (protokol `uz100-protocol-v1`).
+    - **X-Frame-Options** (`xfo`, `clickjacking`): WHATWG HTML "check a navigation response's
+      adherence to X-Frame-Options" (whatwg/html `da2035843288`). Barcha qatorlar Fetch
+      "get, decode, and split" bilan ajratiladi (`headers.split_header_values`), kichik
+      harfli to'plam: > 1 qiymat va deny/allowall/sameorigin bor — brauzer freymni rad
+      etadi, q = 1 + izoh (`XFO_MIXED_ISSUE`); > 1 qiymat, hammasi yaroqsiz — q = 0;
+      bitta deny/sameorigin — q = 1; yolg'iz yaroqsiz (ALLOWALL, ALLOW-FROM) — q = 0.
+      Avval: bitta vergulli qator (`SAMEORIGIN, SAMEORIGIN`) q = 0, alohida qatorlardagi
+      zid qiymatlar q = 0.5 (`CONFLICT_ISSUE`). Testlar spetsifikatsiyaning misollar
+      jadvalini bir qatorli va ko'p qatorli shaklda tekshiradi.
+    - **X-Content-Type-Options** (`xcto`): Fetch §3.6 "determine nosniff" — faqat birinchi
+      ajratilgan qiymat; zid qiymatlar cheki (q ≤ 0.5) olib tashlandi. `nosniff, nosniff` — ok.
+    - **HSTS** o'zgarmaydi (birinchi qiymat, farqli qatorlar q ≤ 0.5).
+    - **RFC 5746'siz server:** OpenSSL 3 mijozi ulanmaydi (`UNSAFE_LEGACY_RENEGOTIATION_DISABLED`),
+      Firefox (`security.ssl.require_safe_negotiation` = false) va Chromium
+      (`SSL_OP_LEGACY_SERVER_CONNECT`) ulanadi. Faqat shu xatoda HTTP hop'i va TLS
+      handshake'i **bir marta** `ssl.OP_LEGACY_SERVER_CONNECT` bilan qayta urinadi
+      (sertifikat tekshiruvi o'zgarmaydi; keyin sertifikat xatosi bo'lsa — odatdagi
+      tekshiruvsiz yo'l). Urinish `requests[].tls_legacy = true` bilan yoziladi (false
+      bo'lsa kalit yozilmaydi — avvalgi hisobotlar bayt-bayt o'zgarmaydi), TLS dalilida
+      `tls.legacy_renegotiation = true`. `tls_protocol`: q = min(q, 0.5)
+      (`LEGACY_RENEGOTIATION_Q`) + izoh. uz100 tahlilida q = 0 sezgirlik varianti.
+    - **Challenge sahifasi:** `Evidence.challenge_marker()` — Cloudflare `cf-mitigated:
+      challenge`, AWS WAF `x-amzn-waf-action: challenge|captcha` (faqat rasmiy
+      hujjatlashtirilgan belgilar). Bor bo'lsa — `valid = false` status kodidan qat'i nazar;
+      `Report.invalid_reason` (CLI xabari). Findings va ballarga ta'sir qilmaydi. Belgisiz
+      blok sahifasi — cheklov.
+    - **rules-v2.3.1 bilan farq** (`check_rules_invariant.py --ref rules-v2.3.1 --no-pytest`):
+      review/ (5 hisobot, 85 finding) — farq yo'q; korpus — 7 ta: `half` (xfo, clickjacking,
+      xcto: q 0.5 → 1), yangi `comma-joined-xfo-xcto` (xfo, clickjacking, xcto: q 0 → 1),
+      yangi `tls-legacy-renegotiation` (tls_protocol: q 1 → 0.5). `xfo`/`clickjacking`/`xcto`
+      q = 0.5 holati endi erishib bo'lmaydi (`unreachable.json`).
+    - `RULES_VERSION = RULES_BASELINE = "rules-v2.4"`; korpus `expected.json` qayta
+      qotirildi. **Versiya oshirilmadi** (`sergak` 0.5.0, 102-banddagi sabab: plagin
+      `sergak==0.5.0` ga bog'langan); hisobotda `rules_version` qoidalarni aniqlaydi.
+    - Testlar: `tests/test_rules_v24.py`.
+
 ---
 
 ## (d) JSON sxemasi (`sergak passive … --json`, `Report.to_dict()`), schema_version = 4
@@ -1925,7 +1964,7 @@ Passiv hisobotda bu kalitlar yo'q va quyidagi sxema 4 o'zgarmagan.
 | `analyzer_version` | str \| null | topilma va ballarni hisoblagan dvigatel versiyasi. Sxema 3 dan |
 | `analyzed_at` | str \| null | baholash vaqti (ISO 8601, UTC); oddiy skanda `evidence.collected_at`. Sxema 3 dan |
 | `reanalyzed` | bool \| null | `true` — saqlangan dalil keyinroq qayta baholangan; `false` — skan bilan birga (`analyzer_version == engine_version`). Sxema 3 dan |
-| `valid` | bool | `evidence.status_code < 400`. False — xato sahifasi baholangan; statistikaga kirmaydi |
+| `valid` | bool | `evidence.status_code < 400` va (rules-v2.4) challenge belgisi yo'q (`cf-mitigated: challenge`, `x-amzn-waf-action: challenge\|captcha`). False — xato yoki challenge sahifasi baholangan; statistikaga kirmaydi |
 | `complete` | bool | birorta check `not_measured` emas. False — research hovuziga yozilmaydi |
 | `http_tls_verified` | bool | HTTP kollektori yakuniy sahifani sertifikat tekshiruvi bilan olganmi. False — alohida tahlil guruhi (TLS kollektorining natijasi: `evidence.tls.verified`) |
 | `evidence` | object | xom dalil (pastda) |
@@ -1946,11 +1985,11 @@ kalit — `SchemaError`.
 | `https_error` | HTTPS'ga ulanib bo'lmagan (asosiy o'lchov HTTP javobidan): `{url, result: refused/timeout/tls_error, error}`; aks holda `null`. Sxema 4 dan |
 | `headers` | `[[nom, qiymat], …]` — Set-Cookie qiymatlari yashirilgan |
 | `redirect_chain` | hop'lar ro'yxati |
-| `requests` | har bir urinish: `method` (GET/TLS/DNS), `url` (`tls://host:443`, `dns:nom?type=T`), `status_code`, `verified` (sertifikat tekshiruvi bilanmi), `error` (muvaffaqiyatsiz urinish sababi) |
+| `requests` | har bir urinish: `method` (GET/TLS/DNS), `url` (`tls://host:443`, `dns:nom?type=T`), `status_code`, `verified` (sertifikat tekshiruvi bilanmi), `error` (muvaffaqiyatsiz urinish sababi), `tls_legacy` (rules-v2.4; faqat `true` bo'lsa yoziladi — RFC 5746'siz server uchun legacy qayta urinish) |
 | `vantage`, `collected_at` | skan joyi, vaqt (ISO 8601, UTC) |
 | `http_tls_verified` | yuqoridagi bilan bir xil (manba) |
 | `tls_errors` | `[{url, code, error}]` — redirect zanjiridagi har bir sertifikat xatosi |
-| `tls` | TLS kollektori: `protocol`, `cipher`, `verified`, `verify_code`, `verify_error`, `issuer`, `subject`, `san`, `not_before`, `not_after`, `self_signed`, `interception_suspected`, `chain_len`, `aia{chain_completed, measured, fetched[{url, subjects, verify, error}], error, verifier_reason}`; yoki `skipped` / `error` / `handshake_error` + `protocol_rejected`; `null` — yig'ilmagan |
+| `tls` | TLS kollektori: `protocol`, `cipher`, `verified`, `verify_code`, `verify_error`, `issuer`, `subject`, `san`, `not_before`, `not_after`, `self_signed`, `interception_suspected`, `chain_len`, `legacy_renegotiation` (rules-v2.4), `aia{chain_completed, measured, fetched[{url, subjects, verify, error}], error, verifier_reason}`; yoki `skipped` / `error` / `handshake_error` + `protocol_rejected`; `null` — yig'ilmagan |
 | `dns` | DNS kollektori: `host`, `domain`, `reliable`, `unreliable_reason`, `address{A,AAAA}`, `mx`, `cname{status, records, domain, target}` (rules-v2.3 dan; SPF domenining CNAME'i, v2.3.1 dan TXT javobining zanjiridan), `spf` (CNAME bo'lsa `cname: <maqsad>` — `records` maqsadniki, baholanmaydi), `spf_includes{}`, `spf_void{"a:dom"/"mx:dom"/"exists:dom": {status, error}}`, `dmarc{…, domain, inherited, inherited_from}`, `caa{…, domain, inherited_from}`; har bir so'rov `{status: ok/none/error, records, error}`; yoki `skipped` / `error`; `null` — yig'ilmagan |
 | `toolchain` | `{sergak, publicsuffixlist, certifi, dnspython, cryptography, httpx}` versiyalari (httpx — Sergak 0.2.0 dan); `null` — eski dalil |
 | `port_policy` | qo'llangan port siyosati — ruxsat etilgan portlar ro'yxati; `null` — cheklovsiz (CLI standarti). Sxema 2 dan |

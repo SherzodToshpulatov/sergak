@@ -19,7 +19,7 @@ pytestmark = pytest.mark.skipif(not HAS_TAG,
 def test_baseline_names_existing_tag():
     """sergak.RULES_BASELINE — mavjud git tegi (invariant shu bilan solishtiradi);
     har bir qoidalar relizidan beri joriy qoidalar bilan bir xil."""
-    assert RULES_BASELINE == RULES_VERSION == "rules-v2.3.1"
+    assert RULES_BASELINE == RULES_VERSION == "rules-v2.4"
     assert HAS_TAG
 
 
@@ -42,7 +42,7 @@ def review_copy(tmp_path):
 def test_invariant_holds_on_review(script, review_copy, capsys):
     assert script.main(["--no-pytest", "--dir", str(review_copy)]) == 0
     err = capsys.readouterr().err
-    assert "sergak 0.4.3" in err and "invariant: saqlangan" in err
+    assert "sergak 0.5.0" in err and "invariant: saqlangan" in err
 
 
 def test_detects_changed_status(script, review_copy, capsys):
@@ -107,7 +107,7 @@ def run(script, review_copy, corpus, *extra):
 def test_corpus_full_coverage(script, review_copy, corpus_copy, capsys):
     assert run(script, review_copy, corpus_copy, "--require-full-coverage") == 0
     err = capsys.readouterr().err
-    assert "Korpus qamrovi (18 ta holat fayli" in err and "QAMRALMAGAN: yo'q" in err
+    assert "Korpus qamrovi (20 ta holat fayli" in err and "QAMRALMAGAN: yo'q" in err
     assert "invariant: saqlangan" in err
 
 
@@ -191,7 +191,7 @@ def test_expected_verified_by_worktree(verifier, capsys):
     before = _worktrees()
     assert verifier.main([]) == 0
     err = capsys.readouterr().err
-    assert "git worktree, sergak 0.4.3" in err and "bir xil" in err
+    assert "git worktree, sergak 0.5.0" in err and "bir xil" in err
     assert _worktrees() == before                                  # worktree o'chirildi
 
 

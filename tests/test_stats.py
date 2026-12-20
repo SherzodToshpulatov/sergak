@@ -95,7 +95,7 @@ def test_skipped_records_counted(result):
     assert result["skipped"] == {
         "takroriy sayt (eng oxirgisi olindi)": 1,
         "complete=False (o'lchanmagan check bor)": 1,
-        "valid=False (xato sahifasi)": 1,
+        "valid=False (xato yoki challenge sahifasi)": 1,
         "o'qib bo'lmadi": 2,
     }
     assert any("kelajak" in u for u in result["unreadable"])

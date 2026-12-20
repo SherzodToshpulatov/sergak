@@ -59,8 +59,16 @@ e'tiborga olinmaydi, sxemasiz kiritish ham qabul qilinadi, asl manzil
   TXT javobining zanjiridan aniqlanadi, maqsadning SPF'i hech qachon baholanmaydi. DMARC (o'zi yoki meros) `quarantine`/`reject` bo'lsa —
   `spf` "taalluqli emas", aks holda "yo'q".
 
+- **Takroriy va vergulli header'lar** (rules-v2.4): `X-Frame-Options` — HTML
+  algoritmi bo'yicha (qiymatlar to'plami; zid qiymatlarda brauzer freymni bloklaydi),
+  `X-Content-Type-Options` — Fetch §3.6 bo'yicha (faqat birinchi qiymat).
+- **RFC 5746'siz server** (rules-v2.4): brauzerlar kabi bitta legacy qayta urinish,
+  so'rovlar jurnalida `tls_legacy`; `tls_protocol` q ≤ 0.5.
+- **Challenge sahifasi** (rules-v2.4): `cf-mitigated: challenge` yoki
+  `x-amzn-waf-action: challenge|captcha` — `valid = false` (ballga ta'sir qilmaydi).
+
 Asoslar va v2.0 dan farqlar: [`review/DECISIONS.md`](review/DECISIONS.md), 54-band
-(v2.2 — 56, v2.3 va v2.3.1 — 63).
+(v2.2 — 56, v2.3 va v2.3.1 — 63, v2.4 — 103).
 
 Chiqish namunasi (qisqartirilgan, raqamlar tasviriy):
 

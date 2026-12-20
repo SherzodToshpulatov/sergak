@@ -59,7 +59,7 @@ def v2_scores(session_factory):
 def test_stats_shape(client, mixed):
     d = stats(client)
     assert STATS_KEYS <= set(d)
-    assert d["rules_version"] == RULES_VERSION == "rules-v2.3.1"
+    assert d["rules_version"] == RULES_VERSION == "rules-v2.4"
     assert set(d["summary"]) == SUMMARY_KEYS
     assert {r["check_id"] for r in d["per_control"]} == {
         c for checks in SERGAK_V2.layers.values() for c in checks}

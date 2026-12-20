@@ -49,7 +49,7 @@ def active_plugin(monkeypatch):
 # --- passiv chiqish o'zgarmaydi ---------------------------------------------
 
 def test_versions():
-    assert __version__ == "0.5.0" and RULES_VERSION == RULES_BASELINE == "rules-v2.3.1"
+    assert __version__ == "0.5.0" and RULES_VERSION == RULES_BASELINE == "rules-v2.4"
     assert (SCHEMA_VERSION, ACTIVE_SCHEMA_VERSION, MAX_SCHEMA_VERSION) == (4, 5, 5)
 
 

@@ -63,7 +63,7 @@ def allow(value, status=200):
 def test_active_rules_are_versioned_separately_from_core():
     import sergak
     assert rules.ACTIVE_RULES_VERSION == "active-rules-v5"
-    assert sergak.RULES_VERSION == "rules-v2.3.1"                    # yadro o'zgarmagan
+    assert sergak.RULES_VERSION == "rules-v2.4"                      # yadro qoidalari (DECISIONS 103)
     assert rules.DANGEROUS_METHODS == ("PUT", "DELETE", "PATCH", "CONNECT", "TRACE")
     assert (rules.CWE_HTTP_METHODS, rules.CWE_CORS) == ("CWE-650", "CWE-942")
     assert rules.PROBE_ORIGIN == PROBE and PROBE.endswith(".invalid")    # RFC 2606
@@ -444,7 +444,7 @@ def test_cli_json_a1_findings_are_separate(capsys):
         "url": "https://example.uz/", "state": "declared", "measured": True, "status": 200,
         "reason": None, "allow": ["GET", "TRACE"], "probe_ids": [options_id]}
     assert doc["survey"]["cors"]["acao"] == ["*"] and doc["survey"]["cors"]["origin"] == PROBE
-    assert (doc["rules_version"], doc["active_rules_version"]) == ("rules-v2.3.1",
+    assert (doc["rules_version"], doc["active_rules_version"]) == ("rules-v2.4",
                                                                   "active-rules-v5")
     assert doc["coverage"]["scope"] == "page_controls"
     assert "a1_" not in json.dumps(doc["coverage"])                  # AD-9

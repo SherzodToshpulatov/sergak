@@ -70,8 +70,8 @@ def _print_report(rep) -> None:
         for f in rep.not_measured:
             print(f"    {f.check_id}: {_short(f.issues[0] if f.issues else '', 66)}")
     if not rep.valid:
-        print(f"DIQQAT: HTTP {ev.status_code} — xato sahifasi baholandi, natija "
-              "saytni ifodalamasligi mumkin va statistikaga kiritilmaydi.")
+        print(f"DIQQAT: {rep.invalid_reason} — xato yoki challenge sahifasi baholandi, "
+              "natija saytni ifodalamasligi mumkin va statistikaga kiritilmaydi.")
     print("-" * 78)
     for f in rep.findings:
         q = f"q={f.quality:.2f}" if f.present else "      "
