@@ -251,7 +251,10 @@ def main(argv=None) -> int:
         else:
             path, before, after = write_coding(args.dir, args.upto)
             print(f"{path}: {before} -> {after} qator")
-    except OrderError as e:
+            import survey_coder2                    # ikkinchi kodlovchi: har to'liq partiyadan 20%
+            for x in survey_coder2.sample(args.dir):
+                print(f"coder2: partiya {x['batch']} — {x['n']} qator coding_coder2.csv ga qo'shildi")
+    except (OrderError, RuntimeError) as e:
         print(f"XATO: {e}", file=sys.stderr)
         return 2
     return 0
