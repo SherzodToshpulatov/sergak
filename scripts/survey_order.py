@@ -12,6 +12,11 @@ kodlash jadvaliga ham kirmaydi.
 order.json bir marta yoziladi: qayta ishga tushirilganda tartib qayta hosil qilinadi va
 mavjud fayl bilan solishtiriladi (farq bo'lsa — xato). coding.csv faqat oxiriga
 kengaytiriladi: mavjud qatorlar (berilgan kodlar) o'zgartirilmaydi.
+
+F/G/T freymidagi EM domenlari (§4: boshqa sektor tashkiloti E/M sifatida olinmaydi)
+jadvalda oldindan to'ldiriladi: sector=other, criterion="§4: F/G/T freymida",
+note=freym(lar). Bu har partiyada avtomatik qo'llanadi (faqat bo'sh qatorlarga);
+preflight ham ularni `other-sector-frame` sababi bilan chiqaradi.
 """
 from __future__ import annotations
 
@@ -28,6 +33,7 @@ SEED = 20261220
 SECTORS = ("F", "G", "T", "EM")
 CODING_COLUMNS = ("order", "domain", "sector", "criterion", "note")
 FIRST_BATCH, NEXT_BATCH = 150, 50
+OTHER_FRAME_CRITERION = "§4: F/G/T freymida"
 
 
 class OrderError(RuntimeError):
@@ -87,12 +93,27 @@ def write_order(base: Path) -> tuple[Path, str]:
     return path, sha256(path)
 
 
+def other_frames(base: Path, order: dict) -> dict[str, str]:
+    """EM domeni -> u kirgan F/G/T freymlari ("F", "F/T"). Freym fayllari order.json
+    tuzilgandagi bilan bir xil bo'lishi shart."""
+    out: dict[str, list[str]] = {}
+    for sec in ("F", "G", "T"):
+        p = base / "frames" / f"{sec}.csv"
+        if sha256(p) != order["sectors"][sec]["frame_sha256"]:
+            raise OrderError(f"{p.name} order.json dagi freymdan farq qiladi")
+        for h in frame_hosts(p):
+            out.setdefault(h, []).append(sec)
+    return {h: "/".join(v) for h, v in out.items()}
+
+
 def write_coding(base: Path, upto: int) -> tuple[Path, int, int]:
     """coding.csv ni EM tartibining 1..upto o'rinlarigacha yaratadi yoki kengaytiradi."""
     order_path = base / "order.json"
     if not order_path.exists():
         raise OrderError("order.json yo'q — avval `order` buyrug'i")
-    em = json.loads(order_path.read_text(encoding="utf-8"))["sectors"]["EM"]["order"]
+    order = json.loads(order_path.read_text(encoding="utf-8"))
+    em = order["sectors"]["EM"]["order"]
+    other = other_frames(base, order)
     upto = min(upto, len(em))
     path = base / "coding.csv"
     rows: list[dict] = []
@@ -110,6 +131,9 @@ def write_coding(base: Path, upto: int) -> tuple[Path, int, int]:
     before = len(rows)
     rows += [{"order": str(i), "domain": em[i - 1], "sector": "", "criterion": "", "note": ""}
              for i in range(before + 1, upto + 1)]
+    for r in rows:                      # faqat bo'sh qatorlar; berilgan kod o'zgarmaydi
+        if r["domain"] in other and not (r["sector"] or r["criterion"] or r["note"]):
+            r.update(sector="other", criterion=OTHER_FRAME_CRITERION, note=other[r["domain"]])
     tmp = path.with_suffix(".csv.tmp")
     with tmp.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=CODING_COLUMNS)
