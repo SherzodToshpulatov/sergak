@@ -283,3 +283,10 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   va CA to'plami qotgan. Buyruq argumenti va `RETRIEVER_USER_AGENT` §9 dagidek. Run skripti:
   `scripts/survey_run.py`; Sergak'ning o'z research pauzasi (`batch_pause` 5 s + 0–1 s)
   qayta urinishlar orasida ham qo'llanadi.
+- **2026-12-21: Observatory qayta urinish qoidasi** (§9, umumiy). Observatory xato
+  qaytarsa (natija yo'q yoki sanitize tekshiruvidan o'tmasa), Sergak kabi ko'pi bilan 3 marta
+  qayta urinadi (urinishlar orasida 10 s); har urinish (vaqt, chiqish kodi, xato matni)
+  jurnalga yoziladi. Hamma urinish muvaffaqiyatsiz bo'lsa, birlik O5 dan chiqariladi va
+  sababi hisobotda beriladi. 1-to'lqinda qoida skan tugagandan keyin bitta birlikka (M,
+  Observatory "site seems to be down") qo'llandi — ballarga qaramasdan; birinchi urinish
+  limitga kiradi. 2-to'lqinda avtomatik.
