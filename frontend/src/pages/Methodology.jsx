@@ -96,10 +96,6 @@ export default function Methodology() {
         </p>
       </section>
 
-      <p className="band band-page meth-scanner">
-        Skaner saytga qanday murojaat qilishi, natijalar qanday anonimlashtirilishi va saytni chiqarish
-        tartibi: <a href="/scanner">sergak.dev/scanner</a>
-      </p>
     </article>
   );
 }

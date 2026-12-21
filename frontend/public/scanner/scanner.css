@@ -1,10 +1,19 @@
-/* Sergak — /scanner shaffoflik sahifasi. Statik: React ilovasi va build'ga bog'liq emas.
-   Tokenlar src/index.css bilan bir xil (IBM Plex, teal). Faqat /scanner/ ichidagi fayllar. */
+/* Sergak — /scanner shaffoflik sahifasi. Statik: React ilovasi va build'ga bog'liq emas,
+   skript yo'q (CSP), faqat /scanner/ ichidagi fayllar.
+   Dizayn — saytning umumiy dizayni (design/SPEC.md): rang tokenlari src/index.css dan
+   AYNAN ko'chirilgan (tests/scanner.test.js solishtiradi), yuqori va pastki panel,
+   navbatlashadigan oq/kulrang bo'limlar, kartochkasiz. Mavzu: faqat tizim sozlamasi
+   (prefers-color-scheme) — foydalanuvchi tanlovi JS talab qiladi. */
 
 @font-face {
   font-family: 'IBM Plex Sans';
   font-style: normal; font-weight: 400; font-display: swap;
   src: url('/scanner/fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal; font-weight: 500; font-display: swap;
+  src: url('/scanner/fonts/ibm-plex-sans-latin-500-normal.woff2') format('woff2');
 }
 @font-face {
   font-family: 'IBM Plex Sans';
@@ -17,68 +26,161 @@
   src: url('/scanner/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
 }
 
+/* Kunduzgi — "Rang" (src/index.css) */
 :root {
-  --paper: #f3f5f7;
-  --surface: #ffffff;
-  --line: #d9e0e6;
-  --ink: #15212e;
-  --ink-2: #51616f;
-  --teal: #0e7490;
-  --teal-dark: #0b5c73;
-  --teal-soft: #e3f1f5;
-  --radius: 10px;
+  color-scheme: light;
+
+  --fon-sahifa: #f3f5f7;
+  --fon-sirt: #ffffff;
+  --fon-sirt-2: #e8edf1;
+  --chiziq-oddiy: #d3dbe2;
+  /* Figma #8c9ba8 oq fonda 2,85:1 — WCAG 1.4.11 (3:1) uchun biroz to'qlashtirildi */
+  --chiziq-kuchli: #7f8e9b;
+  --matn-asosiy: #15212e;
+  --matn-ikkinchi: #465665;
+  --matn-yordamchi: #5d6e7c;
+  --urgu-asosiy: #0e7490;
+  --urgu-ustida: #ffffff;
+  --urgu-bosilgan: #0b5c73;
+  --urgu-yumshoq: #ddeff4;
+  --nominal-asosiy: #b93b1b;
+  --nominal-yumshoq: #fbe9e3;
+  --ogohlantirish-fon: #fcf1d6;
+  --ogohlantirish-matn: #6f4e00;
+}
+
+/* Tungi — "Rang tungi" (src/index.css) */
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --fon-sahifa: #101a24;
+    --fon-sirt: #16232f;
+    --fon-sirt-2: #1f2f3d;
+    --chiziq-oddiy: #2b3c4b;
+    --chiziq-kuchli: #5b7387;
+    --matn-asosiy: #e8eef3;
+    --matn-ikkinchi: #b0bfcb;
+    --matn-yordamchi: #8fa1b0;
+    --urgu-asosiy: #4fb8d3;
+    --urgu-ustida: #08222b;
+    --urgu-bosilgan: #7acde2;
+    --urgu-yumshoq: #143643;
+    --nominal-asosiy: #ff8a63;
+    --nominal-yumshoq: #3a2119;
+    --ogohlantirish-fon: #35290f;
+    --ogohlantirish-matn: #f0c869;
+  }
+}
+
+:root {
   --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --gutter: max(24px, calc((100% - 1200px) / 2));
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--fon-sahifa);
+  color: var(--matn-asosiy);
+  font: 400 16px/24px var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
 
-a { color: var(--teal); }
-a:hover { color: var(--teal-dark); }
+a { color: var(--urgu-asosiy); }
+a:hover { color: var(--urgu-bosilgan); }
+:focus-visible { outline: 2px solid var(--matn-asosiy); outline-offset: 2px; }
 
-.top { background: var(--ink); color: #d7e0e8; padding: 22px 0; }
-.wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
-.brand { font-family: var(--font-mono); font-weight: 400; font-size: 18px; color: #fff;
-  text-decoration: none; }
-.brand-sub { font-family: var(--font-mono); font-size: 12px; color: #7e91a1; margin-top: 2px; }
+.skip-link { position: absolute; left: 16px; top: -100px; z-index: 20; background: var(--fon-sirt);
+  color: var(--urgu-asosiy); padding: 8px 16px; border-radius: 4px; }
+.skip-link:focus { top: 8px; }
 
-main.wrap { padding-top: 28px; padding-bottom: 48px; }
+/* Yuqori panel — src/index.css .topbar bilan bir xil */
+.topbar { background: var(--fon-sirt); border-bottom: 1px solid var(--chiziq-oddiy); position: sticky; top: 0; z-index: 10; }
+.topbar-in { max-width: 1248px; margin: 0 auto; padding: 0 24px; height: 64px; display: flex; align-items: center; gap: 24px; }
+.logo-link { text-decoration: none; color: inherit; flex: none; border-radius: 4px; }
+.logo { display: inline-flex; align-items: center; gap: 8px; font: 600 20px/28px var(--font-sans);
+  color: var(--matn-asosiy); letter-spacing: -0.3px; }
+.logo-mark { display: block; }
+.logo-accent { color: var(--urgu-asosiy); }
+.top-nav { flex: 1; display: flex; justify-content: center; align-self: stretch; }
+.top-nav ul, .mobile-menu ul { list-style: none; margin: 0; padding: 0; }
+.top-nav ul { display: flex; gap: 8px; align-items: stretch; }
+.top-nav li { display: flex; margin: 0; }
+.top-link { display: flex; align-items: center; padding: 0 12px; font: 400 14px/20px var(--font-sans);
+  color: var(--matn-ikkinchi); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.top-link:hover { color: var(--matn-asosiy); }
+.top-link:focus-visible { outline-offset: -2px; }
+/* Mavzu tugmasi joyi (o'ngda 40px) — logotip va navigatsiya asosiy saytdagidek turadi */
+.topbar-in::after { content: ''; width: 40px; flex: none; }
 
-.eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em;
-  text-transform: uppercase; color: var(--teal); margin: 0 0 4px; }
-h1 { font-size: 28px; line-height: 1.25; font-weight: 600; margin: 0 0 12px; }
-h2 { font-size: 18px; font-weight: 600; margin: 0 0 8px; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border-radius: 4px; color: var(--matn-asosiy); cursor: pointer; }
+.icon-btn:hover { background: var(--fon-sirt-2); }
+.icon { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
+/* Mobil menyu: skriptsiz <details> */
+.mobile-nav { display: none; }
+.mobile-nav > summary { list-style: none; }
+.mobile-nav > summary::-webkit-details-marker { display: none; }
+.mobile-menu { position: absolute; left: 0; right: 0; top: 100%; border-top: 1px solid var(--chiziq-oddiy);
+  border-bottom: 1px solid var(--chiziq-oddiy); background: var(--fon-sirt); }
+.mobile-menu li { border-bottom: 1px solid var(--chiziq-oddiy); margin: 0; }
+.mobile-menu li:last-child { border-bottom: 0; }
+.mobile-menu .top-link { min-height: 48px; padding: 0 16px; border: 0; margin: 0; font: 400 16px/24px var(--font-sans); }
+
+/* Mazmun: to'liq kenglikdagi bo'limlar, oq va kulrang navbatlashadi, matn 75ch */
+main { flex: 1; }
+main > section { padding: 48px var(--gutter); }
+main > section:nth-of-type(odd) { background: var(--fon-sirt); }
+main > section:nth-of-type(even) { background: var(--fon-sahifa); }
+main > section:last-of-type { padding-bottom: 64px; }
+main > section > * { max-width: 75ch; }
+
+h1 { font: 600 34px/42px var(--font-sans); letter-spacing: -0.6px; margin: 0 0 8px; }
+h2 { font: 600 22px/28px var(--font-sans); letter-spacing: -0.2px; margin: 0 0 16px; }
 p { margin: 0 0 12px; }
 ul { margin: 0 0 12px; padding-left: 20px; }
 li { margin-bottom: 6px; }
-.lead { color: var(--ink-2); font-size: 17px; }
+strong { font-weight: 600; }
+.lead { font: 400 18px/28px var(--font-sans); color: var(--matn-ikkinchi); margin-bottom: 24px; }
 
-section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 20px 22px 10px; margin-top: 16px; }
-section.note { background: var(--teal-soft); border-color: #c5dfe7; }
-
-code, .ua { font-family: var(--font-mono); font-size: 13.5px; }
-.ua { display: block; background: var(--paper); border: 1px solid var(--line); border-radius: 6px;
-  padding: 8px 10px; margin: 0 0 12px; overflow-wrap: anywhere; }
+code, .ua { font: 400 14px/20px var(--font-mono); }
+p code, li code, dd code { font-size: 0.92em; }
+.ua { display: block; background: var(--fon-sirt-2); border-radius: 4px; padding: 12px 16px; margin: 0 0 8px;
+  overflow-wrap: anywhere; }
 
 dl { margin: 0 0 12px; }
-dt { font-weight: 600; margin-top: 8px; }
-dd { margin: 0; color: var(--ink-2); }
+dt { font: 600 17px/24px var(--font-sans); margin: 24px 0 8px; }
+dt:first-child { margin-top: 0; }
+dd { margin: 0; color: var(--matn-ikkinchi); }
+dd ul { color: var(--matn-asosiy); }
 
-footer { color: var(--ink-2); font-size: 13px; }
-footer.wrap { padding-bottom: 40px; }
+/* Pastki panel — src/index.css .footer bilan bir xil */
+.footer { border-top: 1px solid var(--chiziq-oddiy); background: var(--fon-sirt); font: 400 13px/20px var(--font-sans);
+  color: var(--matn-ikkinchi); }
+.footer-in { max-width: 1248px; margin: 0 auto; padding: 24px; display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+.footer-title { color: var(--matn-asosiy); font-weight: 500; margin-bottom: 4px; }
+.footer-right { text-align: right; }
+.footer-right a { color: var(--urgu-asosiy); font-weight: 500; text-decoration: none; }
+.footer-right a:hover { text-decoration: underline; }
 
-@media (max-width: 520px) {
-  h1 { font-size: 23px; }
-  section { padding: 16px 16px 6px; }
+@media screen and (max-width: 860px) {
+  .topbar-in { height: 56px; padding: 0 16px; justify-content: space-between; }
+  .topbar-in::after { display: none; }
+  .top-nav { display: none; }
+  .mobile-nav { display: block; }
+  main > section { padding: 32px 16px; }
+  h1 { font-size: 28px; line-height: 36px; }
+  .footer-in { padding: 24px 16px; }
+  .footer-right { text-align: left; }
+}
+
+@media print {
+  .topbar, .skip-link { display: none; }
 }

@@ -57,11 +57,12 @@ describe('yuqori panel', () => {
     expect(full).toContain('Model sergak-v2, qoidalar rules-v');
   });
 
-  it('oshkor qilish: havola faqat pastki panelda; metodikada bo‘lim ham, langar havolasi ham yo‘q', () => {
+  it('oshkor qilish: havola faqat pastki panelda; metodikada bo‘lim ham, /scanner xatboshisi ham yo‘q', () => {
     expect(page('/reyting')).toContain('<a href="/scanner#oshkor-qilish">Mas’uliyatli oshkor qilish tartibi</a>');
     const m = page('/metodika');
     const tail = m.slice(m.indexOf('id="aytmaydi"'));
-    expect(tail).toMatch(/<p class="band band-page meth-scanner">Skaner saytga qanday murojaat qilishi, natijalar qanday anonimlashtirilishi va saytni chiqarish\s+tartibi: <a href="\/scanner">sergak\.dev\/scanner<\/a><\/p>/);
+    expect(m).not.toContain('meth-scanner');                             // alohida xatboshi yo'q
+    expect(tail.slice(0, tail.indexOf('<footer'))).not.toContain('href="/scanner');
     expect(m.match(/href="\/scanner#oshkor-qilish"/g)).toHaveLength(1);    // faqat footer
     expect(m).not.toContain('id="oshkor-qilish"');
     expect(m).not.toMatch(/Mas’uliyatli oshkor qilish<\/h2>/);

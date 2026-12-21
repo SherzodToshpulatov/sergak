@@ -27,7 +27,7 @@ describe('/scanner statik sahifasi', () => {
     expect(attrs('src')).toEqual([]);
     const links = [...html.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]);
     expect(links).toEqual(['<link rel="stylesheet" href="/scanner/scanner.css">']);
-    expect(cssUrls.length).toBe(3);
+    expect(cssUrls.length).toBe(4);                                   // Sans 400/500/600, Mono 400
     for (const u of cssUrls) {
       expect(u).toMatch(/^\/scanner\/fonts\/[a-z0-9-]+\.woff2$/);
       expect(existsSync(new URL(u.replace('/scanner/', ''), dir))).toBe(true);
@@ -35,8 +35,9 @@ describe('/scanner statik sahifasi', () => {
     expect(existsSync(new URL('fonts/LICENSE.txt', dir))).toBe(true);     // OFL
   });
 
-  it('tashqi havolalar: faqat email va GitHub', () => {
-    const external = attrs('href').filter((h) => !h.startsWith('/scanner/'));
+  it('tashqi havolalar: faqat email va GitHub; ichki — sayt navigatsiyasi va sahifa langarlari', () => {
+    const external = attrs('href').filter((h) => !h.startsWith('/scanner/')
+      && !/^\/[a-z]*$/.test(h) && !h.startsWith('#'));
     expect(new Set(external)).toEqual(new Set([
       'mailto:contact@sergak.dev', 'https://github.com/SherzodToshpulatov/sergak']));
     expect(html).not.toMatch(/gmail\.com/i);
@@ -184,4 +185,56 @@ describe('/scanner statik sahifasi', () => {
     expect(sampling).toContain('E ≥ 80 va `is_theater` = yo\'q**');
     expect(sampling).toContain('`/scanner#oshkor-qilish`');
   });
+
+  it('umumiy dizayn: rang tokenlari src/index.css bilan aynan bir xil (kunduzgi va tungi)', () => {
+    const index = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+    const vars = (block) => Object.fromEntries([...block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)]
+      .map((m) => [m[1], m[2].trim()]));
+    const light = (src, re) => vars(src.match(re)[1]);
+    const appLight = light(index, /\/\* Kunduzgi — "Rang" \*\/\n:root \{([^}]*)\}/);
+    const appDark = light(index, /:root:not\(\[data-theme='light'\]\) \{([^}]*)\}/);
+    const pageLight = light(css, /\/\* Kunduzgi — "Rang" \(src\/index\.css\) \*\/\n:root \{([^}]*)\}/);
+    const pageDark = light(css, /prefers-color-scheme: dark\) \{\s*:root \{([^}]*)\}/);
+    expect(Object.keys(appLight).length).toBeGreaterThan(10);
+    expect(pageLight).toEqual(appLight);
+    expect(pageDark).toEqual(appDark);
+    for (const legacy of ['--teal', '--ink', '--paper', 'border-radius: var(--radius)']) {
+      expect(css).not.toContain(legacy);                               // eski alohida palitra yo'q
+    }
+  });
+
+  it('umumiy dizayn: yuqori panel navigatsiyasi va pastki panel asosiy sayt bilan bir xil', () => {
+    const topbar = readFileSync(new URL('../src/components/TopBar.jsx', import.meta.url), 'utf8');
+    const nav = [...topbar.matchAll(/\{ to: '([^']+)', label: '([^']+)'/g)].map((m) => [m[1], m[2]]);
+    expect(nav.length).toBe(5);
+    const desktop = html.slice(html.indexOf('<nav class="top-nav"'), html.indexOf('</nav>'));
+    const mobileAt = html.indexOf('<nav class="mobile-menu"');
+    const mobile = html.slice(mobileAt, html.indexOf('</nav>', mobileAt));
+    for (const block of [desktop, mobile]) {
+      expect([...block.matchAll(/<a class="top-link" href="([^"]+)">([^<]+)<\/a>/g)]
+        .map((m) => [m[1], m[2]])).toEqual(nav);
+    }
+    expect(html).toContain('<details class="mobile-nav">');           // menyu skriptsiz
+    expect(html).toContain('<a class="skip-link" href="#asosiy">Asosiy mazmunga o‘tish</a>');
+    expect(html).toContain('<main id="asosiy">');
+    expect(html).toMatch(/<span>Ser<span class="logo-accent">gak<\/span><\/span>/);
+    // logotip favicon.svg bilan bir xil shakl (inline: tashqi resurs yo'q)
+    const fav = readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8');
+    expect(html).toContain(fav.match(/ d="([^"]+)"/)[0]);
+    // pastki panel: matnlar Footer bilan, qoidalar versiyasi profile.json bilan
+    for (const t of ['Sergak, TATU Kiberxavfsizlik kafedrasi',
+      'Passiv skan saytga hujum yubormaydi. Natija faqat skan vaqtidagi holatni ko‘rsatadi.',
+      'Mas’uliyatli oshkor qilish tartibi']) {
+      expect(topbar).toContain(t);
+      expect(html).toContain(t);
+    }
+    const profile = JSON.parse(readFileSync(
+      new URL('../src/generated/profile.json', import.meta.url), 'utf8'));
+    expect(html).toContain(`<div>Model sergak-v2, qoidalar ${profile.rules_version}</div>`);
+    expect(html).toContain('<a href="#oshkor-qilish">Mas’uliyatli oshkor qilish tartibi</a>');
+    // SPEC.md: bosh harfli yorliqlar va kartochkalar yo'q
+    expect(css).not.toMatch(/text-transform:\s*uppercase/);
+    expect(html).not.toMatch(/class="eyebrow"/);
+  });
 });
+
