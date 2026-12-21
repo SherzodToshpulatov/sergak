@@ -3,6 +3,7 @@ tarmoqsiz. A2 "XSS topdim" demaydi — signal + ishonch darajasi (AD-16). Payloa
 import argparse
 import inspect
 import json
+import re
 
 import pytest
 
@@ -172,26 +173,83 @@ def cli_scan(endpoints, *, json=False, active_vuln=True, budget=None, **site_kw)
 
 # --- marker inert (AD-19) ----------------------------------------------------------
 
-def test_marker_is_inert_alphanumeric_not_script(clock):
+def test_marker_is_inert_not_markup(clock):
     seen = []
     endpoints = {"/search": lambda qs: seen.append(qs) or reflect_text(qs)}
     run_vuln(clock, endpoints)
     markers = [v for qs in seen for v in qs.values() if rules.is_inert_marker(v)]
     assert markers, seen
     for m in markers:
-        assert m.startswith("sgk") and m[3:].isalnum() and len(m) == 11
-        assert m.isalnum() and "<" not in m and ">" not in m and '"' not in m
-        assert "script" not in m.lower()
+        assert_inert(m)
     # har so'rovda noyob marker
     assert len(set(markers)) == len(markers)
+
+
+def assert_inert(m):
+    """v2 (prereg §4.3): alfanumerik qism + metabelgilar; teg/atribut/skript hosil qilmaydi."""
+    token, suffix = m[:rules.MARKER_TOKEN_LEN], m[rules.MARKER_TOKEN_LEN:]
+    assert token.startswith("sgk") and token.isalnum() and len(token) == 11
+    assert suffix == rules.MARKER_SUFFIX and set(suffix) == set("<>\"'")
+    assert not re.search(r"<[A-Za-z/!?]", m)              # teg ochilmaydi
+    assert "=" not in m and not any(c.isspace() for c in m)  # atribut hosil qilmaydi
+    assert "script" not in m.lower() and "(" not in m      # skript/chaqiruv yo'q
 
 
 def test_make_marker_matches_inert_pattern():
     for _ in range(50):
         m = rules.make_marker()
-        assert rules.is_inert_marker(m) and m.isalnum()
+        assert rules.is_inert_marker(m)
+        assert_inert(m)
     assert not rules.is_inert_marker("sgk<script>alert(1)</script>")
     assert not rules.is_inert_marker('"><img src=x onerror=1>')
+    assert not rules.is_inert_marker("sgk0123abcd")        # v1 shakli endi marker emas
+
+
+# --- v2 kontekst qoidasi (prereg §4.3): hal qiluvchi belgi XOM bo'lishi kerak ------------
+
+M = "sgk0123abcd" + rules.MARKER_SUFFIX
+T = M[:rules.MARKER_TOKEN_LEN]
+
+
+@pytest.mark.parametrize("body, context", [
+    # (a) html_text da xom "<" -> yuqori
+    (f"<h1>Natija: {M}</h1>", "html_text"),
+    # (b) hammasi escape -> signal yo'q
+    (f"<h1>{T}&lt;&gt;&quot;&#39;</h1>", "encoded"),
+    # (c) FP-1 shakli: "<" escape, yalang ' xom, HTML matnda -> signal yo'q
+    (f"include({T}&lt;&gt;&quot;'): Failed opening '{T}&lt;&gt;&quot;'' for x", "encoded"),
+    # (d) FP-2 shakli: <title>/<h2> ichida to'liq escape -> signal yo'q
+    (f"<title>Error: Unrecognized target URL for redirect: {T}&lt;&gt;&quot;&#39;</title>"
+     f"<h2>Unrecognized target URL for redirect: {T}&lt;&gt;&quot;&#39;</h2>", "encoded"),
+    # (e) atribut kontekstida mos qo'shtirnoq xom -> signal (past)
+    (f'<input name="q" value="{T}&lt;&gt;"&#39;">', "attribute"),
+    (f"<input name='q' value='{T}&lt;&gt;&quot;'>", "attribute"),
+    # atributda boshqa (mos bo'lmagan) qo'shtirnoq xom -> signal yo'q
+    (f'<input name="q" value="{T}&lt;&gt;&quot;\'">', "encoded"),
+    # tirnoqsiz atribut: hal qiluvchi ">"
+    (f"<input value={T}&lt;>&quot;&#39;>", "attribute"),
+    # script bloki: xom tirnoq yoki "<"
+    (f"<script>var a = '{T}&lt;&gt;&quot;'';</script>", "script"),
+    (f"<script>var a = '{T}&lt;&gt;&quot;&#39;';</script>", "encoded"),
+    # html_text da faqat tirnoqlar xom -> hal qiluvchi emas
+    (f"<p>{T}&lt;&gt;\"'</p>", "encoded"),
+    ("<p>aks yo'q</p>", "none"),
+])
+def test_v2_context_rule(body, context):
+    assert rules.reflection_context(body, M) == context
+    assert rules.CONFIDENCE.get(context) == {"html_text": "high", "attribute": "low",
+                                            "script": "high"}.get(context)
+
+
+def test_v2_escaped_reflection_is_no_signal_end_to_end(clock):
+    """(b)/(c): escape qiluvchi endpoint — signal yo'q (low ham emas), check OK."""
+    def fp1(qs):
+        v = qs.get("q", "").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+        return html(f"<html><b>Warning</b>: include({v}): Failed opening '{v}'</html>")
+    s, t, _ = run_vuln(clock, {"/search": fp1})
+    q_ = by_param(s.params)["q"]
+    assert q_.context == "encoded" and q_.confidence is None
+    assert ReflectedXssCheck().evaluate(s).status == Status.OK
 
 
 # --- kontekst va ishonch darajasi --------------------------------------------------
@@ -207,7 +265,7 @@ def test_unfiltered_html_text_is_high_confidence(clock):
     assert t.evidence().budget["complete"]
 
 
-def test_escaped_attribute_is_low_confidence(clock):
+def test_raw_attribute_quote_is_low_confidence(clock):
     s, t, _ = run_vuln(clock, {"/search": reflect_text})
     lang = by_param(s.params)["lang"]
     assert lang.context == "attribute" and lang.confidence == "low"
@@ -514,11 +572,13 @@ def test_a2_over_a_real_socket_is_inert_and_detects_context(monkeypatch, capsys)
         srv.server_close()
     doc = json.loads(out)
     assert code == 0
-    # marker haqiqatan simdan query parametr sifatida o'tdi, INERT (sgk+hex)
+    # marker haqiqatan simdan query parametr sifatida o'tdi (URL-kodlangan), INERT
     param_hits = [(p, q) for m, p, q in seen if "sgk" in q]
     assert param_hits and all("<" not in q and ">" not in q for _, q in param_hits)
     markers = [v for _, q in param_hits for k, v in parse_qsl(q) if rules.is_inert_marker(v)]
-    assert markers and all(m.isalnum() for m in markers)
+    assert markers
+    for m in markers:
+        assert_inert(m)
     assert "POST" not in {m for m, *_ in seen}                       # faqat GET
     # q -> html matn (yuqori), lang -> atribut (past), cb -> JSON (signal yo'q)
     ctx = {p["parameter"]: (p["context"], p["confidence"]) for p in doc["survey"]["params"]}

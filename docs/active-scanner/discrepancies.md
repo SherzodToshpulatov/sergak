@@ -10,7 +10,7 @@ documentation work.
 | [D1](#d1-a2-opt-in-does-not-strictly-require---i-understand) | A2 two-flag opt-in | high |
 | [D2](#d2-help-text-and-warning-understate-a2-payloads) | Help text and warning understate A2 — **resolved** (A2 v2 Faza 1) | high |
 | [D3](#d3-active-schema-version) | Active schema version | medium |
-| [D4](#d4-a21-high-confidence-does-not-test-filtering) | A2.1 "unfiltered" claim | high |
+| [D4](#d4-a21-high-confidence-does-not-test-filtering) | A2.1 "unfiltered" claim — **resolved** (v2, A2.1) | high |
 | [D5](#d5-partially-measured-a2-parameters-are-reported-as-no-signal) | Partial measurement reported as clean — **resolved** in `66549a4` | high |
 | [D6](#d6-misleading-not_measured-reasons-in-a22-and-a25) | Misleading reasons — **resolved** in `78e09b0` | low |
 | [D7](#d7-a24-linux_encoded-is-sent-double-encoded) | Double-encoded traversal | low |
@@ -19,6 +19,7 @@ documentation work.
 | [D10](#d10-design-records-describe-unimplemented-or-partial-features) | AD-11, AD-13, AD-17 | low |
 | [D11](#d11-outdated-module-docstrings-and-dead-code) | Stale docstrings, unused payloads | low |
 | [D12](#d12-postgresql-time-entry-is-a-type-error) | PostgreSQL time entry cannot delay | low |
+| [D13](#d13-a21-rcdata-reflections-are-html_text) | A2.1 RCDATA reflections are `html_text` | low |
 
 ## D1. A2 opt-in does not strictly require `--i-understand`
 
@@ -75,9 +76,18 @@ request or classification changes. Test:
   site produces the same response and the same `high` result. `encoded` is detected
   only when entities appear right next to the marker in the page's own text
   (`tests/test_a2.py::reflect_encoded` builds exactly that case).
-- `tests/test_a2.py::test_escaped_attribute_is_low_confidence` uses a fixture that does
+- `test_escaped_attribute_is_low_confidence` in `sergak-active/tests/test_a2.py` (renamed in v2 to
+  `test_raw_attribute_quote_is_low_confidence`) uses a fixture that does
   not escape the attribute value; the name suggests otherwise.
 - Verified by calling `rules.reflection_context` on sample strings.
+
+**Status: resolved** (v2, A2.1; `testbed/docs/v2-preregistration.md` §4.3). The marker is
+now the alphanumeric token followed by `< > " '` (still inert: no tag, attribute or
+script is formed). A signal requires the context's decisive character to come back raw:
+`<` in an HTML text node (`high`), the attribute's own quote, or `>` when unquoted
+(`low`), `<` or a quote inside a `<script>` block (`high`). An escaped reflection gives
+no signal. Tests: `sergak-active/tests/test_a2.py` — `test_v2_context_rule` (including
+the v1 post-hoc FP-1 and FP-2 shapes) and `test_v2_escaped_reflection_is_no_signal_end_to_end`.
 
 ## D5. Partially measured A2 parameters are reported as "no signal"
 
@@ -202,3 +212,13 @@ in the same change as the schema version.
   return type). No effect on the A2 testbed: its targets use MySQL/MariaDB and SQLite.
   Outside the v2 pre-registration (`testbed/docs/v2-preregistration.md`); **v3
   candidate**. Not fixed in v2.
+
+## D13. A2.1 RCDATA reflections are `html_text`
+
+- **Source:** `rules/__init__.py::_context_of`. A raw `<` reflected inside an RCDATA or
+  RAWTEXT element (`<title>`, `<textarea>`, `<style>`) is classified `html_text` and
+  reported `high`, although the browser does not start markup there until the matching
+  end tag.
+- **Status:** found while implementing v2 A2.1; outside the v2 pre-registration (§4.3
+  defines only text node, attribute and script contexts), so **not changed** in v2;
+  **v3 candidate**. No v2 testbed case depends on it: FP-2 escapes `<` inside `<title>`.

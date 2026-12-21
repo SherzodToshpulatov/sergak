@@ -7,11 +7,13 @@ qaytaradi. Signal ≠ tasdiq.
 
 O'lchash — survey.py (faqat `--active-vuln` yoqilganda): bosh sahifadan topilgan
 parametrli URL'larning MAVJUD GET parametrlari (AD-17: yangisi o'ylab topilmaydi)
-navbatma-navbat inert markerga (sgk+8hex, alfanumerik — bajarilmaydi) almashtiriladi,
-1 ta GET. Javobda marker qaysi kontekstda qaytgani aniqlanadi:
-    html_text  — filtrlanmagan HTML matnida (>marker<)            → YUQORI ishonch;
-    attribute  — atribut qiymatida (tirnoq ichida)                → PAST ishonch;
-    encoded    — atrofi HTML-kodlangan (&lt; &gt;) yoki qaytmadi   → signal yo'q;
+navbatma-navbat inert markerga (sgk+8hex va HTML metabelgilari < > " ' — teg, atribut
+yoki skript hosil qilmaydi, bajarilmaydi) almashtiriladi, 1 ta GET. Javobda marker
+qaysi kontekstda va qaysi metabelgi XOM qaytgani aniqlanadi (v2 prereg §4.3, D4):
+    html_text  — HTML matn tugunida xom "<"                      → YUQORI ishonch;
+    attribute  — teg ichida, atribut tirnog'i xom (tirnoqsiz: ">") → PAST ishonch;
+    script     — <script> blokida xom "<" yoki tirnoq             → YUQORI ishonch;
+    encoded    — hal qiluvchi belgi escape/olib tashlangan         → signal yo'q;
     non_html   — javob text/html emas (JSON/matn)                 → signal yo'q (FP filtri).
 
 Natija — zaifliklar ro'yxatiga (P/E/T va T_cov(page) ga KIRMAYDI — AD-9), har biri
@@ -29,7 +31,8 @@ from sergak_active.survey import (http_label, no_baseline, unmeasured_issue,
                                    unmeasured_line)
 
 CHECK_ID = "a2_1_reflected_xss"
-_CONTEXT_LABEL = {"html_text": "filtrlanmagan HTML matnida", "attribute": "atribut qiymatida"}
+_CONTEXT_LABEL = {"html_text": "filtrlanmagan HTML matnida", "attribute": "atribut qiymatida",
+                  "script": "<script> bloki ichida"}
 
 
 def hits(survey) -> list:

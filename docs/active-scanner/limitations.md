@@ -6,8 +6,9 @@ All items describe the implementation at plugin 0.12.0 / `active-rules-v5`.
 
 - **Signals, not proof.** No A2 check confirms exploitability; confidence levels are
   qualitative and uncalibrated.
-- **A2.1** sends only an alphanumeric marker, so it cannot tell escaped from unescaped
-  output in text nodes; there is no JavaScript, comment or RCDATA context
+- **A2.1** (v2) tells escaped from raw output by the context's decisive metacharacter;
+  it has no RCDATA handling (a raw `<` in `<title>` is `high`), treats comments as an
+  unquoted attribute and does not analyse JavaScript strings beyond raw `<`/quotes
   ([checks/reflected-xss.md](checks/reflected-xss.md#e-false-positives-and-false-negatives)).
 - **A2.2** covers single-quoted string contexts with one tautology pair; numeric and
   other contexts are not covered; no time payload for SQLite or Oracle; the boolean

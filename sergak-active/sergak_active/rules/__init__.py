@@ -200,57 +200,92 @@ def parent_directories(urls, limit: int = MAX_PARENT_DIRS) -> list[str]:
     return out
 
 
-# --- A2.1: reflected XSS signali (DECISIONS.md: AD-16, AD-19) ----------------------
-# A2 "XSS topdim" demaydi: SIGNAL + tasdiq darajasini qaytaradi. Marker INERT —
-# faqat alfanumerik (sgk + 8 hex), maxsus belgisiz: markerning o'zi reflection'ni
-# buzmaydi va hech qachon bajarilmaydi. Kontekst javobdagi marker ATROFIDAGI
-# belgilardan aniqlanadi; marker atrofida (± CONTEXT_WINDOW bayt) oyna faqat
-# tasnif uchun vaqtincha ishlatiladi, saqlanmaydi (AD-7).
+# --- A2.1: reflected XSS signali (DECISIONS.md: AD-16, AD-19; v2 prereg §4.3, D4) -----
+# A2 "XSS topdim" demaydi: SIGNAL + tasdiq darajasini qaytaradi. Marker INERT: noyob
+# alfanumerik qism (sgk + 8 hex) va HTML metabelgilari (MARKER_SUFFIX). Metabelgilar teg,
+# atribut yoki skript HOSIL QILMAYDI ("<" dan keyin harf yo'q, "=" yo'q) va bajarilmaydi;
+# ular faqat sayt metabelgini xom yoki escape qilib qaytarishini ko'rish uchun (D4: v1
+# alfanumerik marker escape qiluvchi saytni zaif saytdan ajrata olmasdi).
+# Kontekst javobdagi alfanumerik qism ATROFIDAN aniqlanadi; matn faqat tasnif uchun
+# vaqtincha o'qiladi, saqlanmaydi (AD-7).
 CWE_REFLECTED_XSS = "CWE-79"
-MARKER_RE = re.compile(r"\Asgk[0-9a-f]{8}\Z")
+MARKER_SUFFIX = "<>\"'"
+MARKER_RE = re.compile(r"\Asgk[0-9a-f]{8}" + re.escape(MARKER_SUFFIX) + r"\Z")
+MARKER_TOKEN_LEN = 11                # "sgk" + 8 hex — javobda shu qidiriladi
 CONTEXT_WINDOW = 32
 
-# Reflection konteksti (tasdiq darajasi bilan):
-HTML_TEXT = "html_text"      # filtrlanmagan HTML matnida (>marker<) -> yuqori
-ATTRIBUTE = "attribute"      # atribut qiymatida, tirnoq ichida -> past
-ENCODED = "encoded"          # atrofi HTML-kodlangan (&lt; &gt;) -> signal yo'q
-NON_HTML = "non_html"        # javob text/html emas (JSON/matn) -> signal yo'q
-NONE = "none"                # marker qaytmadi -> signal yo'q
-CONFIDENCE = {HTML_TEXT: "high", ATTRIBUTE: "low"}   # qolganlari: zaiflik emas
-_CONTEXT_RANK = {NONE: 0, NON_HTML: 0, ENCODED: 1, ATTRIBUTE: 2, HTML_TEXT: 3}
-_ENTITY_BEFORE = ("&lt;", "&gt;", "&quot;", "&#x27;", "&#39;", "&amp;")
-_ENTITY_AFTER = ("&lt;", "&gt;", "&quot;", "&#", "&amp;")
+# Reflection konteksti va hal qiluvchi belgi (xom, entity emas) — v2 prereg §4.3:
+HTML_TEXT = "html_text"      # HTML matn tuguni: xom "<"                   -> yuqori
+ATTRIBUTE = "attribute"      # teg ichida: atribut tirnog'i (tirnoqsiz: ">") -> past
+SCRIPT = "script"            # <script> bloki ichida: xom "<" yoki tirnoq   -> yuqori
+ENCODED = "encoded"          # hal qiluvchi belgi escape/olib tashlangan    -> signal YO'Q
+NON_HTML = "non_html"        # javob text/html emas (JSON/matn)             -> signal yo'q
+NONE = "none"                # marker qaytmadi                              -> signal yo'q
+CONFIDENCE = {HTML_TEXT: "high", ATTRIBUTE: "low", SCRIPT: "high"}  # qolganlari: signal yo'q
+_CONTEXT_RANK = {NONE: 0, NON_HTML: 0, ENCODED: 1, ATTRIBUTE: 2, SCRIPT: 3, HTML_TEXT: 3}
+# Metabelgining HTML entity shakllari (kichik harfda solishtiriladi).
+_ENTITIES = {"<": ("&lt;", "&#60;", "&#x3c;", "&#060;"),
+             ">": ("&gt;", "&#62;", "&#x3e;", "&#062;"),
+             '"': ("&quot;", "&#34;", "&#x22;", "&#034;"),
+             "'": ("&#39;", "&#x27;", "&apos;", "&#039;")}
 
 
 def make_marker() -> str:
-    """Noyob inert marker: sgk + 8 hex. Faqat alfanumerik — <script> EMAS."""
-    return "sgk" + secrets.token_hex(4)
+    """Noyob inert marker: sgk + 8 hex + MARKER_SUFFIX. Teg/atribut/skript hosil qilmaydi."""
+    return "sgk" + secrets.token_hex(4) + MARKER_SUFFIX
 
 
 def is_inert_marker(marker: str) -> bool:
-    """Marker zararsizligini qotirish uchun: aynan sgk + 8 hex, boshqa belgi yo'q."""
+    """Marker zararsizligini qotirish uchun: aynan sgk + 8 hex + MARKER_SUFFIX."""
     return bool(MARKER_RE.fullmatch(marker))
 
 
-def _classify_one(before: str, after: str) -> str:
+def _raw_chars(after: str) -> set:
+    """Alfanumerik qismdan keyin MARKER_SUFFIX belgilaridan qaysilari XOM qaytgani.
+    Har belgi xom, entity yoki yo'q (olib tashlangan / boshqa kodlash) bo'lishi mumkin."""
+    raw, pos, low = set(), 0, after.lower()
+    for ch in MARKER_SUFFIX:
+        if after.startswith(ch, pos):
+            raw.add(ch)
+            pos += 1
+            continue
+        ent = next((e for e in _ENTITIES[ch] if low.startswith(e, pos)), None)
+        if ent is not None:
+            pos += len(ent)
+    return raw
+
+
+def _context_of(prefix: str, window: int) -> tuple[str, str]:
+    """(kontekst, hal qiluvchi belgilar). prefix — javobdagi marker OLDIDAGI matn."""
+    low = prefix.lower()
+    s_open, s_close = low.rfind("<script"), low.rfind("</script")
+    if s_open > s_close and ">" in prefix[s_open:]:
+        return SCRIPT, "<\"'"                      # skript bloki ichida
+    before = prefix[-window:]
     lt, gt = before.rfind("<"), before.rfind(">")
-    if lt > gt:                                  # marker teg ICHIDA: atribut/teg konteksti
-        return ATTRIBUTE
-    # matn tuguni (teg tashqarisida): atrofi kodlangan bo'lsa — signal yo'q
-    if before.rstrip().endswith(_ENTITY_BEFORE) or after.lstrip().startswith(_ENTITY_AFTER):
-        return ENCODED
-    return HTML_TEXT
+    if lt > gt:                                    # teg ichida: atribut konteksti
+        seg = before[lt:]
+        eq = seg.rfind("=")
+        value = seg[eq + 1:].lstrip() if eq != -1 else ""
+        quote = value[:1] if value[:1] in ("\"", "'") else ""
+        return ATTRIBUTE, quote or ">"
+    return HTML_TEXT, "<"
 
 
 def reflection_context(text: str, marker: str, window: int = CONTEXT_WINDOW) -> str:
     """Marker javobda qaysi kontekstda qaytganini aniqlaydi (eng xavflisi tanlanadi).
+    Hal qiluvchi belgi xom qaytmasa (escape yoki olib tashlangan) — ENCODED, signal yo'q.
     Faqat kontekst NOMINI qaytaradi — atrofdagi matn qaytarilmaydi (AD-7)."""
-    best, start, n = NONE, 0, len(marker)
+    token = marker[:MARKER_TOKEN_LEN]
+    best, start, n = NONE, 0, len(token)
     while True:
-        idx = text.find(marker, start)
+        idx = text.find(token, start)
         if idx == -1:
             return best
-        ctx = _classify_one(text[max(0, idx - window):idx], text[idx + n:idx + n + window])
+        ctx, decisive = _context_of(text[:idx], window)
+        raw = _raw_chars(text[idx + n:idx + n + 8 * len(MARKER_SUFFIX)])
+        if not raw.intersection(decisive):
+            ctx = ENCODED
         if _CONTEXT_RANK[ctx] > _CONTEXT_RANK[best]:
             best = ctx
         start = idx + n

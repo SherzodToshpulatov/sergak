@@ -20,10 +20,12 @@ into an HTML response, and in which syntactic position.
 markup or script if a parameter value is reflected into HTML without contextual
 encoding.
 
-**What the check actually establishes.** That an **alphanumeric** marker sent in a
-parameter appears in a `text/html` response, and whether it appears inside a tag or
-outside one. It does **not** test whether characters such as `<`, `>`, `"` or `'`
-survive, so it cannot establish that markup can be injected (see section E).
+**What the check actually establishes.** Since v2 (`active-rules-v6`, prereg §4.3,
+D4) the marker carries the HTML metacharacters `< > " '` after a unique alphanumeric
+token. The check establishes where the token appears in a `text/html` response and
+whether the metacharacter that is **decisive for that context** comes back raw (not as
+an entity, not removed). It still does not execute anything and does not prove that a
+working payload exists (see section E).
 
 ## B. Detection methodology
 
@@ -35,39 +37,46 @@ survive, so it cannot establish that markup can be injected (see section E).
   until 30 (URL, parameter) pairs (`survey.py::MAX_PARAM_PROBES`). Parameter names are
   deduplicated per URL (`links.py::query_params`).
 - **HTTP method**: `GET` only.
-- **Payload**: a fresh marker per request, `"sgk" + secrets.token_hex(4)`
-  (e.g. `sgk4e6d9771`), which **replaces** the parameter's value
+- **Payload**: a fresh marker per request, `"sgk" + secrets.token_hex(4)` followed by
+  `rules.MARKER_SUFFIX` (the four characters `<>"'`), which **replaces** the parameter's value
   (`links.py::set_param`). Other parameters keep their values.
 - **Requests**: exactly one per (URL, parameter); redirects are not followed.
 - **Response properties inspected**: the `Content-Type` media type and the first 64 KB
   of the body (`links.py::MAX_HTML_BYTES`), decoded as Latin-1.
-- **Signal**: the marker occurs in a `text/html` response in context `html_text`
-  (confidence `high`) or `attribute` (confidence `low`).
+- **Signal**: the token occurs in a `text/html` response and the decisive
+  metacharacter of its context is reflected raw: `html_text` and `script` (confidence
+  `high`), `attribute` (confidence `low`). An escaped reflection gives **no signal**.
 
 ### Context classification (`rules/__init__.py::reflection_context`)
 
-For each occurrence of the marker, `_classify_one` looks at 32 characters before and
-after it (`CONTEXT_WINDOW`):
+For each occurrence of the alphanumeric token, `_context_of` determines the context and
+`_raw_chars` reads which of the four suffix characters follow the token **raw**; a
+character that comes back as an entity (`&lt;`, `&#60;`, `&#x3c;`, `&quot;`, `&#39;`,
+`&apos;`, …) or is removed is not raw.
 
-| Condition | Context | Confidence |
+| Context (how it is found) | Decisive raw character | Result |
 |---|---|---|
-| In the preceding window the last `<` is after the last `>` (the marker is inside an open tag) | `attribute` | `low` |
-| Otherwise, the preceding text ends with `&lt;`, `&gt;`, `&quot;`, `&#x27;`, `&#39;`, `&amp;`, or the following text starts with `&lt;`, `&gt;`, `&quot;`, `&#`, `&amp;` | `encoded` | none |
-| Otherwise | `html_text` | `high` |
-| Marker not found | `none` | none |
-| Response is not `text/html` but the marker is present | `non_html` | none |
+| `script`: an opened `<script…>` precedes the token in the whole preceding text and no `</script` follows it | `<` or either quote | `high` |
+| `attribute`: in the preceding 32 characters (`CONTEXT_WINDOW`) the last `<` is after the last `>`; the quote is the character after the last `=` | that quote; `>` if the value is unquoted | `low` |
+| `html_text`: otherwise | `<` | `high` |
+| any context, decisive character not raw | — | `encoded`, **no signal** |
+| token not found | — | `none` |
+| response is not `text/html` but the token is present | — | `non_html`, no signal |
 
-If the marker occurs several times, the most severe context wins
-(`html_text` > `attribute` > `encoded` > `none`/`non_html`).
+A raw character that is not decisive for the context gives no signal: for example a raw
+`'` in an HTML text node next to an escaped `<` (v1 post-hoc FP-1) is `encoded`.
+If the token occurs several times, the most severe context wins
+(`html_text` = `script` > `attribute` > `encoded` > `none`/`non_html`).
 
-What the classifier does **not** have:
+What the classifier still does **not** have:
 
-- **No JavaScript context.** A reflection inside `<script>` (for example
-  `var a="sgk…";`) is classified `html_text` and reported with `high` confidence.
-- **No distinction of attribute quoting, tag-name position, or comments.** Any
-  position after an unclosed `<` is `attribute`, including `<!-- sgk… -->`.
-- **No RCDATA/RAWTEXT handling.** Reflections in `<title>`, `<textarea>` or
-  `<style>` are `html_text`.
+- **No RCDATA/RAWTEXT handling.** A raw `<` inside `<title>`, `<textarea>` or `<style>`
+  is classified `html_text` (`high`) although markup cannot start there (v3 candidate,
+  [discrepancies.md](../discrepancies.md#d13-a21-rcdata-reflections-are-html_text)).
+- **Comments** (`<!-- sgk… -->`) are treated as an unquoted attribute: a raw `>` gives
+  `low`.
+- **No JavaScript string analysis** beyond the rule above: any raw quote or `<` inside a
+  script block is `high`, whatever the enclosing string delimiter.
 
 These outcomes were verified by calling `reflection_context` directly.
 
@@ -75,9 +84,9 @@ These outcomes were verified by calling `reflection_context` directly.
 
 | Payload family | Structure | Purpose | Expected behaviour | Limitations | Impact |
 |---|---|---|---|---|---|
-| Inert marker | `sgk` + 8 lowercase hex | Unique, greppable token that cannot be interpreted as markup or script | Appears verbatim if reflected | Carries no special characters, so it cannot reveal filtering or encoding of `< > " '` | Harmless; replaces one parameter value in one GET request |
+| Inert marker | `sgk` + 8 lowercase hex + `<>"'` | Unique token plus the HTML metacharacters, to see whether each comes back raw or escaped | Token verbatim; each metacharacter raw, as an entity, or removed | `<>` opens no tag (no letter after `<`), there is no `=` or whitespace, so no tag, attribute or script is formed | Harmless; replaces one parameter value in one GET request |
 
-`rules.is_inert_marker` and `tests/test_a2.py::test_marker_is_inert_alphanumeric_not_script`
+`rules.is_inert_marker` and `tests/test_a2.py::test_marker_is_inert_not_markup`
 pin the marker format. Because the value is **replaced**, the request may also cause
 ordinary application-level effects of an unexpected value (e.g. "item not found").
 
@@ -91,14 +100,14 @@ probes = []
 for url in extract_parametrized(home_body, home_url, in_scope):      # <= 10 URLs
     for name in query_params(url):
         if len(probes) >= 30: stop
-        marker = "sgk" + random_hex(8)
+        marker = "sgk" + random_hex(8) + '<>"\''      # MARKER_SUFFIX
         ex = transport.request("GET", set_param(url, name, marker))
         if not ex.measured:
             probes.append(not_measured(reason = ex.outcome))
             continue
         html = content_type(ex) == "text/html"
         ctx  = reflection_context(latin1(ex.body[:64 KB]), marker)
-        if html:  context, confidence = ctx, {html_text: high, attribute: low}.get(ctx)
+        if html:  context, confidence = ctx, {html_text: high, script: high, attribute: low}.get(ctx)
         else:     context, confidence = (non_html if ctx != none else none), None
         probes.append(ParamProbe(context, confidence, status, html))
 
@@ -115,15 +124,10 @@ overall confidence (JSON/table): "high" if any high signal else "low"
 
 **False positives (signal without exploitable XSS):**
 
-- **Properly escaped text reflections are reported as `high`.** A site that HTML-escapes
-  user input still echoes an alphanumeric marker unchanged (`<h1>Results: sgk…</h1>`),
-  which is classified `html_text`. The `encoded` class only applies when the page
-  itself places entities directly next to the value
-  (`tests/test_a2.py::reflect_encoded` constructs exactly that). The README phrase
-  "unfiltered HTML text" (`filtrlanmagan HTML matnida`) therefore overstates what is
-  measured; see [discrepancies.md](../discrepancies.md#d4-a21-high-confidence-does-not-test-filtering).
-- Reflections inside comments are `attribute` (`low`).
-- Reflections in RCDATA elements (`<title>`, `<textarea>`) are `html_text` (`high`).
+- **Escaped reflections no longer give a signal** (v2; v1 reported them as `high`, see
+  [discrepancies.md](../discrepancies.md#d4-a21-high-confidence-does-not-test-filtering)).
+- Reflections inside comments with a raw `>` are `attribute` (`low`).
+- A raw `<` in RCDATA elements (`<title>`, `<textarea>`) is `html_text` (`high`).
 - A CSP that blocks inline script is not taken into account.
 
 **False negatives:**
@@ -159,7 +163,7 @@ block make the affected probe `not_measured`; a WAF block also stops the scan.
 
 | Test file | Relevant tests |
 |---|---|
-| `tests/test_a2.py` | `test_marker_is_inert_alphanumeric_not_script`, `test_make_marker_matches_inert_pattern`, `test_unfiltered_html_text_is_high_confidence`, `test_escaped_attribute_is_low_confidence`, `test_encoded_reflection_is_not_a_vulnerability`, `test_json_response_is_not_xss_even_if_reflected`, `test_not_reflected_is_clean`, `test_high_and_low_together_report_high_overall`, `test_no_parameters_is_not_applicable`, `test_only_existing_parameters_from_links_are_tested`, `test_parametrized_url_limit`, `test_total_probe_cap`, `test_response_body_and_window_are_never_stored`, `test_budget_exhaustion_marks_params_not_measured`, `test_a2_over_a_real_socket_is_inert_and_detects_context` (127.0.0.1 server) |
+| `tests/test_a2.py` | `test_marker_is_inert_not_markup`, `test_make_marker_matches_inert_pattern`, `test_v2_context_rule` (FP-1/FP-2 shapes, attribute quotes, script), `test_v2_escaped_reflection_is_no_signal_end_to_end`, `test_unfiltered_html_text_is_high_confidence`, `test_raw_attribute_quote_is_low_confidence`, `test_encoded_reflection_is_not_a_vulnerability`, `test_json_response_is_not_xss_even_if_reflected`, `test_not_reflected_is_clean`, `test_high_and_low_together_report_high_overall`, `test_no_parameters_is_not_applicable`, `test_only_existing_parameters_from_links_are_tested`, `test_parametrized_url_limit`, `test_total_probe_cap`, `test_response_body_and_window_are_never_stored`, `test_budget_exhaustion_marks_params_not_measured`, `test_a2_over_a_real_socket_is_inert_and_detects_context` (127.0.0.1 server) |
 
 Fixtures are in-test fake sites (`reflect_text`, `reflect_encoded`, `reflect_json`)
 served through `tests/test_a0_family.py::PathSite` or a local `http.server`.

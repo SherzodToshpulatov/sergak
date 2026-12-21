@@ -114,7 +114,7 @@ length is the original URL length plus the encoded payload.
 
 | Check | Variant | Payload as defined | Purpose | Classification |
 |---|---|---|---|---|
-| A2.1 | marker | `sgk` + 8 hex (random per request) | Detect reflection and its context | Harmless |
+| A2.1 | marker | `sgk` + 8 hex + `<>"'` (random per request; v2) | Detect reflection, its context and whether the decisive metacharacter comes back raw | Harmless: forms no tag, attribute or script |
 | A2.2 | error | `'` | Break a single-quoted literal | Low impact |
 | A2.2 | error | `"` (only if `'` gave no signature) | Break a double-quoted literal | Low impact |
 | A2.2 | boolean true | `' AND '1'='1` | Always-true condition (F3: `AND`) | Low impact: applies only to rows the original value selects |
@@ -150,7 +150,7 @@ Non-A2 requests that use unusual paths (not payloads in parameters):
 
 | Invariant | Test |
 |---|---|
-| Marker is exactly `sgk` + 8 hex | `tests/test_a2.py::test_marker_is_inert_alphanumeric_not_script` |
+| Marker is exactly `sgk` + 8 hex + `<>"'` and forms no tag, attribute or script | `tests/test_a2.py::test_marker_is_inert_not_markup` |
 | No `UNION`, `SELECT`, `DROP`, `UPDATE`, `INSERT`, `DELETE`, `ALTER`, `TRUNCATE`, `EXEC`, `INTO`, `OUTFILE`, `LOAD_FILE` in sent SQL payloads | `tests/test_a2_sqli.py::test_no_forbidden_sql_keywords_are_ever_sent` |
 | Sleep ≤ 3 s | `tests/test_a2_sqli.py::test_sleep_never_exceeds_three_seconds`, `tests/test_a2_cmdinj.py::test_sleep_never_exceeds_three_seconds` |
 | Traversal payloads contain no write/exec tokens | `tests/test_a2_redirect_traversal.py::test_traversal_payloads_are_read_only_no_write_tokens` |
