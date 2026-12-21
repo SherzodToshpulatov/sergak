@@ -86,13 +86,17 @@ def test_canary_failure_stops_wave():
 
 def test_observatory_sanitized_and_checked():
     r = Runner({"x.example.uz": [proc(0, obs_json("sid=SECRETVALUE; Path=/"))]})
-    info, clean = sr.run_observatory("x.example.uz", r)
-    assert info["ok"] and info["sanitize"]["cookies"] == 1 and info["sanitize"]["leaked"] == 0
+    info, clean = sr.run_observatory("x.example.uz", r, sleep=lambda x: None)
+    assert info["ok"] and info["retries"] == 0 and info["sanitize"]["cookies"] == 1 and info["sanitize"]["leaked"] == 0
     assert "SECRETVALUE" not in json.dumps(clean) and ";jsessionid=AB" not in json.dumps(clean)
     assert r.calls[0][1]["env"]["RETRIEVER_USER_AGENT"] == sr.OBS_UA
 
-    info, clean = sr.run_observatory("x.example.uz", Runner({"x.example.uz": [proc(1, "", "boom")]}))
+    waits = []
+    info, clean = sr.run_observatory("x.example.uz", Runner({"x.example.uz": [proc(1, "", "boom")]}),
+                                     sleep=waits.append)
     assert not info["ok"] and clean is None
+    assert [t["try"] for t in info["tries"]] == [1, 2, 3, 4] and info["retries"] == 3
+    assert all(t["error"] == "boom" and t["at"] for t in info["tries"]) and waits == [10.0] * 3
 
 
 def test_check_sanitized_detects_leak():
@@ -113,8 +117,8 @@ def test_run_wave_resume_optout_pause_and_metadata(tmp_path, monkeypatch):
     assert s["units"] == 4 and s["opt_out"] == 1
     assert s["sergak"]["status"] == {"complete": 3} and s["sergak"]["retries_total"] == 1
     assert s["sergak"]["not_measured_any_try"] == {"tls_cert": 1}
-    assert s["observatory"] == {"ok": 3, "failed": 0, "sanitize_checked": 3, "sanitize_failed": 0,
-                                "cookies_redacted": 3}
+    assert s["observatory"] == {"ok": 3, "failed": 0, "retries_total": 0, "sanitize_checked": 3,
+                                "sanitize_failed": 0, "cookies_redacted": 3}
     assert len(pauses) == 2 and all(10 <= p <= 15 for p in pauses)
     w = base / "wave1"
     assert len((w / "observatory.jsonl").read_text().splitlines()) == 3
@@ -154,3 +158,40 @@ def test_canary_abort_still_writes_metadata_and_resumes(tmp_path):
     assert s["processed"] == 3
     meta = json.loads((base / "wave1" / "metadata.json").read_text())
     assert len(meta["sessions"]) == 2 and meta["finished"]
+
+
+def test_observatory_succeeds_on_retry():
+    r = Runner({"x.example.uz": [proc(1, "", "The site seems to be down."), proc(0, obs_json())]})
+    info, clean = sr.run_observatory("x.example.uz", r, sleep=lambda x: None)
+    assert info["ok"] and clean is not None and info["retries"] == 1
+    assert [t["ok"] for t in info["tries"]] == [False, True]
+
+
+def test_retry_observatory_for_failed_units_counts_previous_attempt(tmp_path):
+    base = make_base(tmp_path)
+    obs = Runner({"f.example.uz": [proc(1, "", "down")], "shop.example.uz": [proc(0, obs_json())],
+                  "g.example.uz": [proc(0, obs_json())]})
+    import survey_run
+    orig = survey_run.MAX_RETRIES
+    survey_run.MAX_RETRIES = 0                    # 1-to'lqindagidek: qayta urinishsiz
+    try:
+        sr.run_wave(base, 1, {"city": "C"}, tmp_path / "p.json", sergak_runner=Runner({}),
+                    obs_runner=obs, sleep=lambda x: None)
+    finally:
+        survey_run.MAX_RETRIES = orig
+    obs2 = Runner({"f.example.uz": [proc(1, "", "down"), proc(0, obs_json())]})
+    res = sr.retry_observatory(base, 1, obs2, sleep=lambda x: None)
+    assert len(res) == 1 and res[0]["ok"] and len(res[0]["tries"]) == 3   # 1 avvalgi + 2 yangi
+    assert len(obs2.calls) == 2
+    done = sr.load_done(base / "wave1" / "progress.jsonl")
+    assert done["f.example.uz"]["observatory"]["ok"] and "o5_excluded" not in done["f.example.uz"]
+    assert sr.retry_observatory(base, 1, obs2, sleep=lambda x: None) == []    # endi hammasi ok
+
+    obs3 = Runner({"g.example.uz": [proc(1, "", "down")]})
+    rec = done["g.example.uz"]
+    rec["observatory"] = {"ok": False, "exit": 1, "at": "t", "error": "down"}
+    with (base / "wave1" / "progress.jsonl").open("a") as fh:
+        fh.write(json.dumps(rec) + "\n")
+    res = sr.retry_observatory(base, 1, obs3, sleep=lambda x: None)
+    assert not res[0]["ok"] and len(res[0]["tries"]) == 4 and len(obs3.calls) == 3
+    assert sr.load_done(base / "wave1" / "progress.jsonl")["g.example.uz"]["o5_excluded"]

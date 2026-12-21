@@ -139,7 +139,7 @@ def check_sanitized(result: dict) -> dict:
             "ok": not leaked and stable}
 
 
-def run_observatory(host: str, runner=subprocess.run) -> tuple[dict, dict | None]:
+def observatory_once(host: str, runner=subprocess.run) -> tuple[dict, dict | None]:
     env = {**os.environ, "RETRIEVER_USER_AGENT": OBS_UA}
     p = runner([str(OBSERVATORY), host], capture_output=True, text=True, timeout=OBS_TIMEOUT,
                env=env, cwd=REPO)
@@ -160,6 +160,56 @@ def run_observatory(host: str, runner=subprocess.run) -> tuple[dict, dict | None
         info["error"] = "sanitize tekshiruvi o'tmadi — natija yozilmadi"
         return info, None
     return info, clean
+
+
+OBS_RETRY_PAUSE = 10.0
+
+
+def run_observatory(host: str, runner=subprocess.run, sleep=time.sleep,
+                    previous: list[dict] | None = None) -> tuple[dict, dict | None]:
+    """Observatory xato qaytarsa — ko'pi bilan MAX_RETRIES marta qayta urinish (§13,
+    2026-12-21); har urinish (vaqt, chiqish kodi, xato matni) `tries` da. previous — shu
+    birlikning avvalgi urinishlari (qayta ishga tushirishda limitga kiradi)."""
+    tries = list(previous or [])
+    clean = None
+    while len(tries) < 1 + MAX_RETRIES:
+        if tries:
+            sleep(OBS_RETRY_PAUSE)
+        info, clean = observatory_once(host, runner)
+        tries.append({"try": len(tries) + 1, **{k: info[k] for k in ("at", "exit", "ok")},
+                      **({"error": info["error"]} if info.get("error") else {})})
+        if clean is not None:
+            break
+    info = {**info, "tries": tries, "retries": len(tries) - 1}
+    return info, clean
+
+
+def retry_observatory(base: Path, wave: int, runner=subprocess.run, sleep=time.sleep) -> list[dict]:
+    """To'lqinda Observatory'si muvaffaqiyatsiz birliklar uchun qayta urinish qoidasini
+    qo'llaydi (avvalgi urinish limitga kiradi). Yangilangan yozuv progress.jsonl oxiriga
+    qo'shiladi (oxirgisi amal qiladi)."""
+    wave_dir = base / f"wave{wave}"
+    progress = wave_dir / "progress.jsonl"
+    out = []
+    for host, rec in load_done(progress).items():
+        obs = rec.get("observatory")
+        if rec.get("status") != "done" or not obs or obs.get("ok"):
+            continue
+        prev = obs.get("tries") or [{"try": 1, "at": obs.get("at"), "exit": obs.get("exit"),
+                                     "ok": False, "error": obs.get("error")}]
+        info, clean = run_observatory(host, runner, sleep, previous=prev)
+        rec = {**rec, "observatory": info, "observatory_retried_at": now()}
+        rec.pop("o5_excluded", None)
+        if clean is not None:
+            with (wave_dir / "observatory.jsonl").open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"host": host, "result": clean}, ensure_ascii=False) + "\n")
+        else:
+            rec["o5_excluded"] = "observatory: barcha urinishlar muvaffaqiyatsiz"
+        with progress.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        out.append({"sector": rec["sector"], "main": rec["main"], "ok": clean is not None,
+                    "tries": info["tries"]})
+    return out
 
 
 # ---------- metadata ----------
@@ -256,8 +306,10 @@ def run_wave(base: Path, wave: int, vantage: dict, panel_path: Path, *,
                     rec["pause_s"] = round(pause, 2)
                 first = False
                 rec["sergak"] = run_sergak(u, wave_dir, vantage["city"], sergak_runner)
-                obs_info, clean = run_observatory(u["host"], obs_runner)
+                obs_info, clean = run_observatory(u["host"], obs_runner, sleep)
                 rec["observatory"] = obs_info
+                if clean is None:
+                    rec["o5_excluded"] = "observatory: barcha urinishlar muvaffaqiyatsiz"
                 if clean is not None:
                     with (wave_dir / "observatory.jsonl").open("a", encoding="utf-8") as fh:
                         fh.write(json.dumps({"host": u["host"], "result": clean}, ensure_ascii=False) + "\n")
@@ -320,6 +372,7 @@ def summarize(recs: list[dict], n_units: int) -> dict:
                    "not_measured_any_try": dict(Counter(c for s in sg for t in s["tries"]
                                                         for c in t.get("not_measured", [])))},
         "observatory": {"ok": sum(o["ok"] for o in obs), "failed": sum(not o["ok"] for o in obs),
+                        "retries_total": sum(o.get("retries", 0) for o in obs),
                         "sanitize_checked": sum("sanitize" in o for o in obs),
                         "sanitize_failed": sum(1 for o in obs if "sanitize" in o and not o["sanitize"]["ok"]),
                         "cookies_redacted": sum(o["sanitize"]["cookies"] for o in obs if "sanitize" in o)},
@@ -334,7 +387,20 @@ def main(argv=None) -> int:
     ap.add_argument("--provider", required=True)
     ap.add_argument("--network-type", required=True)
     ap.add_argument("--panel", type=Path, default=Path("research/panel-2026-04/panel_units.json"))
+    ap.add_argument("--retry-observatory", action="store_true",
+                    help="faqat Observatory'si muvaffaqiyatsiz birliklar uchun qayta urinish")
     args = ap.parse_args(argv)
+    if args.retry_observatory:
+        res = retry_observatory(args.dir, args.wave)
+        meta_path = args.dir / f"wave{args.wave}" / "metadata.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        meta.setdefault("observatory_retries", []).append(
+            {"at": now(), "git": git_state(), "units": len(res),
+             "results": [{"sector": r["sector"], "main": r["main"], "ok": r["ok"],
+                          "tries": len(r["tries"])} for r in res]})
+        meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
     vantage = {"city": args.city, "provider": args.provider, "network_type": args.network_type}
     extra = {"git": git_state(), "tools": tool_versions(), "ipv6": ipv6_available(),
              "resolver": resolver_info()}
