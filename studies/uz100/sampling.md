@@ -271,3 +271,8 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   `"20261220:coder2:<partiya raqami>"`. Tanlov asosiy kodlovchining kodlariga bog'liq emas,
   oldingi partiyalar tanlovi o'zgarmaydi; ikkinchi kodlovchi asosiy kodlarni ko'rmaydi.
   Cohen κ barcha partiyalar bo'yicha birgalikda hisoblanadi.
+- **2026-12-21: kodlashda ochilmagan sayt** (§4). E/M kodlashda bosh sahifasi brauzerda
+  ochilmagan domen (ulanib bo'lmadi) mazmuni bo'yicha kodlanmaydi va E/M dan chiqariladi:
+  `coding.csv` da `sector = other`, `criterion = "ochilmadi"`. Qator tartibda qoladi (tartib
+  o'zgarmaydi), preflight u domenni so'ramaydi; soni hisobotda alohida beriladi.
+  1-partiyada: 25 ta.
