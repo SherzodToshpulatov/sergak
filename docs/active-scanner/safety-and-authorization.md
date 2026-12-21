@@ -155,8 +155,8 @@ payload is not cancelled.
 | Detecting idempotency | `NOT IMPLEMENTED` |
 
 Consequences: A0.2 follows ordinary links, so a GET-based logout or delete link on the
-home page is requested. With `--active-vuln`, A2 payloads (including the SQL `OR`
-tautology) are sent to such endpoints' parameters.
+home page is requested. With `--active-vuln`, A2 payloads (including the SQL always-true
+`AND` condition) are sent to such endpoints' parameters.
 
 ## 8. Sensitive data handling
 
@@ -182,9 +182,9 @@ values appear in the report. Treat reports as potentially sensitive.
 | 3 | DNS rebinding | One resolution per host, pinned IP, no re-resolution, all returned addresses checked | Wildcard hosts are resolved at first use, which may be mid-scan; still once only |
 | 4 | Redirect-based scope escape | `request()` never follows; `fetch()` follows in scope only, ≤ 5 hops, allowed ports and schemes | None identified in code |
 | 5 | Excessive request generation | Rate cap 5/s, parallelism 1, budget cap 500, timeout cap 30 s, throttling and block detection | Time-based payloads keep server resources busy (see 6); 429/503 retries consume budget but are capped |
-| 6 | Unexpected server-side execution | Payload sets exclude data-extracting SQL keywords, write tokens, and non-delay shell commands; delays ≤ 3 s | A2.5 executes `sleep`/`timeout` on vulnerable hosts; SQL `OR SLEEP(3)`/`OR pg_sleep(3)` may sleep per row; server-side work is not cancelled when the scanner times out |
+| 6 | Unexpected server-side execution | Payload sets exclude data-extracting SQL keywords, write tokens, and non-delay shell commands; delays ≤ 3 s | A2.5 executes `sleep`/`timeout` on vulnerable hosts; SQL time conditions (`AND` since F3) sleep about 3 s per row the original value selects; server-side work is not cancelled when the scanner times out |
 | 7 | Sensitive information exposure | Bodies, file contents, cookie values and error texts are not stored | Query values and payloads in URLs are stored unmasked; file contents and error pages transit the network and memory |
-| 8 | Scanning state-changing endpoints | Only GET/HEAD/OPTIONS; no bodies; no forms | GET endpoints with side effects are not excluded; A2 mutates their parameters; SQL tautology `' OR '1'='1` could broaden an UPDATE/DELETE |
+| 8 | Scanning state-changing endpoints | Only GET/HEAD/OPTIONS; no bodies; no forms | GET endpoints with side effects are not excluded; A2 mutates their parameters; since F3 the always-true condition uses `AND` and no longer broadens an UPDATE/DELETE, but it still runs on the rows the original value selects |
 | 9 | Malicious or compromised target | Body cap 64 KB; total deadline; TLS verification; static HTML parsing without JavaScript; analysis on prefixes only; output contains no raw bodies. The frontend viewer renders values as text (`frontend/src/pages/LocalReport.jsx`) | A target can feed misleading responses (fake signatures, delays) to cause false signals or false negatives; strings from the target (URLs, `Location`, header values) appear in the report and in terminal output without control-character filtering in the CLI |
 
 ## 10. Operator recommendations

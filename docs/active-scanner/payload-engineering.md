@@ -117,10 +117,10 @@ length is the original URL length plus the encoded payload.
 | A2.1 | marker | `sgk` + 8 hex (random per request) | Detect reflection and its context | Harmless |
 | A2.2 | error | `'` | Break a single-quoted literal | Low impact |
 | A2.2 | error | `"` (only if `'` gave no signature) | Break a double-quoted literal | Low impact |
-| A2.2 | boolean true | `' OR '1'='1` | Always-true condition | **Potentially disruptive** on state-changing statements |
+| A2.2 | boolean true | `' AND '1'='1` | Always-true condition (F3: `AND`) | Low impact: applies only to rows the original value selects |
 | A2.2 | boolean false | `' AND '1'='2` | Always-false condition | Low impact |
-| A2.2 | time | `' OR SLEEP(3)-- -` | MySQL delay | **Potentially disruptive** (per-row sleep) |
-| A2.2 | time | `' OR pg_sleep(3)-- -` | PostgreSQL delay | **Potentially disruptive** (per-row sleep) |
+| A2.2 | time | `' AND SLEEP(3)-- -` | MySQL delay (F3: `AND`) | Low impact: sleeps only for rows the original value selects |
+| A2.2 | time | `' AND pg_sleep(3)-- -` | PostgreSQL delay (F3: `AND`) | Low impact: sleeps only for rows the original value selects |
 | A2.2 | time | `'; WAITFOR DELAY '0:0:3'-- -` | SQL Server delay (stacked statement) | Intrusive (executes a second statement) |
 | A2.3 | absolute | `https://sgk-probe.invalid` | Server-side redirect to a foreign host | Harmless |
 | A2.3 | protocol-relative | `//sgk-probe.invalid` | Same, filter variant | Harmless |
@@ -135,7 +135,7 @@ length is the original URL length plus the encoded payload.
 | A2.5 | background | `& sleep 3` | Background/separator | Intrusive |
 | A2.5 | windows_timeout | `& timeout /t 3 /nobreak` | cmd.exe delay | Intrusive |
 
-The two unused boolean entries `') OR ('1'='1` and `') AND ('1'='2` are defined in
+The two unused boolean entries `') AND ('1'='1` and `') AND ('1'='2` are defined in
 `BOOLEAN_TRUE`/`BOOLEAN_FALSE` but never sent (`survey.py` uses index 0 only).
 
 Non-A2 requests that use unusual paths (not payloads in parameters):

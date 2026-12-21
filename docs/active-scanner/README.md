@@ -167,8 +167,8 @@ All options, defaults and exit codes: [configuration.md](configuration.md).
   cannot know whether the operator is authorized.
 
 Important gaps documented in [safety-and-authorization.md](safety-and-authorization.md):
-no exclusion of state-changing endpoints or sensitive parameters, SQL payloads that
-use `OR` tautologies and `OR SLEEP(3)`, A2.5 payloads that execute `sleep` on a
+no exclusion of state-changing endpoints or sensitive parameters, the stacked SQL Server
+delay payload (a second statement), A2.5 payloads that execute `sleep` on a
 vulnerable host, and no masking of query values in the output.
 
 ## 8. Output

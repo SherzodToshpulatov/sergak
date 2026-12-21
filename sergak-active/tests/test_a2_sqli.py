@@ -261,6 +261,25 @@ def test_no_forbidden_sql_keywords_are_ever_sent(clock):
         assert not any(kw in p.upper() for kw in rules.FORBIDDEN_SQL_KEYWORDS), p
 
 
+def test_f3_conditions_never_widen_the_query_with_or(clock):
+    """F3 (v2 prereg §4.1, AD-7): doim-rost va vaqt shartlari OR ishlatmaydi — so'rovni
+    barcha qatorlarga kengaytirmaydi va har qator uchun uxlamaydi. Yolg'on shart va qo'shish
+    rejimi (asl qiymat + payload) o'zgarmagan."""
+    or_word = re.compile(r"\bOR\b", re.IGNORECASE)
+    for p in list(rules.BOOLEAN_TRUE) + list(rules.BOOLEAN_FALSE) + \
+            [p for _, p in rules.TIME_PAYLOADS]:
+        assert not or_word.search(p), p
+    for p in rules.BOOLEAN_TRUE:
+        assert re.search(r"\bAND\b", p), p
+    assert rules.BOOLEAN_FALSE == ("' AND '1'='2", "') AND ('1'='2")
+    # yuborilgan har bir so'rovda ham OR yo'q va asl qiymat saqlangan
+    s, t, site = run_sqli(clock, {"/p": h_error, "/s": h_boolean, "/t": h_time})
+    sent = list(_all_sent_values(site))
+    assert sent
+    for v in sent:
+        assert not or_word.search(v), v
+
+
 def test_sleep_never_exceeds_three_seconds(clock):
     s, t, site = run_sqli(clock, {"/t": h_time})
     for v in _all_sent_values(site):
@@ -412,7 +431,7 @@ def test_cli_json_a2_2_findings(clock, capsys):
         "misconfigured", "CWE-89", "active", "medium")
     assert [(i["parameter"], i["methods"], i["confidence"]) for i in sq["injections"]] == [
         ("v", ["error"], "medium")]
-    assert doc["active_rules_version"] == "active-rules-v5"
+    assert doc["active_rules_version"] == "active-rules-v6-dev"
     assert [(p["parameter"], p["methods"], p["suspicious"]) for p in doc["survey"]["sqli"]] == [
         ("v", ["error"], True), ("v", [], False)]
     assert "a2" not in json.dumps(doc["coverage"])

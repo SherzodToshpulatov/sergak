@@ -21,7 +21,7 @@ import re
 import secrets
 import statistics
 
-ACTIVE_RULES_VERSION = "active-rules-v5"
+ACTIVE_RULES_VERSION = "active-rules-v6-dev"
 
 # --- A1.1: server e'lon qilgan HTTP metodlari (Allow) --------------------------
 # Holat o'zgartiruvchi yoki xavfli metodlar. Bu ro'yxat faqat Allow sarlavhasidagi
@@ -313,7 +313,13 @@ def sql_error_signature(body):
     return None
 
 
-BOOLEAN_TRUE = ("' OR '1'='1", "') OR ('1'='1")
+# F3 (A2 v2, testbed/docs/v2-preregistration.md §4.1; AD-7 zararsizlik): doim-rost va vaqt
+# shartlari mavjud qiymatga AND bilan qo'shiladi (survey.py: orig + value). OR bilan shart
+# so'rovni BARCHA qatorlarga kengaytirardi (UPDATE/DELETE kontekstida — hammasiga ta'sir) va
+# vaqt sharti HAR QATOR uchun uxlardi (DVWA: ~12-15 s). AND bilan shart faqat asl qiymat
+# tanlagan qatorlarga qo'llanadi. Doim-yolg'on shart o'zgarmaydi. Narxi ongli: asl javob
+# yolg'on javobga yaqin joyda boolean signal yo'qolishi mumkin.
+BOOLEAN_TRUE = ("' AND '1'='1", "') AND ('1'='1")
 BOOLEAN_FALSE = ("' AND '1'='2", "') AND ('1'='2")
 BOOLEAN_TOLERANCE = 0.02
 BOOLEAN_DIFF = 0.05
@@ -349,9 +355,11 @@ SQL_SLEEP_SECONDS = 3
 TIME_THRESHOLD = 2.5
 TIME_BASELINE_REQUESTS = 3
 TIME_PAYLOAD_REQUESTS = 3
+# F3: OR ishlatadigan vaqt yozuvlari AND ga o'tgan. Stacked (sqlserver) yozuv F3 doirasidan
+# tashqarida: u OR ishlatmaydi va bir marta uxlaydi.
 TIME_PAYLOADS = (
-    ("mysql", "' OR SLEEP(3)-- -"),
-    ("postgres", "' OR pg_sleep(3)-- -"),
+    ("mysql", "' AND SLEEP(3)-- -"),
+    ("postgres", "' AND pg_sleep(3)-- -"),
     ("sqlserver", "'; WAITFOR DELAY '0:0:3'-- -"),
 )
 

@@ -268,6 +268,6 @@ def test_stand_json(stand, capsys):
     assert doc["survey"]["options"]["allow"] == ["GET", "HEAD", "OPTIONS", "PUT", "DELETE"]
     assert doc["survey"]["cors"]["acao"] == ["https://probe.sergak.invalid"]
     assert (doc["rules_version"], doc["active_rules_version"]) == ("rules-v2.4",
-                                                                  "active-rules-v5")
+                                                                  "active-rules-v6-dev")
     assert "a1" not in json.dumps(cov) and set(cov["c"]) == {
         "csp", "clickjacking", "xcto", "referrer", "permissions", "coop", "hsts"}

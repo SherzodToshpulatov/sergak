@@ -316,7 +316,7 @@ def test_cli_json_a2_5(clock, capsys):
     assert (cm["status"], cm["cwe"], cm["confidence"]) == ("misconfigured", "CWE-78", "medium")
     assert cm["commands"][0]["variant"] == "semicolon" and cm["commands"][0]["confidence"] == "medium"
     assert len(doc["a2_findings"]) == 5                        # A2 TO'LIQ: 5 check
-    assert doc["active_rules_version"] == "active-rules-v5"
+    assert doc["active_rules_version"] == "active-rules-v6-dev"
     assert "a2" not in json.dumps(doc["coverage"])
     journal = {p["id"] for p in doc["active"]["probes"]}
     assert all(set(f.get("probe_ids", [])) <= journal for f in doc["a2_findings"])

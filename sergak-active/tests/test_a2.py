@@ -362,7 +362,7 @@ def test_json_a2_findings_are_separate_with_signal_confidence_context(clock, cap
     assert [(r["parameter"], r["context"], r["confidence"]) for r in a2["reflections"]] == [
         ("q", "html_text", "high"), ("lang", "attribute", "low")]
     assert all(r["url"].startswith("https://example.uz/search") for r in a2["reflections"])
-    assert doc["active_rules_version"] == "active-rules-v5"
+    assert doc["active_rules_version"] == "active-rules-v6-dev"
     # survey.params ham strukturaviy (tana yo'q)
     assert [(p["parameter"], p["context"]) for p in doc["survey"]["params"]] == [
         ("q", "html_text"), ("lang", "attribute"), ("id", "encoded"), ("cb", "non_html")]

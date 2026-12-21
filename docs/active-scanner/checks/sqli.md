@@ -34,7 +34,7 @@ extracted.
   1. **Error-based**: send `'`; if no signature, send `"`. Look for a database error
      signature in the first 4096 bytes (`sql_error_signature`). Also record whether any
      quote produced a 5xx status.
-  2. **Boolean-based**: send `' OR '1'='1` twice and `' AND '1'='2` twice; compute
+  2. **Boolean-based**: send `' AND '1'='1` twice and `' AND '1'='2` twice; compute
      `(status, length, sha1[:8])` fingerprints (`response_fingerprint`).
   3. **Time-based**, only if the parameter is *suspicious* (an error signature, a
      boolean signal, or a 5xx after a quote): 3 baseline requests with the **original**
@@ -88,9 +88,9 @@ A 5xx after a quote **alone** is not a signal; it only triggers the time stage.
 | Family | Payloads | Purpose | Expected behaviour if injectable | Limitations | Impact |
 |---|---|---|---|---|---|
 | Error | `'`, `"` | Break string literal syntax | DBMS error message in the response | Only if the application displays raw DB errors; numeric contexts may not error | Low: malformed query fails |
-| Boolean true | `' OR '1'='1` | Make a WHERE clause always true | Response differs from the false case, stable across repetitions | Assumes a single-quoted string context; numeric contexts are not covered; the second entry `') OR ('1'='1` in `BOOLEAN_TRUE` is never sent | **Can broaden a query to all rows** (see F) |
+| Boolean true | `' AND '1'='1` | Keep the original WHERE clause true (F3: `AND`, not `OR`) | Response differs from the false case, stable across repetitions | Assumes a single-quoted string context; numeric contexts are not covered; the second entry `') AND ('1'='1` in `BOOLEAN_TRUE` is never sent; if the original response is close to the false response (within 5 %), no boolean signal | Low: applies only to rows the original value selects |
 | Boolean false | `' AND '1'='2` | Make a WHERE clause always false | Response like "no results" | Same; second entry `') AND ('1'='2` never sent | Low |
-| Time | `' OR SLEEP(3)-- -` (MySQL), `' OR pg_sleep(3)-- -` (PostgreSQL), `'; WAITFOR DELAY '0:0:3'-- -` (SQL Server, stacked query) | Make the response measurably slower | Response ≥ ~3 s slower | No SQLite or Oracle payload; relies on string context and comment syntax | **Can cause multi-second or longer server-side delays** (see F) |
+| Time | `' AND SLEEP(3)-- -` (MySQL), `' AND pg_sleep(3)-- -` (PostgreSQL), `'; WAITFOR DELAY '0:0:3'-- -` (SQL Server, stacked query) | Make the response measurably slower | Response ≥ ~3 s slower | No SQLite or Oracle payload; relies on string context and comment syntax | `AND` entries sleep only for rows the original value selects (none if it selects no row); the stacked SQL Server entry runs a second statement and sleeps once (see F) |
 
 All payloads are percent-encoded by `urlencode` (spaces become `+`).
 `FORBIDDEN_SQL_KEYWORDS` (`UNION`, `SELECT`, `DROP`, `UPDATE`, `INSERT`, `DELETE`,
@@ -112,7 +112,7 @@ for (url, name) in first 5 parameters of extract_parametrized(...):
         quote_5xx = quote_5xx or ex.status >= 500
         if error_sig: break
     # 2. boolean
-    fps_true  = [fingerprint(GET orig + "' OR '1'='1") for 2 times]
+    fps_true  = [fingerprint(GET orig + "' AND '1'='1") for 2 times]
     fps_false = [fingerprint(GET orig + "' AND '1'='2") for 2 times]
     boolean_sig = boolean_consistent(fps_true, fps_false)   # skipped if any request unmeasured
     methods  = (["error"] if error_sig) + (["boolean"] if boolean_sig)
@@ -183,16 +183,18 @@ per parameter), throttling, or a WAF block.
 
 **Risks that the implementation does not mitigate:**
 
-- **Tautology on state-changing GET endpoints.** If a GET endpoint uses the parameter in
-  an `UPDATE` or `DELETE` statement, `' OR '1'='1` would extend that statement to every
-  row. There is no detection or exclusion of state-changing endpoints
-  (`NOT IMPLEMENTED`).
-- **Per-row sleep amplification.** `' OR SLEEP(3)` and `' OR pg_sleep(3)` are combined
-  with `OR`; a DBMS that evaluates the predicate for each examined row may sleep once
-  per row, so the total server-side delay can be many times 3 s. The scanner stops
-  waiting after `--timeout` but does not cancel the server-side query. This follows
-  from SQL evaluation semantics and is **not** exercised by repository tests
-  (`UNVERIFIED` against real database servers).
+- **Conditions on state-changing GET endpoints.** Since F3 (0.13.0.dev0) the always-true
+  and time conditions are appended with `AND`, so they no longer extend an `UPDATE` or
+  `DELETE` statement to every row (before F3 an `OR` tautology did). The statement still
+  runs for the rows the original value selects. There is no detection or exclusion of
+  state-changing endpoints (`NOT IMPLEMENTED`).
+- **Sleep per selected row.** An `AND` time condition is evaluated only for rows the
+  original value selects, so the delay is about 3 s per such row instead of per examined
+  row (before F3 an `OR` condition slept once per row: about 12–15 s on the DVWA lab
+  table). The stacked SQL Server entry is outside F3: it does not use `OR` and sleeps
+  once. The scanner stops waiting after `--timeout` but does not cancel the server-side
+  query. This follows from SQL evaluation semantics and is **not** exercised by
+  repository tests (`UNVERIFIED` against real database servers).
 - Up to 9 sleep requests per parameter are sent once a parameter is suspicious.
 
 Use this check only on systems you are authorized to test, preferably on a

@@ -45,7 +45,10 @@ All items describe the implementation at plugin 0.12.0 / `active-rules-v5`.
 
 - Consent is self-declared; interactive `ha` enables A2 without `--i-understand`.
 - No exclusion of state-changing endpoints or sensitive parameters.
-- SQL `OR` payloads can broaden statements; `OR SLEEP(3)` may sleep per row.
+- SQL always-true and time conditions are appended with `AND` since F3 (0.13.0.dev0): they
+  apply only to rows the original value already selects, so they no longer broaden a
+  statement or sleep once per row. They still reach state-changing GET endpoints, and the
+  stacked SQL Server delay runs a second statement.
 - A2.5 executes `sleep`/`timeout` on vulnerable hosts.
 - Full request URLs (including original query values) are stored unmasked in the output.
 - No `SIGTERM` handling; server-side work started by a payload is never cancelled.
@@ -80,7 +83,7 @@ All items describe the implementation at plugin 0.12.0 / `active-rules-v5`.
 | Area | Recommendation |
 |---|---|
 | XSS context analysis | Send a second, non-executing probe with `<`, `"`, `'` around the marker to observe encoding; add JavaScript, comment and RCDATA contexts |
-| SQLi analysis | Numeric-context payloads; content-similarity comparison instead of length; avoid `OR`-based payloads or use `AND`-based time payloads to prevent per-row amplification and statement broadening |
+| SQLi analysis | Numeric-context payloads; content-similarity comparison instead of length |
 | Reporting | Add `schema_version` (DECISIONS entry 97) and a separate `reason_code` with it. Done: precise reasons (D6), partially measured A2 parameters as `not_measured` (D5) |
 | Parameter discovery | GET forms, inner pages, sitemap; opt-in POST testing (`--allow-forms`, AD-11) |
 | Safety | Exclusion lists for sensitive parameter names and state-changing endpoints; masking of query values in output; stricter A2 opt-in matching AD-18; per-check opt-in for A2.5 |
