@@ -184,7 +184,8 @@ def load_codes(base: Path) -> dict[str, str]:
 
 # ---------- tanlov ----------
 
-def select(order: dict, codes: dict[str, str], other: dict[str, str], optout: set[str], get):
+def select(order: dict, codes: dict[str, str], other: dict[str, str], optout: set[str], get,
+           sectors=SECTOR_SEQUENCE):
     """Protokol tartibida tanlov. get(host) -> natija yoki None (keshda yo'q, so'rovsiz rejim).
     Qaytaradi: (sektorlar hisoboti, ishlatilgan E/M kodlari)."""
     taken: set[str] = set()
@@ -196,6 +197,10 @@ def select(order: dict, codes: dict[str, str], other: dict[str, str], optout: se
         r = {"frame": src, "frame_size": len(hosts), "considered": 0,
              "mismatched": Counter(), "failed": Counter(), "tls_legacy": 0,
              "selected": [], "status": "complete", "stopped_at": None}
+        if sec not in sectors:
+            r.update(status="not-run", mismatched={}, failed={}, n_selected=0)
+            report[sec] = r
+            continue
         for pos, host in enumerate(hosts, 1):
             if len(r["selected"]) == QUOTA:
                 break
@@ -265,7 +270,12 @@ def check_codes_unchanged(path: Path, codes: dict[str, str]) -> None:
 # ---------- buyruq ----------
 
 def run(base: Path, panel_path: Path, *, network: bool, fetch=None, pause: float = 1.0,
-        sleep=time.sleep) -> dict:
+        sleep=time.sleep, sectors=SECTOR_SEQUENCE) -> dict:
+    """sectors — faqat shu sektorlar (masalan F, G, T: E/M kodlashni kutmasdan). Tanlov keyingi
+    ishga tushirishda keshdan protokol tartibida (F, E, G, T, M) qayta hosil qilinadi. Barcha
+    sektorlar berilmasa, panel preflight qilinmaydi."""
+    sectors = tuple(x for x in SECTOR_SEQUENCE if x in sectors)
+    full = sectors == SECTOR_SEQUENCE
     order_path = base / "order.json"
     if not order_path.exists():
         raise PreflightError("order.json yo'q")
@@ -302,12 +312,12 @@ def run(base: Path, panel_path: Path, *, network: bool, fetch=None, pause: float
             fh.write(json.dumps(res, ensure_ascii=False) + "\n")
         return res
 
-    report, used, taken = select(order, codes, other, optout, get)
+    report, used, taken = select(order, codes, other, optout, get, sectors)
 
     panel_rows = []
     panel = json.loads(panel_path.read_text(encoding="utf-8")) if panel_path.exists() else {"sites": []}
     from sergak.sitekey import site_key
-    for s in panel["sites"]:
+    for s in (panel["sites"] if full else []):
         unit = s.get("new_unit") or {}
         host = unit.get("host") or site_key(unit.get("start_url") or "")
         res = get(host) if host else None
@@ -334,7 +344,7 @@ def run(base: Path, panel_path: Path, *, network: bool, fetch=None, pause: float
     from sergak.collectors.http import USER_AGENT
     summary = {
         "protocol": "studies/uz100/sampling.md §7, §8, §13",
-        "mode": "run" if network else "report",
+        "mode": "run" if network else "report", "sectors_run": list(sectors),
         "started": started, "finished": now(),
         "sergak": __version__, "rules_version": RULES_VERSION, "user_agent": USER_AGENT,
         "python": platform.python_version(), "timeout_s": TIMEOUT, "pause_s": pause,
@@ -347,6 +357,15 @@ def run(base: Path, panel_path: Path, *, network: bool, fetch=None, pause: float
         "panel_in_random_sample": sum(1 for p in panel_rows if p.get("in_random_sample")),
     }
     if network:
+        meta_keys = ("protocol", "mode", "sectors_run", "started", "finished", "sergak",
+                     "rules_version", "user_agent", "python", "timeout_s", "pause_s",
+                     "order_sha256", "coding_sha256", "panel_sha256", "optout_count",
+                     "requested_this_run", "cached_results")
+        meta_path = out_dir / "metadata.json"
+        runs = json.loads(meta_path.read_text(encoding="utf-8"))["runs"] if meta_path.exists() else []
+        runs.append({k: summary[k] for k in meta_keys})
+        meta_path.write_text(json.dumps({"runs": runs}, ensure_ascii=False, indent=2) + "\n",
+                             encoding="utf-8")
         (out_dir / "selection.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2)
                                                 + "\n", encoding="utf-8")
     return summary
@@ -358,9 +377,16 @@ def main(argv=None) -> int:
     ap.add_argument("dir", type=Path, help="research/uz100")
     ap.add_argument("--panel", type=Path, default=Path("research/panel-2026-04/panel_units.json"))
     ap.add_argument("--pause", type=float, default=1.0, help="saytlar orasidagi pauza, s")
+    ap.add_argument("--sectors", default=",".join(SECTOR_SEQUENCE),
+                    help="masalan F,G,T (standart: hammasi)")
     args = ap.parse_args(argv)
+    sectors = tuple(x.strip().upper() for x in args.sectors.split(",") if x.strip())
+    if not sectors or set(sectors) - set(SECTOR_SEQUENCE):
+        print("XATO: --sectors faqat F,E,G,T,M dan", file=sys.stderr)
+        return 2
     try:
-        s = run(args.dir, args.panel, network=args.command == "run", pause=args.pause)
+        s = run(args.dir, args.panel, network=args.command == "run", pause=args.pause,
+                sectors=sectors)
     except PreflightError as e:
         print(f"XATO: {e}", file=sys.stderr)
         return 2

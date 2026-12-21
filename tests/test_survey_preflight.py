@@ -248,3 +248,28 @@ def test_select_never_requests_other_frame_em_domain_even_if_coded():
     assert calls == ["e.example.uz"]
     assert rep["E"]["mismatched"] == {sp.OTHER_SECTOR_FRAME: 1}
     assert [x["host"] for x in rep["E"]["selected"]] == ["e.example.uz"]
+
+
+def test_sectors_subset_skips_em_codes_and_panel_and_writes_metadata(tmp_path, monkeypatch):
+    monkeypatch.setattr(sp, "QUOTA", 2)
+    base = make_base(tmp_path, em=["x.example.uz"], codes={"x.example.uz": "E"},
+                     F=["f.example.uz"], G=["g.example.uz"], T=["t.example.uz"])
+    panel = tmp_path / "panel.json"
+    panel.write_text(json.dumps({"sites": [
+        {"code": "P1", "sector": "M", "new_unit": {"host": "p.example.uz", "rule": "host"}}]}))
+    fetch = fake_fetch()
+    s = sp.run(base, panel, network=True, fetch=fetch, sleep=lambda x: None, pause=1.0,
+               sectors=("T", "F", "G"))
+    assert s["sectors_run"] == ["F", "G", "T"]
+    assert s["sectors"]["E"]["status"] == s["sectors"]["M"]["status"] == "not-run"
+    assert sorted(fetch.seen) == ["https://f.example.uz/", "https://g.example.uz/", "https://t.example.uz/"]
+    assert s["panel"] == []
+    assert json.loads((base / "preflight" / "codes_used.json").read_text()) == {}
+    meta = json.loads((base / "preflight" / "metadata.json").read_text())
+    assert meta["runs"][0]["pause_s"] == 1.0 and meta["runs"][0]["sectors_run"] == ["F", "G", "T"]
+    # keyin to'liq ishga tushirish: F/G/T keshdan, E va panel so'raladi
+    fetch2 = fake_fetch()
+    s2 = sp.run(base, panel, network=True, fetch=fetch2, sleep=lambda x: None)
+    assert sorted(fetch2.seen) == ["https://p.example.uz/", "https://x.example.uz/"]
+    assert s2["sectors"]["E"]["n_selected"] == 1
+    assert len(json.loads((base / "preflight" / "metadata.json").read_text())["runs"]) == 2
