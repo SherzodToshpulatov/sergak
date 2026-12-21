@@ -148,6 +148,8 @@ def write_coding(base: Path, upto: int) -> tuple[Path, int, int]:
 # ---------- interaktiv kodlash ----------
 
 CODE_KEYS = {"e": "E", "m": "M", "o": "other"}
+# Kodlashda brauzerda ochilmagan sayt: mazmuni ko'rinmaydi — E/M dan chiqariladi (§13).
+UNREACHABLE_KEY, UNREACHABLE_CRITERION = "x", "ochilmadi"
 
 
 def read_coding(path: Path) -> list[dict]:
@@ -202,14 +204,20 @@ def code_session(base: Path, ask=input, say=print, opener=open_in_browser) -> di
             say(f"\n[{order}] {domain}   (qolgan: {len(queue) - i})")
             opener(domain)
             while True:
-                key = ask("e / m / o (other), s — o'tkazib yuborish, q — chiqish: ").strip().lower()
-                if key in CODE_KEYS or key in ("s", "q"):
+                key = ask("e / m / o (other), x — ochilmadi, s — o'tkazib yuborish, q — chiqish: "
+                          ).strip().lower()
+                if key in CODE_KEYS or key in (UNREACHABLE_KEY, "s", "q"):
                     break
                 say("  noma'lum javob")
             if key == "q":
                 return {"coded": done, "skipped": len(skipped) + len(queue) - i, "quit": True}
             if key == "s":
                 skipped.append((order, domain))
+                continue
+            if key == UNREACHABLE_KEY:
+                note = ask("  brauzer xatosi (ixtiyoriy): ")
+                set_code(path, order, "other", UNREACHABLE_CRITERION, note)
+                done += 1
                 continue
             criterion = ""
             while not criterion.strip():

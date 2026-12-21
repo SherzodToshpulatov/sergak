@@ -167,7 +167,7 @@ def test_code_session_writes_each_answer_and_skips_filled(tmp_path):
     blank = [r for r in rows if so.is_blank(r)]
     assert len(blank) == 12                             # 2 tasi oldindan "other"
     opened = []
-    answers = ["x", "e", "", "savat bor", "", "m", "yangiliklar", "izoh", "q"]
+    answers = ["z", "e", "", "savat bor", "", "m", "yangiliklar", "izoh", "q"]
     r = so.code_session(tmp_path, ask=scripted(answers), say=lambda *a: None,
                         opener=opened.append)
     assert r == {"coded": 2, "skipped": 10, "quit": True}
@@ -218,3 +218,13 @@ def test_set_code_never_overwrites(tmp_path):
     pre = next(r["order"] for r in rows if r["criterion"] == so.OTHER_FRAME_CRITERION)
     with pytest.raises(so.OrderError):
         so.set_code(path, pre, "E", "savat")
+
+
+def test_code_session_unreachable_key(tmp_path):
+    path, rows = coded_setup(tmp_path, upto=3)
+    blank = [r for r in rows if so.is_blank(r)]
+    answers = ["x", "ERR_CONNECTION_REFUSED"] + ["q"]
+    so.code_session(tmp_path, ask=scripted(answers), say=lambda *a: None, opener=lambda d: None)
+    got = {x["order"]: x for x in so.read_coding(path)}[blank[0]["order"]]
+    assert (got["sector"], got["criterion"], got["note"]) == \
+        ("other", so.UNREACHABLE_CRITERION, "ERR_CONNECTION_REFUSED")
