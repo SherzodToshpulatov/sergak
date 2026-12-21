@@ -1890,6 +1890,11 @@ qoidalari va (d) bo'limdagi sxema 4 o'zgarmagan.
          o'zgaruvchan chuqurlik + absolut-yo'l varianti; A2.1 — escape tekshiruvi (D4).
       3. v2 natijasi v1 bilan yonma-yon beriladi; har tuzatish FN/FP tahlilidan kelib
          chiqqani ochiq yoziladi; imkon bo'lsa, DVWA/Juice'dan boshqa nishonda ham sinaladi.
+    - **Faza 0 bajarildi (2026-12-21):** 1-qadam — ikki negativ (`testbed_version` 1.2.0,
+      sha256 `685b7da0…a157`) va v2 oldindan ro'yxatga olish hujjati
+      `testbed/docs/v2-preregistration.md` (o'zgarishlar tartibi F3 → D2 → A2.1 → A2.4 →
+      A2.2 SQLite, parametr darajasida, payload satrlarisiz; keys bo'yicha bashorat va
+      agregat). Tag `a2-v2-prereg-2026-12`. Qoida kodi o'zgarmagan.
 
 102. **Passiv skaner User-Agent'i — kontakt va /scanner havolasi (2026-12-20).** 100 ta .uz
     sayt bo'yicha passiv o'lchovdan (sergak-v2 maqolasi) oldin, muallif tasdig'i bilan.

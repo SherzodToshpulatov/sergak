@@ -1,6 +1,6 @@
 {
   "schema": "sergak-testbed-seeds/1",
-  "testbed_version": "1.1.0",
+  "testbed_version": "1.2.0",
   "seeds": [
     {
       "id": "seed-juice-shop-search",

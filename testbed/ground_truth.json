@@ -1,6 +1,6 @@
 {
   "schema": "sergak-testbed-ground-truth/1",
-  "testbed_version": "1.1.0",
+  "testbed_version": "1.2.0",
   "description": "Ground truth for the Sergak active-scanner evaluation testbed. Only vulnerability classes that sergak-active 0.11.0 (active-rules-v5) can detect in principle are listed as positives: reflected XSS, SQL injection, open redirect, path traversal and OS command injection in existing GET query parameters. DOM-based, stored, POST-only, path-segment and authentication-dependent vulnerabilities are listed under 'exclusions' and never enter a recall denominator. See docs/ground-truth-schema.md.",
   "verified_on": "2026-11-22",
   "cwe_equivalences": [
@@ -273,6 +273,8 @@
   ],
   "negatives": [
     {"id": "dvwa-modern-brute-password", "application": "dvwa-modern", "method": "GET", "endpoint": "/vulnerabilities/brute/", "parameter": "password", "checks": ["a2_2_sql_injection"], "rationale": "low.php applies md5() to the value before it is placed in the query; the parameter cannot change the SQL syntax."},
+    {"id": "dvwa-modern-fi-page-xss", "application": "dvwa-modern", "method": "GET", "endpoint": "/vulnerabilities/fi/", "parameter": "page", "checks": ["a2_1_reflected_xss"], "rationale": "Reflektsiya HTML-escape qilinadi (<→&lt;, >→&gt;, \"→&quot;); inert marker bilan tasdiqlangan (v1 post-hoc FP-1); inyeksiya qilib bo'lmaydi."},
+    {"id": "juice-shop-redirect-to-xss", "application": "juice-shop", "method": "GET", "endpoint": "/redirect", "parameter": "to", "checks": ["a2_1_reflected_xss"], "rationale": "Reflektsiya <title>/<h2> ichida to'liq HTML-escape qilinadi; inert marker bilan tasdiqlangan (v1 post-hoc FP-2); inyeksiya qilib bo'lmaydi."},
     {"id": "consistent-search-q", "application": "synthetic-consistent", "method": "GET", "endpoint": "/search.html", "parameter": "q", "checks": ["a2_1_reflected_xss", "a2_2_sql_injection", "a2_3_open_redirect", "a2_4_path_traversal", "a2_5_command_injection"], "rationale": "Static file served by nginx; the query string is ignored."},
     {"id": "consistent-item-id", "application": "synthetic-consistent", "method": "GET", "endpoint": "/item.html", "parameter": "id", "checks": ["a2_1_reflected_xss", "a2_2_sql_injection", "a2_3_open_redirect", "a2_4_path_traversal", "a2_5_command_injection"], "rationale": "Static file served by nginx; the query string is ignored."},
     {"id": "consistent-go-next", "application": "synthetic-consistent", "method": "GET", "endpoint": "/go.html", "parameter": "next", "checks": ["a2_1_reflected_xss", "a2_2_sql_injection", "a2_3_open_redirect", "a2_4_path_traversal", "a2_5_command_injection"], "rationale": "Static file served by nginx; the query string is ignored (no redirect is issued)."},

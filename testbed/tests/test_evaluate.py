@@ -456,6 +456,41 @@ def test_exclusion_matches_are_not_false_positives(tmp_path):
     assert (m["FP"], m["unlisted_findings"]) == (0, 0)
 
 
+def test_negative_and_positive_on_one_parameter_are_split_by_check(tmp_path):
+    """v2 pre-registration: DVWA fi?page is an A2.4 positive and an A2.1 negative on the
+    same (endpoint, parameter). Each signal is scored only against the unit of its own
+    check; neither becomes an unlisted finding."""
+    neg = {"id": "app-inc-xss", "application": "app", "method": "GET", "endpoint": "/inc",
+           "parameter": "page", "checks": [XSS], "rationale": "escaped reflection"}
+    gt = mini_gt(negatives=[neg])
+    s = direct()
+    s.probe(TRAV, "/inc", "page")
+    s.probe(XSS, "/inc", "page")
+    s.hit(TRAV, "/inc", "page", "high", cwe="CWE-22")
+    s.hit(XSS, "/inc", "page", "high")
+    r = run_eval(tmp_path, gt, {("app-direct", None): s})
+    for th in ("high", "high+medium", "any"):
+        assert unit(r, "app-fi", "app-direct", th)["outcome"] == ev.DISCOVERED_AND_DETECTED
+        assert unit(r, "app-inc-xss", "app-direct", th, check=XSS)["outcome"] == \
+            ev.FALSE_POSITIVE
+    assert r["unmatched_findings"] == []
+    m = r["metrics"]["direct"]["any"]["overall"]
+    assert (m["TP"], m["FP"], m["unlisted_findings"]) == (1, 1, 0)
+
+    # Without the XSS signal the negative is a true negative and the positive stays a TP.
+    s2 = direct()
+    s2.probe(TRAV, "/inc", "page")
+    s2.probe(XSS, "/inc", "page")
+    s2.hit(TRAV, "/inc", "page", "high", cwe="CWE-22")
+    r2 = run_eval(tmp_path / "2", gt, {("app-direct", None): s2})
+    assert unit(r2, "app-inc-xss", "app-direct", check=XSS)["outcome"] == ev.TRUE_NEGATIVE
+    assert unit(r2, "app-fi", "app-direct")["outcome"] == ev.DISCOVERED_AND_DETECTED
+
+    # A negative that shares the positive's check on the same triple is rejected.
+    with pytest.raises(ev.InputError, match="contradicts case 'app-fi'"):
+        mini_gt(negatives=[{**neg, "checks": [XSS, TRAV]}])
+
+
 # --- metrics and denominators ---------------------------------------------------
 
 def test_metric_denominators_with_hand_counted_population():
