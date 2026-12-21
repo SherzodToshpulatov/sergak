@@ -162,9 +162,15 @@ DEFECT_CHECKS = (HttpMethodsCheck, CorsCheck, ExposedFilesCheck, DirectoryListin
 # har doim bor (server qo'riqlashi ko'rishi uchun), lekin CLI uni faqat bayroq bilan chaqiradi.
 VULN_CHECKS = (ReflectedXssCheck, SqlInjectionCheck, OpenRedirectCheck, PathTraversalCheck,
                CommandInjectionCheck)
-VULN_WARNING = ("DIQQAT: --active-vuln yoqildi. A2 tekshiruvi mavjud GET parametrlariga "
-                "zararsiz, INERT belgi (sgk...) yuboradi — bu belgi bajarilmaydi va hech narsani "
-                "o'zgartirmaydi; faqat belgi qaysi kontekstda qaytishi o'qiladi.")
+# D2: ogohlantirish A2.1-A2.5 yuboradigan BARCHA so'rov oilalarini aytadi (faqat inert belgini
+# emas) va "hech narsa o'zgarmaydi" deb da'vo qilmaydi. Payload satrlari matnga yozilmaydi.
+VULN_WARNING = ("DIQQAT: --active-vuln yoqildi. A2 bosh sahifa havolalaridagi mavjud GET "
+                "parametrlariga sinov qiymatlari yuboradi: inert XSS belgisi (sgk...), SQL "
+                "tirnoq va mantiqiy shartlar (doim-rost shart asl qiymatga AND bilan qo'shiladi) "
+                "hamda 3 soniyalik kechikish funksiyalari, open redirect probe URL, path "
+                "traversal yo'llari, shell kechikish buyruqlari (sleep/timeout). Zaif saytda bu "
+                "qiymatlar server tomonida bajarilishi mumkin: SQL so'rovi, fayl o'qish, "
+                "kechikish (fayl mazmuni saqlanmaydi). Faqat ruxsat berilgan nishonda ishlating.")
 CONFIDENCE_LABEL = {"high": "yuqori", "medium": "o'rta", "low": "past"}
 DEFECT_VERDICT = {**VERDICT, Status.OK: "TOZA", Status.MISCONFIGURED: "NUQSON",
                   Status.MISSING: "NUQSON"}

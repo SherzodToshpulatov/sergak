@@ -134,7 +134,12 @@ def test_cli_with_both_flags_runs_a2(capsys):
     code, site = cli_scan(ENDPOINTS, active_vuln=True)
     out, err = capsys.readouterr()
     assert code == 0
-    assert "DIQQAT: --active-vuln yoqildi" in err and "INERT belgi" in err
+    assert "DIQQAT: --active-vuln yoqildi" in err and "inert XSS belgisi" in err
+    # D2: barcha A2 oilalari aytiladi va "hech narsa o'zgarmaydi" da'vosi yo'q
+    for family in ("SQL", "kechikish", "open redirect", "path traversal", "sleep/timeout"):
+        assert family in cli.VULN_WARNING, family
+    assert "o'zgartirmaydi" not in cli.VULN_WARNING
+    assert "ruxsat berilgan nishonda" in cli.VULN_WARNING
     assert "ZAIFLIKLAR (A2 — signal + ishonch darajasi" in out
     assert "a2_1_reflected_xss" in out                              # ro'yxatda bor
 

@@ -8,7 +8,7 @@ documentation work.
 | ID | Topic | Severity |
 |---|---|---|
 | [D1](#d1-a2-opt-in-does-not-strictly-require---i-understand) | A2 two-flag opt-in | high |
-| [D2](#d2-help-text-and-warning-understate-a2-payloads) | Help text and warning understate A2 | high |
+| [D2](#d2-help-text-and-warning-understate-a2-payloads) | Help text and warning understate A2 — **resolved** (A2 v2 Faza 1) | high |
 | [D3](#d3-active-schema-version) | Active schema version | medium |
 | [D4](#d4-a21-high-confidence-does-not-test-filtering) | A2.1 "unfiltered" claim | high |
 | [D5](#d5-partially-measured-a2-parameters-are-reported-as-no-signal) | Partial measurement reported as clean — **resolved** in `66549a4` | high |
@@ -44,6 +44,18 @@ documentation work.
   traversal strings and shell `sleep` commands.
 - `cli.py::VULN_WARNING`, printed when `--active-vuln` is used, likewise describes only
   the inert `sgk…` marker.
+
+**Status: resolved** (A2 v2 Faza 1, after F3). The first two points were already fixed in
+`d3c1063`: `ACTIVE_DESCRIPTION` now says the default mode (A0, A1) sends no payloads and
+that `--active-vuln` enables A2 payloads, and the `--active-vuln` help lists every A2
+request family. The remaining point is fixed in the plugin, where `VULN_WARNING` actually
+lives (`sergak-active/sergak_active/cli.py`, not `sergak/cli.py`): the warning now names
+all A2 request families (inert XSS marker, SQL quote and logical conditions with the
+always-true condition appended by `AND`, 3-second delay functions, open-redirect probe
+URL, path-traversal paths, shell `sleep`/`timeout`), says that a vulnerable site may
+execute them server-side, and no longer claims that nothing is changed. Text only; no
+request or classification changes. Test:
+`sergak-active/tests/test_a2.py::test_cli_with_both_flags_runs_a2`.
 
 ## D3. Active schema version
 
