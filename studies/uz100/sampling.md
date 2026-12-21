@@ -50,6 +50,7 @@ chiqishlar" bo'limiga kiritiladi. Tahlil rejasi: [analysis-plan.md](analysis-pla
   |---|---|---|
   | `results.json` | eski Sₙ, 2026-04-16: xom sarlavhalar, statuslar, xatolar | `1e8953161b7186d64bd4019d10f624673b57338ef5294657bbcb7782ef40d42d` |
   | `article.odt` | eski Sₓ: securityheaders.com skrinshotlari, 2026-03-22/23 | `06952c75a294596d46ed019cc485c4217c5de05140b1d624ac4defea34ddccf7` |
+  | `panel_units.json` | "eski URL → yangi birlik" moslashuvi, P01–P15 kodlari, §4 sektor kodlari (2026-12-21, preflight'dan oldin) | `693ea70656a94aa911da8182ef5c745ad5b6252bf70afe4457e70095913dc468` |
 
   E'lon qilingan maqoladagi jadval ishlatilmaydi (xom ma'lumot bilan mos kelmaydi).
   Repozitoriyda panel saytlari faqat kod bilan ko'rsatiladi.
@@ -205,10 +206,9 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   yozilmaydi.
 - Domenli fayllar `research/` ostida (`.gitignore` ushlaydi). `scripts/review_privacy.py`
   panel `results.json` nusxasini ruxsat etilmagan hostname'lar bilan rad etishi tekshirildi
-  (2026-12-20). Lekin u hozir CI'da faqat `review/` ni tekshiradi va faqat JSON fayllarni
-  o'qiydi: skandan oldin `studies/uz100/` ni (Markdown va CSV ham) tekshiradigan qadam
-  qo'shiladi (alohida commit). Shu sababli bu hujjatda ham tadqiqot saytlarining
-  domenlari yozilmaydi.
+  (2026-12-20). CI `studies/` ni ham (Markdown, CSV va boshqa matn fayllari) tekshiradi
+  (`review_privacy.py --text`, 8a0823d; DECISIONS 104). Shu sababli bu hujjatda ham
+  tadqiqot saytlarining domenlari yozilmaydi.
 - **Ochiq nomlash qoidasi (muallif tasdiqlagan):** sayt nomi faqat **ikkala to'lqinda ham
   E ≥ 80 va `is_theater` = yo'q** bo'lsa ochiq yozilishi mumkin. Qolganlari — faqat kod.
   Davlat saytlariga ham shu qoida.
@@ -245,3 +245,10 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   `X-CSRF-Token`, `X-XSRF-Token`) qiymati va URL'lardagi sessiya parametrlari
   (`;jsessionid=`, `sid=`, `token=` kabi; `Location`, redirect zanjiri, Observatory
   `route`/`destination`) qiymati yashiriladi; baholash o'zgarmaydi (DECISIONS 105).
+- **2026-12-21: panel_units.json xeshi qotirildi (preflight'dan oldin).** §2 jadvaliga
+  qo'shildi. Fayl §4 sektor kodlarini ham o'z ichiga oladi (bosh sahifalar bo'yicha, skan
+  natijasini ko'rmasdan): E 3, F 3, G 2, T 2, M 3, `other` 2. F/G/T panel saytlarining
+  rasmiy freymda borligi freymlar yuklanganda avtomatik tekshiriladi (natija alohida lokal
+  faylda, panel fayli o'zgarmaydi); topilmasa sektor o'zgarishi shu bo'limga yoziladi.
+- **2026-12-21: §11 matni yangilandi.** "skandan oldin `studies/uz100/` ni tekshiradigan
+  qadam qo'shiladi" jumlasi eskirgan edi: qadam 8a0823d da qo'shilgan (boshlash sharti (e)).
