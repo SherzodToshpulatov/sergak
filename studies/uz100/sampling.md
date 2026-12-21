@@ -289,4 +289,42 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   jurnalga yoziladi. Hamma urinish muvaffaqiyatsiz bo'lsa, birlik O5 dan chiqariladi va
   sababi hisobotda beriladi. 1-to'lqinda qoida skan tugagandan keyin bitta birlikka (M,
   Observatory "site seems to be down") qo'llandi — ballarga qaramasdan; birinchi urinish
-  limitga kiradi. 2-to'lqinda avtomatik.
+  limitga kiradi. 2-to'lqinda avtomatik. Skan tugagandan keyin qolgan birliklar uchun:
+  `scripts/survey_run.py <dir> --wave N --retry-observatory` — faqat Observatory'si
+  muvaffaqiyatsiz birliklarni qayta uradi, yangilangan yozuv `progress.jsonl` oxiriga
+  qo'shiladi (oxirgisi amal qiladi), har ishga tushirish `metadata.json` dagi
+  `observatory_retries` ga yoziladi.
+- **2026-12-21: Observatory natijasi muvaffaqiyatli hisoblanish mezoni (sanitize mezoni)**
+  (§9, qayta urinish qoidasi shunga tayanadi). Urinish faqat quyidagi shakliy shartlarning
+  hammasi bajarilsa muvaffaqiyatli (`scripts/survey_run.py::observatory_once`,
+  `check_sanitized`):
+  1. CLI chiqish kodi 0;
+  2. stdout JSON obyekt va unda `scan` kaliti bor;
+  3. `sanitize()` dan keyin `scan.responseHeaders` dagi har bir `set-cookie` qiymati
+     yashirilgan (`nomi=<yashirildi>`): yashirilmagan qiymat soni 0;
+  4. `sanitize()` idempotent: tozalangan natijaga qayta qo'llanganda o'zgarmaydi.
+
+  Shartlarning **hech biri baho, ball, `tests` natijasi yoki `algorithmVersion` qiymatiga
+  bog'liq emas**: ular faqat qayd etiladi. Baho yoki ball yo'qligi ham urinishni
+  muvaffaqiyatsiz qilmaydi. Shartlar bajarilmasa natija diskka yozilmaydi va qayta urinish
+  qoidasi qo'llanadi.
+- **2026-12-21: 1-to'lqindagi DNS uzilishi auditi** (faqat faktlar; choralar keyin hal
+  qilinadi, ball hisoblanmagan). Jurnaldagi chegara: 09:40:10 UTC da uchala canary DNS
+  xatosi bilan yiqildi va sessiya to'xtadi; oldingi muvaffaqiyatli canary 09:39:56,
+  2-sessiya 09:41:29 da boshlandi, keyingi muvaffaqiyatli canary 09:41:36. Boshqa barcha
+  urinishlarda canary'lar muvaffaqiyatli. To'xtagan urinishdagi birlik 09:41:36 da qayta
+  skan qilindi (to'liq); hech bir birlikning yakuniy natijasi uzilish oynasidan olinmagan.
+  - Yakuniy natijalarda (`pool.jsonl`, 91 yozuv) DNS dalillarining barcha statuslari
+    (A, AAAA, MX, SPF, DMARC, CAA, SPF ichki so'rovlari) `ok` yoki `none`, xato yo'q;
+    hammasida `reliable = true`.
+  - Barcha urinishlarda DNS bilan bog'liq `not_measured` 2 birlikda, ikkalasi oynadan
+    tashqarida va canary'lar muvaffaqiyatli bo'lgan paytda: 09:35 da bitta birlikda SPF
+    ichki so'rovi (nameserver javob bermadi) — qayta urinishda to'liq; 09:49–09:50 da
+    bitta birlikda SPF so'rovi 4 urinishning hammasida vaqt tugadi — yakuniy natija
+    to'liq emas (`spf` o'lchanmagan), shuning uchun `pool.jsonl` ga yozilmagan.
+  - Keng oyna (09:30:00–09:55:00; 57 birlik) va tashqarisi (35 birlik) ulushlari:
+    DMARC `missing` 19/57 va 6/35; SPF `missing` 7/57 va 4/35; CAA `missing` 54/57 va
+    35/35; TLS sertifikati `ok` 52/57 va 35/35; `http_tls_verified = false` 3/57 va 0/35;
+    to'liq natija 56/57 va 35/35; Observatory muvaffaqiyatli 57/57 va 35/35. Oynalar
+    sektor tarkibi bo'yicha farq qiladi, shuning uchun bu farqlar DNS uzilishiga
+    bog'lanmaydi.
