@@ -20,6 +20,7 @@ documentation work.
 | [D11](#d11-outdated-module-docstrings-and-dead-code) | Stale docstrings, unused payloads | low |
 | [D12](#d12-postgresql-time-entry-is-a-type-error) | PostgreSQL time entry cannot delay | low |
 | [D13](#d13-a21-rcdata-reflections-are-html_text) | A2.1 RCDATA reflections are `html_text` | low |
+| [D14](#d14-a24-signature-window-is-the-first-4-kb) | A2.4 signature window is the first 4 KB | low |
 
 ## D1. A2 opt-in does not strictly require `--i-understand`
 
@@ -222,3 +223,14 @@ in the same change as the schema version.
 - **Status:** found while implementing v2 A2.1; outside the v2 pre-registration (§4.3
   defines only text node, attribute and script contexts), so **not changed** in v2;
   **v3 candidate**. No v2 testbed case depends on it: FP-2 escapes `<` inside `<title>`.
+
+## D14. A2.4 signature window is the first 4 KB
+
+- **Source:** `rules/__init__.py::traversal_signature` searches only the first
+  `HEAD_BYTES` (4096) bytes of the response. An application that includes the file
+  after a long page header (for example an HTML shell or PHP warnings printed first)
+  can return the file content beyond that window, and no signal is reported.
+- **Status:** open question P5 of the v2 pre-registration (`testbed/docs/v2-preregistration.md`
+  §6, DVWA `fi?page`). The window is outside the v2 changes (§4.4 keeps signatures and
+  `HEAD_BYTES`), so it is **not changed** in v2. Faza 3 measures whether it matters on
+  the testbed; **v3 candidate**.

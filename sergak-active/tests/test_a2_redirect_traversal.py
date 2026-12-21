@@ -308,6 +308,54 @@ def test_traversal_payloads_are_read_only_no_write_tokens():
         assert kw not in joined
 
 
+def _depth(name, payload):
+    unit = {"linux": "../", "linux_encoded": "%2e%2e%2f", "windows": "..\\",
+            "nested_bypass": "....//"}[name]
+    return payload.lower().count(unit)
+
+
+def test_v2_traversal_payload_set_depth_8_and_one_absolute():
+    """v2 prereg §4.4: nisbiy variantlar chuqurligi 8 (eski 4 yo'q), bitta absolyut yo'l,
+    kodlash/aylanib o'tish variantlari saqlangan."""
+    names = [n for n, _ in rules.TRAVERSAL_PAYLOADS]
+    assert names == ["linux", "linux_encoded", "windows", "nested_bypass", "linux_absolute"]
+    assert rules.TRAVERSAL_DEPTH == 8
+    for name, payload in rules.TRAVERSAL_PAYLOADS[:4]:
+        assert _depth(name, payload) == 8, (name, payload)
+    absolute = [p for n, p in rules.TRAVERSAL_PAYLOADS if n == "linux_absolute"]
+    assert len(absolute) == 1 and absolute[0].startswith("/") and ".." not in absolute[0]
+    assert not any(n != "linux_absolute" and _depth(n, p) == 4 for n, p in rules.TRAVERSAL_PAYLOADS)
+
+
+def test_v2_traversal_sends_five_replacing_requests_without_signature(clock):
+    """Imzo bo'lmasa — prereg'dagi 5 so'rov; payload asl qiymatni ALMASHTIRADI
+    (survey.py: set_param(url, parameter, payload))."""
+    from urllib.parse import parse_qsl, urlsplit
+    s, t, site_ = run(clock, {"/r": lambda v, c: html(b"<html>oddiy hujjat</html>")},
+                      ["/r?file=a.txt"])
+    probe = by_param(s.traversal)["file"]
+    journal = {e["id"]: e for e in t.evidence().probes}
+    sent = [dict(parse_qsl(urlsplit(journal[i]["url"]).query))["file"] for i in probe.probe_ids]
+    assert sent == [p for _, p in rules.TRAVERSAL_PAYLOADS]          # 5 ta, tartibda, almashtirilgan
+    assert not probe.matched
+
+
+def test_v2_traversal_reaches_root_from_depth_five_and_by_absolute_path(clock):
+    """Ildizgacha 5 daraja kerak bo'lgan katalog (v1 FN-1 shakli) chuqurlik 8 bilan,
+    faqat absolyut yo'lni qabul qiladigan ilova absolyut variant bilan topiladi."""
+    def needs_five(value, clock):
+        ok = value.count("../") >= 5 and value.endswith("etc/passwd")
+        return html(PASSWD if ok else b"<html>Warning: failed to open stream</html>")
+
+    def absolute_only(value, clock):
+        return html(PASSWD if value == "/etc/passwd" else b"<html>not found</html>")
+
+    for handler, sig_variant in ((needs_five, "linux"), (absolute_only, "linux_absolute")):
+        s, t, site_ = run(clock, {"/r": handler}, ["/r?page=include.php"])
+        p = by_param(s.traversal)["page"]
+        assert p.matched and p.signature == "passwd" and p.confidence == "high", sig_variant
+
+
 def test_redirect_probe_has_no_body_field():
     assert "body" not in inspect.getsource(survey_mod.RedirectProbe)
     fields = set(survey_mod.RedirectProbe.__dataclass_fields__)

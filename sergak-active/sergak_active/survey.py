@@ -870,7 +870,8 @@ def _measure_one_redirect(transport, url: str, parameter: str) -> RedirectProbe:
 
 
 def _measure_one_traversal(transport, url: str, parameter: str) -> TraversalProbe:
-    """To'rt O'QISH payload (linux/kodlangan/windows/nested); birinchi imzoda to'xtaydi.
+    """Besh O'QISH payload (linux/kodlangan/windows/nested — chuqurlik 8 — va absolyut yo'l;
+    v2 prereg §4.4); birinchi imzoda to'xtaydi.
     Fayl mazmuni saqlanmaydi — faqat imzo mos/mos emas (AD-7, xavfsizlik)."""
     probe = TraversalProbe(url=url, parameter=parameter)
     ids: list = []

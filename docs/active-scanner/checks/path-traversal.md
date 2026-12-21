@@ -51,10 +51,16 @@ Payloads as defined, and as sent on the wire after `urlencode`:
 
 | Variant | Defined value | Sent in the query | Purpose |
 |---|---|---|---|
-| `linux` | `../../../../etc/passwd` | `..%2F..%2F..%2F..%2Fetc%2Fpasswd` | Plain relative traversal, four levels |
-| `linux_encoded` | `%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fpasswd` | `%252e%252e%252f…etc%252fpasswd` | After the server's normal single decoding the application receives the literal string `%2e%2e%2f…`; this only succeeds where the application decodes the value a **second** time |
-| `windows` | `..\..\..\..\windows\win.ini` | `..%5C..%5C..%5C..%5Cwindows%5Cwin.ini` | Backslash traversal for Windows hosts |
-| `nested_bypass` | `....//....//....//....//etc/passwd` | `....%2F%2F....%2F%2F…` | Defeats filters that strip `../` once |
+| `linux` | `../../../../../../../../etc/passwd` | `..%2F..%2F..%2F..%2F..%2F..%2F..%2F..%2Fetc%2Fpasswd` | Plain relative traversal, eight levels (v2; four in v1) |
+| `linux_encoded` | `%2e%2e%2f%2e%2e%2f%2e%2e%2…etc%2fpasswd` | `%252e%252e%252f%252e%252e%…c%252fpasswd` | After the server's normal single decoding the application receives the literal string `%2e%2e%2f…`; this only succeeds where the application decodes the value a **second** time |
+| `windows` | `..\..\..\..\..\..\..\..\windows\win.ini` | `..%5C..%5C..%5C..%5C..%5C..%5C…ws%5Cwin.ini` | Backslash traversal for Windows hosts, eight levels |
+| `nested_bypass` | `....//....//....//....//....//…//etc/passwd` | `....%2F%2F....%2F%2F....%2…etc%2Fpasswd` | Defeats filters that strip `../` once, eight levels |
+| `linux_absolute` | `/etc/passwd` | `%2Fetc%2Fpasswd` | Absolute path (v2), for applications that open the value as given |
+
+**Depth (v2, prereg §4.4).** Extra `../` at the filesystem root stay at the root on POSIX
+systems, so depth 8 reaches `/` from any starting directory 1–8 levels deep; the value is
+not tuned to a testbed target. The value **replaces** the parameter (`survey.py`,
+`set_param(url, parameter, payload)`).
 
 The name `linux_encoded` suggests a single-encoded payload; in practice it is a
 double-encoding test ([discrepancies.md](../discrepancies.md#d7-a24-linux_encoded-is-sent-double-encoded)).
@@ -76,7 +82,7 @@ or the target. `passwd` exposes account names; `win.ini` is not sensitive.
 candidates = first 5 (url, name) where is_file_param(name, value)
 for (url, name) in candidates:
     probe = TraversalProbe(url, name)
-    for variant, payload in TRAVERSAL_PAYLOADS:          # linux, linux_encoded, windows, nested_bypass
+    for variant, payload in TRAVERSAL_PAYLOADS:          # linux, linux_encoded, windows, nested_bypass (depth 8), linux_absolute
         ex = GET set_param(url, name, payload)
         if not ex.measured:
             missed = "<cause>: payload (<variant>) o'lchanmadi — <error>"; break
@@ -97,11 +103,12 @@ evaluate: misconfigured if any signal; else not_applicable if no candidates; els
 
 **False negatives:**
 
-- Web roots deeper than four directory levels (no longer traversal chains are sent).
-- Applications that append an extension (`include($page . ".php")`), require a
-  prefix, or only accept absolute paths; no absolute path, null-byte, or other
-  encoding variants are sent.
-- Files whose content appears after the first 4 KB of the response.
+- Starting directories deeper than eight levels (v1: four).
+- Applications that append an extension (`include($page . ".php")`) or require a
+  prefix; no null-byte or other encoding variants are sent. Only one absolute path
+  (Linux) is sent.
+- Files whose content appears after the first 4 KB of the response (signature window
+  unchanged in v2; [discrepancies.md](../discrepancies.md#d14-a24-signature-window-is-the-first-4-kb)).
 - Non-Linux, non-Windows systems, containers without `/etc/passwd` entries in the
   expected format, or sandboxes that deny access to those two files but not to others.
 - Parameters not selected by the name/value heuristic, or beyond the first five.
@@ -112,7 +119,7 @@ evaluate: misconfigured if any signal; else not_applicable if no candidates; els
 
 | Control | Behaviour |
 |---|---|
-| Requests | ≤ 4 per candidate, ≤ 20 total |
+| Requests | ≤ 5 per candidate, ≤ 25 total (v2) |
 | Scope, redirects, rate, timeout, retries | Scan-wide transport rules; redirects not followed |
 | Response size | ≤ 64 KB read; signature searched in the first 4 KB |
 | File content | Never stored or printed: only `matched` (bool) and the signature name (`TraversalProbe`); the body is dropped when the probe function returns (`test_file_content_is_never_stored`, `test_traversal_probe_has_no_body_field`) |

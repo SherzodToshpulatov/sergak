@@ -463,11 +463,17 @@ def body_redirects_to_probe(body):
 CWE_PATH_TRAVERSAL = "CWE-22"
 FILE_PARAMS = frozenset({"file", "path", "page", "doc", "document", "template", "include",
                          "load", "read", "name", "filename", "pg", "view", "cat"})
+# v2 (prereg §4.4): nisbiy chuqurlik 4 -> 8. POSIX'da ildizdagi ortiqcha ../ ildizda qoladi,
+# shuning uchun 8 boshlang'ich chuqurligi 1-8 bo'lgan har qanday katalogni qamraydi (stend
+# nishoniga moslab tanlanmagan). Bitta absolyut-yo'l varianti qo'shildi. Kodlash va
+# aylanib o'tish variantlari o'z shaklida qoladi. Imzo va uning oynasi (HEAD_BYTES) o'zgarmagan.
+TRAVERSAL_DEPTH = 8
 TRAVERSAL_PAYLOADS = (
-    ("linux", "../../../../etc/passwd"),
-    ("linux_encoded", "%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fpasswd"),
-    ("windows", r"..\..\..\..\windows\win.ini"),
-    ("nested_bypass", "....//....//....//....//etc/passwd"),
+    ("linux", "../../../../../../../../etc/passwd"),
+    ("linux_encoded", "%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2f%2e%2e%2fetc%2fpasswd"),
+    ("windows", r"..\..\..\..\..\..\..\..\windows\win.ini"),
+    ("nested_bypass", "....//....//....//....//....//....//....//....//etc/passwd"),
+    ("linux_absolute", "/etc/passwd"),
 )
 TRAVERSAL_SIGNATURES = (
     ("passwd", re.compile(r"(?m)^[a-zA-Z_][\w.-]*:[x*!]?:\d+:\d+:[^:\n]*:")),
