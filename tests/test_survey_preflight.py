@@ -273,3 +273,26 @@ def test_sectors_subset_skips_em_codes_and_panel_and_writes_metadata(tmp_path, m
     assert sorted(fetch2.seen) == ["https://p.example.uz/", "https://x.example.uz/"]
     assert s2["sectors"]["E"]["n_selected"] == 1
     assert len(json.loads((base / "preflight" / "metadata.json").read_text())["runs"]) == 2
+
+
+def test_unreachable_coded_domains_diagnostic_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(sp, "QUOTA", 2)
+    em = ["e1.example.uz", "dead.example.uz", "alive.example.uz"]
+    base = make_base(tmp_path, em=em, codes={"e1.example.uz": "E"},
+                     F=["f.example.uz"], G=["g.example.uz"], T=["t.example.uz"])
+    for r in so.read_coding(base / "coding.csv"):
+        if r["domain"] != "e1.example.uz":
+            so.set_code(base / "coding.csv", r["order"], "other", so.UNREACHABLE_CRITERION)
+    fetch = fake_fetch(fail={"dead.example.uz"})
+    v = {"city": "X", "provider": "Y", "network_type": "Z"}
+    s = sp.run(base, tmp_path / "x.json", network=True, fetch=fetch, sleep=lambda x: None, vantage=v)
+    assert s["coding_unreachable_diagnostic"] == {"n": 2, "reasons": {"timeout": 1, "responded": 1},
+                                                 "pending": 0}
+    assert [x["host"] for x in s["sectors"]["E"]["selected"]] == ["e1.example.uz"]   # ta'sir yo'q
+    assert all(x["host"] != "alive.example.uz" for sec in "EM" for x in s["sectors"][sec]["selected"])
+    meta = json.loads((base / "preflight" / "metadata.json").read_text())
+    assert meta["runs"][-1]["vantage"] == v
+
+
+def test_run_cli_requires_vantage(tmp_path):
+    assert sp.main(["run", str(tmp_path)]) == 2

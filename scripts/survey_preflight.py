@@ -269,8 +269,17 @@ def check_codes_unchanged(path: Path, codes: dict[str, str]) -> None:
 
 # ---------- buyruq ----------
 
+def unreachable_domains(base: Path) -> list[str]:
+    """coding.csv da "ochilmadi" deb belgilangan domenlar (tartib bo'yicha)."""
+    path = base / "coding.csv"
+    if not path.exists():
+        return []
+    return [r["domain"] for r in so.read_coding(path)
+            if r["criterion"].strip() == so.UNREACHABLE_CRITERION]
+
+
 def run(base: Path, panel_path: Path, *, network: bool, fetch=None, pause: float = 1.0,
-        sleep=time.sleep, sectors=SECTOR_SEQUENCE) -> dict:
+        sleep=time.sleep, sectors=SECTOR_SEQUENCE, vantage: dict | None = None) -> dict:
     """sectors — faqat shu sektorlar (masalan F, G, T: E/M kodlashni kutmasdan). Tanlov keyingi
     ishga tushirishda keshdan protokol tartibida (F, E, G, T, M) qayta hosil qilinadi. Barcha
     sektorlar berilmasa, panel preflight qilinmaydi."""
@@ -314,6 +323,20 @@ def run(base: Path, panel_path: Path, *, network: bool, fetch=None, pause: float
 
     report, used, taken = select(order, codes, other, optout, get, sectors)
 
+    # Kodlashda ochilmagan domenlar: faqat diagnostika (§7 sabab kodi), tanlovga ta'sir qilmaydi —
+    # ular E/M dan chiqarilgan holda qoladi (§13).
+    unreach = {"n": 0, "reasons": {}, "pending": 0}
+    if full:
+        hosts = unreachable_domains(base)
+        reasons = Counter()
+        for h in hosts:
+            res = get(h)
+            if res is None:
+                unreach["pending"] += 1
+            else:
+                reasons["responded" if res["responded"] else res["reason"]] += 1
+        unreach.update(n=len(hosts), reasons=dict(reasons))
+
     panel_rows = []
     panel = json.loads(panel_path.read_text(encoding="utf-8")) if panel_path.exists() else {"sites": []}
     from sergak.sitekey import site_key
@@ -355,9 +378,11 @@ def run(base: Path, panel_path: Path, *, network: bool, fetch=None, pause: float
         "sectors": report,
         "panel": panel_rows,
         "panel_in_random_sample": sum(1 for p in panel_rows if p.get("in_random_sample")),
+        "coding_unreachable_diagnostic": unreach,
+        "vantage": vantage,
     }
     if network:
-        meta_keys = ("protocol", "mode", "sectors_run", "started", "finished", "sergak",
+        meta_keys = ("protocol", "mode", "sectors_run", "vantage", "started", "finished", "sergak",
                      "rules_version", "user_agent", "python", "timeout_s", "pause_s",
                      "order_sha256", "coding_sha256", "panel_sha256", "optout_count",
                      "requested_this_run", "cached_results")
@@ -377,6 +402,9 @@ def main(argv=None) -> int:
     ap.add_argument("dir", type=Path, help="research/uz100")
     ap.add_argument("--panel", type=Path, default=Path("research/panel-2026-04/panel_units.json"))
     ap.add_argument("--pause", type=float, default=1.0, help="saytlar orasidagi pauza, s")
+    ap.add_argument("--city", help="vantage: shahar (run uchun majburiy)")
+    ap.add_argument("--provider", help="vantage: provayder (run uchun majburiy)")
+    ap.add_argument("--network-type", help="vantage: tarmoq turi (run uchun majburiy)")
     ap.add_argument("--sectors", default=",".join(SECTOR_SEQUENCE),
                     help="masalan F,G,T (standart: hammasi)")
     args = ap.parse_args(argv)
@@ -384,9 +412,17 @@ def main(argv=None) -> int:
     if not sectors or set(sectors) - set(SECTOR_SEQUENCE):
         print("XATO: --sectors faqat F,E,G,T,M dan", file=sys.stderr)
         return 2
+    vantage = None
+    if args.command == "run":
+        if not (args.city and args.provider and args.network_type):
+            print("XATO: run uchun --city, --provider va --network-type majburiy (§10)",
+                  file=sys.stderr)
+            return 2
+        vantage = {"city": args.city, "provider": args.provider,
+                   "network_type": args.network_type}
     try:
         s = run(args.dir, args.panel, network=args.command == "run", pause=args.pause,
-                sectors=sectors)
+                sectors=sectors, vantage=vantage)
     except PreflightError as e:
         print(f"XATO: {e}", file=sys.stderr)
         return 2
@@ -399,6 +435,10 @@ def main(argv=None) -> int:
         if r["failed"]:
             print("   javob bermagan/takror:", r["failed"])
     print("G: portalga birlashtirilgan tashkilotlar:", s["g_portal_merged_organizations"])
+    u = s["coding_unreachable_diagnostic"]
+    if u["n"]:
+        print(f"kodlashda ochilmadi ({u['n']}, faqat diagnostika):", u["reasons"],
+              f"so'ralmagan: {u['pending']}" if u["pending"] else "")
     print("panel:", [(p["code"], p.get("reason") or ("ok" if p.get("responded") else p.get("status")))
                      for p in s["panel"]], "| tasodifiy tanlovda:", s["panel_in_random_sample"])
     return 0
