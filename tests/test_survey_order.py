@@ -146,3 +146,75 @@ def test_prefill_does_not_override_given_code_and_checks_frames(tmp_path):
         csv.writer(fh).writerow(["new.example.uz", "portal", "X", "y"])
     with pytest.raises(so.OrderError):                 # freym order.json dagidan farq qilsa
         so.write_coding(tmp_path, 14)
+
+
+# ---------- interaktiv kodlash ----------
+
+def coded_setup(tmp_path, upto=14):
+    make_frames(tmp_path)
+    so.write_order(tmp_path)
+    path, _, _ = so.write_coding(tmp_path, upto)
+    return path, so.read_coding(path)
+
+
+def scripted(answers):
+    it = iter(answers)
+    return lambda prompt="": next(it)
+
+
+def test_code_session_writes_each_answer_and_skips_filled(tmp_path):
+    path, rows = coded_setup(tmp_path)
+    blank = [r for r in rows if so.is_blank(r)]
+    assert len(blank) == 12                             # 2 tasi oldindan "other"
+    opened = []
+    answers = ["x", "e", "", "savat bor", "", "m", "yangiliklar", "izoh", "q"]
+    r = so.code_session(tmp_path, ask=scripted(answers), say=lambda *a: None,
+                        opener=opened.append)
+    assert r == {"coded": 2, "skipped": 10, "quit": True}
+    assert opened == [blank[0]["domain"], blank[1]["domain"], blank[2]["domain"]]
+    got = {x["order"]: x for x in so.read_coding(path)}
+    assert (got[blank[0]["order"]]["sector"], got[blank[0]["order"]]["criterion"]) == ("E", "savat bor")
+    assert (got[blank[1]["order"]]["sector"], got[blank[1]["order"]]["note"]) == ("M", "izoh")
+    prefilled = [x for x in got.values() if x["criterion"] == so.OTHER_FRAME_CRITERION]
+    assert len(prefilled) == 2 and all(x["domain"] not in opened for x in prefilled)
+
+    # davom ettirish: faqat bo'sh qatorlardan boshlanadi
+    opened.clear()
+    so.code_session(tmp_path, ask=scripted(["q"]), say=lambda *a: None, opener=opened.append)
+    assert opened == [blank[2]["domain"]]
+
+
+def test_code_session_skip_and_return(tmp_path):
+    path, rows = coded_setup(tmp_path, upto=3)
+    blank = [r for r in rows if so.is_blank(r)]
+    n = len(blank)
+    answers = ["s"] + ["o", "ma'lumot sayti", ""] * (n - 1) + ["y", "e", "do'kon", ""]
+    r = so.code_session(tmp_path, ask=scripted(answers), say=lambda *a: None, opener=lambda d: None)
+    assert r["coded"] == n and r["skipped"] == 0
+    got = {x["order"]: x for x in so.read_coding(path)}
+    assert got[blank[0]["order"]]["sector"] == "E"
+    assert all(not so.is_blank(x) for x in got.values())
+
+
+def test_code_session_skip_left_blank_if_not_returning(tmp_path):
+    path, rows = coded_setup(tmp_path, upto=3)
+    n = sum(so.is_blank(r) for r in rows)
+    answers = ["s"] + ["m", "nashr", ""] * (n - 1) + ["n"]
+    r = so.code_session(tmp_path, ask=scripted(answers), say=lambda *a: None, opener=lambda d: None)
+    assert r["skipped"] == 1
+    assert sum(so.is_blank(x) for x in so.read_coding(path)) == 1
+
+
+def test_set_code_never_overwrites(tmp_path):
+    path, rows = coded_setup(tmp_path)
+    o = rows[0]["order"]
+    if not so.is_blank(rows[0]):
+        o = next(r["order"] for r in rows if so.is_blank(r))
+    so.set_code(path, o, "E", "savat")
+    with pytest.raises(so.OrderError):
+        so.set_code(path, o, "M", "boshqa")
+    with pytest.raises(so.OrderError):
+        so.set_code(path, o, "X", "y")
+    pre = next(r["order"] for r in rows if r["criterion"] == so.OTHER_FRAME_CRITERION)
+    with pytest.raises(so.OrderError):
+        so.set_code(path, pre, "E", "savat")

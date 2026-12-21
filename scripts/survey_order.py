@@ -3,6 +3,7 @@
     python scripts/survey_order.py order research/uz100            # frames/ -> order.json
     python scripts/survey_order.py coding research/uz100 --upto 150 # coding.csv (1..150)
     python scripts/survey_order.py coding research/uz100 --upto 200 # keyingi partiya qo'shiladi
+    python scripts/survey_order.py code research/uz100              # interaktiv kodlash
 
 Tartib (§6): freym host'lari alfavit bo'yicha saralanadi va
 `random.Random(f"20261220:{sektor}")` bilan aralashtiriladi. Sektorlar: F, G, T va EM
@@ -26,6 +27,7 @@ import hashlib
 import json
 import platform
 import random
+import subprocess
 import sys
 from pathlib import Path
 
@@ -143,9 +145,89 @@ def write_coding(base: Path, upto: int) -> tuple[Path, int, int]:
     return path, before, len(rows)
 
 
+# ---------- interaktiv kodlash ----------
+
+CODE_KEYS = {"e": "E", "m": "M", "o": "other"}
+
+
+def read_coding(path: Path) -> list[dict]:
+    with path.open(newline="", encoding="utf-8") as fh:
+        reader = csv.DictReader(fh)
+        if tuple(reader.fieldnames or ()) != CODING_COLUMNS:
+            raise OrderError("coding.csv ustunlari kutilganidan farq qiladi")
+        return list(reader)
+
+
+def is_blank(r: dict) -> bool:
+    return not (r["sector"] or r["criterion"] or r["note"])
+
+
+def set_code(path: Path, order: str, sector: str, criterion: str, note: str = "") -> None:
+    """Bitta qatorni yozadi (fayl qayta o'qiladi, atomik almashtiriladi). Qator bo'sh
+    bo'lmasa — xato: berilgan kod o'zgartirilmaydi."""
+    if sector not in CODE_KEYS.values() or not criterion.strip():
+        raise OrderError("sector E/M/other va criterion bo'sh bo'lmasligi shart")
+    rows = read_coding(path)
+    row = next((r for r in rows if r["order"] == order), None)
+    if row is None:
+        raise OrderError(f"{order}-qator yo'q")
+    if not is_blank(row):
+        raise OrderError(f"{order}-qator allaqachon to'ldirilgan — o'zgartirilmaydi")
+    row.update(sector=sector, criterion=criterion.strip(), note=note.strip())
+    tmp = path.with_suffix(".csv.tmp")
+    with tmp.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=CODING_COLUMNS)
+        w.writeheader()
+        w.writerows(rows)
+    tmp.replace(path)
+
+
+def open_in_browser(domain: str) -> None:
+    subprocess.Popen(["xdg-open", f"https://{domain}"], stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def code_session(base: Path, ask=input, say=print, opener=open_in_browser) -> dict:
+    """Bo'sh qatorlarni tartib bo'yicha ko'rsatadi; e/m/o + criterion (+ ixtiyoriy note)
+    darhol faylga yoziladi. s — o'tkazib yuborish (oxirida qaytish taklif qilinadi),
+    q — chiqish. To'ldirilgan qatorlar ko'rsatilmaydi va o'zgartirilmaydi."""
+    path = base / "coding.csv"
+    if not path.exists():
+        raise OrderError("coding.csv yo'q — avval `coding` buyrug'i")
+    queue = [(r["order"], r["domain"]) for r in read_coding(path) if is_blank(r)]
+    done = skipped_total = 0
+    while queue:
+        skipped = []
+        for i, (order, domain) in enumerate(queue):
+            say(f"\n[{order}] {domain}   (qolgan: {len(queue) - i})")
+            opener(domain)
+            while True:
+                key = ask("e / m / o (other), s — o'tkazib yuborish, q — chiqish: ").strip().lower()
+                if key in CODE_KEYS or key in ("s", "q"):
+                    break
+                say("  noma'lum javob")
+            if key == "q":
+                return {"coded": done, "skipped": len(skipped) + len(queue) - i, "quit": True}
+            if key == "s":
+                skipped.append((order, domain))
+                continue
+            criterion = ""
+            while not criterion.strip():
+                criterion = ask("  criterion: ")
+            note = ask("  note (ixtiyoriy): ")
+            set_code(path, order, CODE_KEYS[key], criterion, note)
+            done += 1
+        skipped_total = len(skipped)
+        if not skipped or ask(f"\n{len(skipped)} ta o'tkazib yuborilgan. Qaytaylikmi? (y/n): "
+                              ).strip().lower() != "y":
+            break
+        queue = skipped
+    return {"coded": done, "skipped": skipped_total if queue else 0, "quit": False}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("command", choices=("order", "coding"))
+    ap.add_argument("command", choices=("order", "coding", "code"))
     ap.add_argument("dir", type=Path, help="research/uz100")
     ap.add_argument("--upto", type=int, default=FIRST_BATCH,
                     help=f"EM tartibidagi oxirgi o'rin (birinchi partiya {FIRST_BATCH}, "
@@ -158,6 +240,14 @@ def main(argv=None) -> int:
             print(f"{path}: sha256={digest}")
             print("hajmlar:", {s: v["size"] for s, v in o["sectors"].items()},
                   "python", o["python"])
+        elif args.command == "code":
+            try:
+                r = code_session(args.dir)
+            except (KeyboardInterrupt, EOFError):
+                print("\nto'xtatildi (kiritilgan javoblar saqlangan)")
+                return 0
+            left = sum(is_blank(x) for x in read_coding(args.dir / "coding.csv"))
+            print(f"\nkodlandi: {r['coded']}; bo'sh qoldi: {left}")
         else:
             path, before, after = write_coding(args.dir, args.upto)
             print(f"{path}: {before} -> {after} qator")
