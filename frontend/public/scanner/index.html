@@ -171,10 +171,13 @@
           funksiyalar); mavjud bo'lmagan domenga yo'naltiruvchi open-redirect sinovi; standart
           tizim faylini (<code>/etc/passwd</code>, <code>win.ini</code>) o'qishga urinuvchi
           path-traversal sinovlari; faqat 3 soniyalik kechikish so'raydigan OS buyruq sinovlari.
-          Sinovlar ma'lumotni olib chiqish yoki yozish uchun mo'ljallanmagan va javob mazmuni
-          saqlanmaydi; ammo zaif tizimda doim rost SQL sharti so'rovni mo'ljallangandan ko'proq
-          yozuvlarga tatbiq etishi, kechikish funksiyasi esa har bir yozuv uchun alohida ishlab,
-          3 soniyadan ancha uzoq davom etishi mumkin. Shuning uchun bu rejim faqat operatorga
+          Sinovlar ma'lumotni olib chiqish yoki yozish uchun mo'ljallanmagan, javob mazmuni
+          saqlanmaydi. SQL shartlari asl qiymatga <code>AND</code> bilan qo'shiladi, shuning uchun
+          so'rov u allaqachon tanlagan yozuvlardan kengaymaydi. Bitta istisno bor: SQL Server
+          uchun alohida kechikish buyrug'i. U ham faqat kutadi va bir marta bajariladi. Shunga
+          qaramay, zaif tizimda parametr ma'lumotni o'zgartiradigan so'rovga tushsa, o'sha so'rov
+          baribir bajariladi. Kechikish funksiyasi esa har bir tekshirilgan yozuv uchun ishlashi
+          mumkin, shuning uchun sinov 3 soniyadan uzoq davom etishi mumkin. Shuning uchun bu rejim faqat operatorga
           sinash uchun ruxsat berilgan tizimlar uchun mo'ljallangan. Soniyasiga ko'pi bilan 2 ta (hech
           qachon 5 tadan oshmaydi), bir vaqtda bitta ulanish, bir skanda standart holda 150 ta
           so'rov (hech qachon 500 tadan oshmaydi). Server <code>429</code> yoki <code>503</code>
@@ -230,10 +233,13 @@
           functions that request a 3-second delay); open-redirect probes pointing to a
           non-existent domain; path-traversal probes that try to read a standard system file
           (<code>/etc/passwd</code>, <code>win.ini</code>); and OS-command probes that only
-          request a 3-second delay. The probes are not designed to extract or write data and
-          response contents are not stored, but on a vulnerable system an always-true SQL
-          condition can apply a query to more rows than intended, and a delay function may run
-          once per row and take much longer than 3 seconds. This mode is meant only for systems
+          request a 3-second delay. The probes are not designed to extract or write data, and
+          response contents are not stored. SQL conditions are appended to the original value
+          with <code>AND</code>, so they do not widen a query beyond the rows it already selects.
+          One exception is a separate delay statement for SQL Server, which only waits and runs
+          once. On a vulnerable system, however, if the parameter feeds a statement that changes
+          data, that statement still runs, and a delay function may run once per examined row,
+          so a probe can take longer than 3 seconds. This mode is meant only for systems
           the operator is authorized to test. 2 requests per second
           by default (hard
           cap 5), one connection at a time,

@@ -111,21 +111,26 @@ describe('/scanner statik sahifasi', () => {
     }
     expect(uz).toMatch(/ochiq-qolgan xizmat fayllari/);
     expect(uz).toMatch(/mazmuni hech qachon saqlanmaydi/);
-    // A2 (--active-vuln): payload oilalari va kechikish kodga mos; F3 (SQL OR-payloadlari)
-    // tuzatilmaguncha "ma'lumotni o'zgartirmaydi" deyilmaydi (discrepancies.md D2).
+    // A2 (--active-vuln): payload oilalari va kechikish kodga mos. F3 dan keyin (SQL shartlari
+    // AND bilan) ham "ma'lumotni o'zgartirmaydi" deyilmaydi: ma'lumot o'zgartiradigan so'rov
+    // baribir bajariladi, kechikish tanlangan har yozuv uchun ishlaydi.
     const uzN = uz.replace(/\s+/g, ' ');
     const enN = en.replace(/\s+/g, ' ');
     for (const t of ['<code>--active-vuln</code>', 'zararsiz aks etish belgisi',
       'doim rost va doim yolg\'on shartlar', '3 soniyalik kechikish so\'raydigan funksiyalar',
       'mavjud bo\'lmagan domenga', '<code>/etc/passwd</code>, <code>win.ini</code>',
-      'faqat 3 soniyalik kechikish so\'raydigan OS buyruq', '3 soniyadan ancha uzoq',
+      'faqat 3 soniyalik kechikish so\'raydigan OS buyruq', '<code>AND</code> bilan qo\'shiladi',
+      'SQL Server uchun alohida kechikish buyrug\'i', 'bir marta bajariladi',
+      'so\'rov baribir bajariladi', 'har bir tekshirilgan yozuv', '3 soniyadan uzoq',
       'ruxsat berilgan tizimlar uchun']) {
       expect(uzN).toContain(t);
     }
     for (const t of ['<code>--active-vuln</code>', 'harmless reflection marker',
       'always-true and always-false conditions', 'request a 3-second delay',
       'non-existent domain', '<code>/etc/passwd</code>, <code>win.ini</code>',
-      'OS-command probes that only request a 3-second delay', 'much longer than 3 seconds',
+      'OS-command probes that only request a 3-second delay', 'with <code>AND</code>',
+      'separate delay statement for SQL Server', 'only waits and runs once',
+      'that statement still runs', 'once per examined row', 'longer than 3 seconds',
       'authorized to test']) {
       expect(enN).toContain(t);
     }
@@ -140,8 +145,12 @@ describe('/scanner statik sahifasi', () => {
     expect(rules).toContain('"/.env"');
     expect(rules).toMatch(/MAX_EXPOSED_PATHS = 15/);
     expect(rules).toMatch(/SQL_SLEEP_SECONDS = 3\b/);
-    expect(rules).toContain(`("mysql", "' OR SLEEP(3)-- -")`);
-    expect(rules).toContain(`BOOLEAN_TRUE = ("' OR '1'='1"`);           // F3 hali ochiq
+    // F3: doim-rost va vaqt shartlari AND bilan (OR yo'q) — sahifadagi AND jumlasi shunga tayanadi
+    expect(rules).toContain(`("mysql", "' AND SLEEP(3)-- -")`);
+    expect(rules).toContain(`BOOLEAN_TRUE = ("' AND '1'='1"`);
+    expect(rules).not.toMatch(/^BOOLEAN_TRUE = .*\bOR\b/m);
+    // sahifadagi "SQL Server istisnosi": yagona stacked vaqt yozuvi sqlserver
+    expect(rules).toContain('("sqlserver", "\'; WAITFOR');
     expect(rules).toContain('OPEN_REDIRECT_PROBE_HOST = "sgk-probe.invalid"');
     expect(rules).toContain('("linux", "../../../../etc/passwd")');
     expect(rules).toMatch(/\\windows\\win\.ini/);
