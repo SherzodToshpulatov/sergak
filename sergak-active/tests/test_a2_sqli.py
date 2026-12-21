@@ -137,6 +137,38 @@ def h_jitter(value, clock):         # shubhali (5xx), lekin sleep ishlamaydi -> 
 
 # --- error-based --------------------------------------------------------------------
 
+@pytest.mark.parametrize("body, expected", [
+    # v1 post-hoc FN-2: Juice Shop (Sequelize/node) qavssiz shakli
+    (b'Error: SQLITE_ERROR: near "\'%\'": syntax error', "sqlite"),
+    # qavsli shakl (JDBC drayverlari)
+    (b"[SQLITE_ERROR] SQL error or missing database (unrecognized token)", "sqlite"),
+    # mavjud SQLite imzolari saqlangan
+    (b"sqlite3.OperationalError: unrecognized token", "sqlite"),
+    (b"System.Data.SQLite.SQLiteException (0x80004005)", "sqlite"),
+    # SQLite'siz umumiy "syntax error" — mos KELMAYDI
+    (b"Parse error: syntax error, unexpected '}' in /var/www/index.php on line 3", None),
+    (b"<html>JSON syntax error in request body</html>", None),
+    (b"<html>SQLITE_ERRORS_TOTAL metric page</html>", None),
+])
+def test_v2_sqlite_error_signature(body, expected):
+    """v2 prereg §4.5: SQLITE_ERROR qavsli va qavssiz; umumiy 'syntax error' yo'q."""
+    assert rules.sql_error_signature(body) == expected
+
+
+def test_v2_sqlite_error_gives_medium_without_time_payload(clock):
+    """Juice Shop shakli: tirnoq -> 500 + qavssiz SQLITE_ERROR -> error usuli, medium.
+    SQLite uchun vaqt payloadi qo'shilmagan."""
+    def h_sqlite(value, clock):
+        clock.t += 0.02
+        if "'" in value:
+            return html(b'Error: SQLITE_ERROR: near "\'%\'": syntax error', status=500)
+        return html(b"<html>mahsulotlar</html>")
+    s, t, _ = run_sqli(clock, {"/p": h_sqlite})
+    p = by_param(s.sqli)["v"]
+    assert p.error_signature == "sqlite" and "error" in p.methods and p.confidence == "medium"
+    assert not any("sqlite" in db for db, _ in rules.TIME_PAYLOADS)
+
+
 def test_error_signature_is_medium_confidence(clock):
     s, t, _ = run_sqli(clock, {"/p": h_error})
     p = by_param(s.sqli)["v"]

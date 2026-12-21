@@ -49,6 +49,12 @@ regular expressions for well-known error strings (for example
 `Unclosed quotation mark after the character string`, `sqlite3.OperationalError`,
 `SQLSTATE[`). Only the signature name is stored.
 
+**v2 (prereg §4.5).** `sqlite` matches the result code `SQLITE_ERROR` both bracketed
+(`[SQLITE_ERROR]`, JDBC drivers) and bare (`SQLITE_ERROR:`, node/Sequelize, the v1
+post-hoc FN-2 shape); the earlier SQLite signatures are kept. A generic `syntax error`
+without a SQLite token is **not** a signature, and no SQLite time payload was added
+(`tests/test_a2_sqli.py::test_v2_sqlite_error_signature`).
+
 ### Boolean comparison (`boolean_consistent`)
 
 ```text

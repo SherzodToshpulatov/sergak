@@ -330,8 +330,11 @@ SQL_ERROR_SIGNATURES = (
     ("sqlserver", re.compile(r"Microsoft OLE DB Provider for SQL Server|\[Microsoft\]\[ODBC "
                              r"SQL Server|Unclosed quotation mark after the character string"
                              r"|Incorrect syntax near", _SQL)),
+    # v2 (prereg §4.5): SQLITE_ERROR natija kodi qavsli ([SQLITE_ERROR], JDBC) va qavssiz
+    # (SQLITE_ERROR:, node/Sequelize) shaklda; mavjud imzolar saqlangan. Umumiy "syntax
+    # error" QO'SHILMAGAN (FP xavfi); SQLite uchun vaqt payloadi yo'q (AD-7).
     ("sqlite", re.compile(r"SQLiteException|SQLite3::|sqlite3\.OperationalError"
-                          r"|SQLite/JDBCDriver|\[SQLITE_ERROR\]", _SQL)),
+                          r"|SQLite/JDBCDriver|\bSQLITE_ERROR\b", _SQL)),
     ("odbc_generic", re.compile(r"\bSQLSTATE\[|Dynamic SQL Error|System\.Data\.SqlClient"
                                 r"\.SqlException|java\.sql\.SQLException", _SQL)),
 )
