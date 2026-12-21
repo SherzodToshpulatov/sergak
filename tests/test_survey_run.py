@@ -137,3 +137,20 @@ def test_run_wave_refuses_incomplete_preflight(tmp_path):
     with pytest.raises(sr.RunError):
         sr.run_wave(base, 1, {"city": "C"}, tmp_path / "p.json", sergak_runner=Runner({}),
                     obs_runner=Runner({}), sleep=lambda x: None)
+
+
+def test_canary_abort_still_writes_metadata_and_resumes(tmp_path):
+    base = make_base(tmp_path)
+    sg = Runner({"shop.example.uz": [proc(5, "", "canary yiqildi")]})
+    obs = Runner({h: [proc(0, obs_json())] for h in ("f.example.uz", "shop.example.uz", "g.example.uz")})
+    with pytest.raises(sr.RunError):
+        sr.run_wave(base, 1, {"city": "C"}, tmp_path / "p.json", sergak_runner=sg,
+                    obs_runner=obs, sleep=lambda x: None)
+    meta = json.loads((base / "wave1" / "metadata.json").read_text())
+    assert "aborted" in meta["sessions"][0] and "finished" not in meta
+    assert len((base / "wave1" / "progress.jsonl").read_text().splitlines()) == 1
+    s = sr.run_wave(base, 1, {"city": "C"}, tmp_path / "p.json", sergak_runner=Runner({}),
+                    obs_runner=obs, sleep=lambda x: None)
+    assert s["processed"] == 3
+    meta = json.loads((base / "wave1" / "metadata.json").read_text())
+    assert len(meta["sessions"]) == 2 and meta["finished"]

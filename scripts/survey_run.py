@@ -240,29 +240,34 @@ def run_wave(base: Path, wave: int, vantage: dict, panel_path: Path, *,
     session = {"started": now(), "vantage": vantage, **(meta_extra or {})}
     meta["sessions"].append(session)
 
-    first = True
-    for u in units:
-        if u["host"] in done:
-            continue
-        rec = {"host": u["host"], "sector": u["sector"], "main": u["main"], "panel": u["panel"]}
-        if u["host"] in optout:
-            rec.update(status="opt-out", at=now())
-        else:
-            if not first:
-                pause = PAUSE + rng.uniform(0, JITTER)
-                sleep(pause)
-                rec["pause_s"] = round(pause, 2)
-            first = False
-            rec["sergak"] = run_sergak(u, wave_dir, vantage["city"], sergak_runner)
-            obs_info, clean = run_observatory(u["host"], obs_runner)
-            rec["observatory"] = obs_info
-            if clean is not None:
-                with (wave_dir / "observatory.jsonl").open("a", encoding="utf-8") as fh:
-                    fh.write(json.dumps({"host": u["host"], "result": clean}, ensure_ascii=False) + "\n")
-            rec["status"] = "done"
-        with progress.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-        done[u["host"]] = rec
+    aborted = None
+    try:
+        first = True
+        for u in units:
+            if u["host"] in done:
+                continue
+            rec = {"host": u["host"], "sector": u["sector"], "main": u["main"], "panel": u["panel"]}
+            if u["host"] in optout:
+                rec.update(status="opt-out", at=now())
+            else:
+                if not first:
+                    pause = PAUSE + rng.uniform(0, JITTER)
+                    sleep(pause)
+                    rec["pause_s"] = round(pause, 2)
+                first = False
+                rec["sergak"] = run_sergak(u, wave_dir, vantage["city"], sergak_runner)
+                obs_info, clean = run_observatory(u["host"], obs_runner)
+                rec["observatory"] = obs_info
+                if clean is not None:
+                    with (wave_dir / "observatory.jsonl").open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps({"host": u["host"], "result": clean}, ensure_ascii=False) + "\n")
+                rec["status"] = "done"
+            with progress.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            done[u["host"]] = rec
+    except RunError as e:
+        aborted = e
+        session["aborted"] = str(e)
 
     session["finished"] = now()
     if len(done) == len(units):
@@ -281,6 +286,8 @@ def run_wave(base: Path, wave: int, vantage: dict, panel_path: Path, *,
         "canaries": canary_summary(wave_dir / "attempts.jsonl"),
     })
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if aborted is not None:
+        raise aborted                    # metadata yozilgandan keyin (to'xtash ham qayd etiladi)
     return summarize(list(done.values()), len(units))
 
 
