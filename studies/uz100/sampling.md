@@ -328,3 +328,28 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
     to'liq natija 56/57 va 35/35; Observatory muvaffaqiyatli 57/57 va 35/35. Oynalar
     sektor tarkibi bo'yicha farq qiladi, shuning uchun bu farqlar DNS uzilishiga
     bog'lanmaydi.
+- **2026-12-22: 1-to'lqinda Sergak natijasi yo'q birlik** (ballarga qaramasdan). Panel
+  birligi P08 (sektor `other`, asosiy tanlovda emas): 09:49–09:50 UTC da SPF so'rovida
+  4 urinishning hammasida vaqt tugadi, yakuniy natija to'liq emas. To'liq bo'lmagan skan
+  research pool'ga yozilmaydi (`sergak/research.py:98`, dizayn bo'yicha), shuning uchun
+  bu birlikda 1-to'lqin Sergak natijasi yo'q; Observatory natijasi bor. Birlik qayta skan
+  qilinmaydi.
+- **2026-12-22: mavjud birliklar bilan tahlil qoidasi** (`analysis-plan.md` ga umumiy).
+  Har to'lqin o'zida mavjud birliklar bilan alohida tahlil qilinadi. Birlik biror
+  to'lqinda (Sergak yoki Observatory natijasi) yo'q bo'lsa, u shu natijani talab qiladigan
+  juftlangan tahlillardan — to'lqinlararo va Sergak–Observatory — chiqariladi. Chiqarilgan
+  birliklar soni sababi bilan hisobotda beriladi.
+- **2026-12-22: DNS uzilishi bo'yicha sezgirlik tekshiruvi.** 1-to'lqindagi quyidagi
+  birliklar 2-to'lqin natijalari bilan solishtiriladi: uzilishdan oldingi oxirgi
+  muvaffaqiyatli canary bilan skan qilingan M birligi (09:39:56 UTC); uzilishda to'xtagan
+  va 09:41:36 da qayta skan qilingan M birligi; 1-to'lqinda `http_tls_verified = false`
+  bo'lgan 3 birlik (hammasi T). Bu faqat barqarorlik qaydi: natijasi hisobotda alohida
+  beriladi, 1-to'lqin ma'lumotlari o'zgartirilmaydi va birliklar tahlildan chiqarilmaydi.
+- **2026-12-22: sanitize xatosi qayta urinish qoidasiga kiradi** (§9, sanitize mezoni).
+  `sanitize()` kutilmagan `set-cookie` turini (satr ham, ro'yxat ham emas) uchratsa,
+  `scripts/survey_run.py::observatory_once` buni ushlaydi va urinishni sanitize
+  muvaffaqiyatsizligi deb jurnalga yozadi (vaqt, chiqish kodi, xato matni); skript
+  to'xtamaydi va Observatory qayta urinish qoidasi qo'llanadi. Avval bu holatda skript
+  urinishni yozmasdan to'xtardi; 1-to'lqinda bu holat uchramagan. O'lchov qiymatlari va
+  boshqa mantiq o'zgarmagan. Test:
+  `tests/test_survey_run.py::test_unexpected_set_cookie_type_is_a_logged_failure_and_retried`.

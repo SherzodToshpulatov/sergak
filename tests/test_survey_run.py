@@ -160,6 +160,26 @@ def test_canary_abort_still_writes_metadata_and_resumes(tmp_path):
     assert len(meta["sessions"]) == 2 and meta["finished"]
 
 
+def test_unexpected_set_cookie_type_is_a_logged_failure_and_retried():
+    """sanitize() ValueError (set-cookie satr ham, ro'yxat ham emas): skript to'xtamaydi,
+    urinish muvaffaqiyatsiz deb (vaqt, chiqish kodi, xato) yoziladi va qayta uriniladi."""
+    odd = json.dumps({"scan": {"grade": "B", "algorithmVersion": 4,
+                               "responseHeaders": {"set-cookie": 12345}}})
+    waits = []
+    r = Runner({"x.example.uz": [proc(0, odd), proc(0, obs_json())]})
+    info, clean = sr.run_observatory("x.example.uz", r, sleep=waits.append)
+    assert info["ok"] and clean is not None and info["retries"] == 1 and waits == [10.0]
+    first = info["tries"][0]
+    assert first["ok"] is False and first["exit"] == 0 and first["at"]
+    assert first["error"].startswith("sanitize xatosi") and "set-cookie" in first["error"]
+
+    # hamma urinishda shunday bo'lsa — 4 urinish, natija yo'q, istisno chiqmaydi
+    info, clean = sr.run_observatory("x.example.uz", Runner({"x.example.uz": [proc(0, odd)]}),
+                                     sleep=lambda x: None)
+    assert clean is None and not info["ok"] and info["retries"] == 3
+    assert all(t["error"].startswith("sanitize xatosi") for t in info["tries"])
+
+
 def test_observatory_succeeds_on_retry():
     r = Runner({"x.example.uz": [proc(1, "", "The site seems to be down."), proc(0, obs_json())]})
     info, clean = sr.run_observatory("x.example.uz", r, sleep=lambda x: None)

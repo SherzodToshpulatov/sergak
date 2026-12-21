@@ -152,8 +152,15 @@ def observatory_once(host: str, runner=subprocess.run) -> tuple[dict, dict | Non
         from sergak.collectors.http import redact_url
         info.update(ok=False, error=redact_url((p.stderr or p.stdout or "").strip()[-300:]))
         return info, None
-    clean = so_obs.sanitize(raw)
-    check = check_sanitized(clean)
+    try:
+        clean = so_obs.sanitize(raw)
+        check = check_sanitized(clean)
+    except ValueError as e:
+        # Kutilmagan set-cookie turi (satr ham, ro'yxat ham emas): sanitize muvaffaqiyatsiz.
+        # Skript to'xtamaydi — urinish jurnalga yoziladi va qayta urinish qoidasi qo'llanadi
+        # (§13, 2026-12-21). Natija yozilmaydi.
+        info.update(ok=False, error=f"sanitize xatosi — natija yozilmadi: {e}"[:300])
+        return info, None
     info.update(ok=check["ok"], sanitize=check, grade=clean["scan"].get("grade"),
                 algorithm_version=clean["scan"].get("algorithmVersion"))
     if not check["ok"]:
