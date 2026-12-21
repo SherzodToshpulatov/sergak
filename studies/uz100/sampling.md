@@ -227,6 +227,10 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   davlat saytlarini va portalni ifodalaydi, portal ichidagi tashkilotlar sonini emas.
 - Bitta vantage, bitta kun (har to'lqin): mintaqaviy CDN yoki geo-bloklash farqlari
   qamralmaydi.
+- T freymi manbasi (OTM ro'yxati) ro'yxatning yangilangan sanasini ko'rsatmaydi (na
+  sahifada, na u foydalanadigan API javobida; 2026-12-21 tekshirildi). Freym holati faqat
+  yuklab olingan vaqt (`sources.json`) bilan aniqlanadi; ro'yxatdagi kechikish (yangi
+  yoki yopilgan tashkilotlar) baholanmaydi.
 
 ## 13. Protokoldan chetga chiqishlar
 
@@ -252,3 +256,12 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   faylda, panel fayli o'zgarmaydi); topilmasa sektor o'zgarishi shu bo'limga yoziladi.
 - **2026-12-21: §11 matni yangilandi.** "skandan oldin `studies/uz100/` ni tekshiradigan
   qadam qo'shiladi" jumlasi eskirgan edi: qadam 8a0823d da qo'shilgan (boshlash sharti (e)).
+- **2026-12-21: E/M tartibi (§6, §7 aniqligi).** E va M umumiy Tranco freymidan olinadi,
+  sektori kodlashdan oldin noma'lum. EM freymi bitta tartibda
+  `random.Random("20261220:EM")` bilan aralashtiriladi; domenlar shu tartibda kodlanadi;
+  E va M saytlari shu tartibdagi o'rni bo'yicha o'z sektoriga tanlanadi (§7). F va T — o'z
+  seed'i bilan, §6 bo'yicha.
+- **2026-12-21: E/M kodlash partiyalar bilan** (§4, §7). EM tartibidagi birinchi 150 domen
+  kodlanadi, keyin preflight qilinadi; biror sektorda (E yoki M) 20 ta to'lmasa — tartibdagi
+  keyingi partiya (50 tadan) kodlanadi va preflight qilinadi. Preflight natijasini
+  ko'rgandan keyin avval berilgan kodlar o'zgartirilmaydi.
