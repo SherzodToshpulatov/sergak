@@ -16,6 +16,7 @@ docs.aws.amazon.com           # x-amzn-waf-action hujjati (rules-v2.4)
 securityheaders.com           # oldingi o'lchovning vositasi (iqtibos)
 ssl_client_socket_impl.cc     # Chromium manba fayli nomi (.cc — TLD), hostname emas
 survey_observatory.py         # loyiha skripti nomi (.py — TLD), hostname emas
+survey_run.py                 # loyiha skripti nomi (.py — TLD), hostname emas
 
 [illustrative]
 example.uz                    # §1 dagi birlik ta'rifi misoli

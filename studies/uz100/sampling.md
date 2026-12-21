@@ -276,3 +276,10 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   `coding.csv` da `sector = other`, `criterion = "ochilmadi"`. Qator tartibda qoladi (tartib
   o'zgarmaydi), preflight u domenni so'ramaydi; soni hisobotda alohida beriladi.
   1-partiyada: 25 ta.
+- **2026-12-21: Observatory lokal o'rnatmadan** (§9). `npx @mdn/mdn-http-observatory@1.7.2`
+  o'rniga o'sha 1.7.2 versiya `tools/observatory/` da lockfile bilan o'rnatilgan
+  (`package-lock.json` SHA-256 `9121e2bea1d180c65111809c975c99b09e5782b1e8eb202fa9eda197c15febb0`)
+  va uning CLI'si ishlatiladi: har ishga tushirishda paket qayta yuklanmaydi, bog'liqliklar
+  va CA to'plami qotgan. Buyruq argumenti va `RETRIEVER_USER_AGENT` §9 dagidek. Run skripti:
+  `scripts/survey_run.py`; Sergak'ning o'z research pauzasi (`batch_pause` 5 s + 0–1 s)
+  qayta urinishlar orasida ham qo'llanadi.
