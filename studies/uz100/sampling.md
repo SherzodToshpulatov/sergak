@@ -265,3 +265,9 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   kodlanadi, keyin preflight qilinadi; biror sektorda (E yoki M) 20 ta to'lmasa — tartibdagi
   keyingi partiya (50 tadan) kodlanadi va preflight qilinadi. Preflight natijasini
   ko'rgandan keyin avval berilgan kodlar o'zgartirilmaydi.
+- **2026-12-21: ikkinchi kodlovchi har partiyada** (§4 "kamida 20%"). Har E/M kodlash
+  partiyasidan (F/G/T freymidagi, oldindan `other` qilingan domenlardan tashqari) ceil(20%)
+  domen tasodifiy tanlanadi: 1-partiya seed `"20261220:coder2"`, keyingilari
+  `"20261220:coder2:<partiya raqami>"`. Tanlov asosiy kodlovchining kodlariga bog'liq emas,
+  oldingi partiyalar tanlovi o'zgarmaydi; ikkinchi kodlovchi asosiy kodlarni ko'rmaydi.
+  Cohen κ barcha partiyalar bo'yicha birgalikda hisoblanadi.
