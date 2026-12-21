@@ -330,4 +330,32 @@ sahifasi qolgan cheklov (§9).
 
 ## 14. Rejadan chetga chiqishlar
 
-(Hozircha yo'q.)
+- **2026-12-21 (1-to'lqindan oldin): sertifikat xatosi bor skanlar** (`http_tls_verified =
+  false`). Qoidalar o'zgarmaydi (`rules-v2.4`).
+  - **(a) Asosiy tahlil — `rules-v2.4` ning hozirgi baholashi.** Skan `valid` bo'lib qoladi
+    (`valid` faqat status ≥ 400 yoki challenge sahifasiga bog'liq). Sarlavhalar tekshiruvsiz
+    ulanishda olingan javobdan odatdagidek o'lchanadi. `tls_cert` xato turi bo'yicha: q = 0 —
+    muddati o'tgan, hali amal qilmaydi, bekor qilingan, xost mos kelmaydi, o'z-o'zidan
+    imzolangan, ishonchsiz ildiz CA, AIA bilan ham qurilmaydigan zanjir; q = 0.5 — to'liq
+    bo'lmagan zanjir, AIA orqali ishonchli ildizgacha quriladi. Brauzer sertifikat xatosini
+    ko'radigan holatda HSTS q = 0 (RFC 6797 §8.1; `rules-v2.0` dan beri). AIA'ni tekshirib
+    bo'lmasa, `tls_cert` va HSTS `NOT_MEASURED` — skan `complete = false`, asosiy to'plamga
+    kirmaydi (§1) va sanaladi. `valid` va `complete` bo'lgan skanlar asosiy to'plamda qoladi:
+    sertifikat xatosi o'lchash xatosi emas, saytning haqiqiy holati.
+  - **(b) Sezgirlik — RFC 6797 talqinisiz:** shu skanlarda HSTS faqat sarlavha qiymati
+    bo'yicha qayta hisoblanadi (tahlil darajasida, qoidalar o'zgarmaydi); natija asosiy
+    xulosaning shu talqinga qanchalik bog'liqligini ko'rsatadi.
+  - **(c) Sezgirlik — shu skanlarsiz:** O1–O3 `http_tls_verified = false` skanlarsiz qayta
+    hisoblanadi.
+  - Hisobotda shu skanlar soni sektorlar va xato turi (`verify_code`) bo'yicha. Xulosa (a)
+    bo'yicha; (b) va (c) asosiy natijadan farqi bilan ko'rsatiladi.
+- **2026-12-21 (1-to'lqindan oldin): panelning yangi o'lchovi yaroqliligi** (§8).
+  - Yangi skani `valid = false` bo'lgan panel sayti bo'ylama asosiy tahlilga kirmaydi; u
+    yaroqsizlar qatorida `new_invalid` bayrog'i va sababi bilan tavsifiy ilovada. P03
+    preflight'da challenge sahifasini qaytardi; 1-to'lqin skanida ham shunday bo'lsa, P03
+    `new_invalid: challenge` bilan shu qatorga tushadi.
+  - P12: eski Sₙ `not_measured` edi (server RFC 5746 ni qo'llamagan); yangi preflight'da
+    server uni qo'llaydi (legacy TLS yo'q). O'tish jadvalida alohida qator: "eski
+    o'lchanmagan → yangi o'lchandi (server TLS sozlamasi o'zgargan)" — sayt o'zgarishi,
+    metodika emas. Eski `not_measured` bayrog'i saqlanadi, shuning uchun P12 juft
+    taqqoslashga (ΔS, ΔE) kirmaydi.
