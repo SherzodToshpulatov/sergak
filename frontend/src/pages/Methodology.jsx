@@ -97,9 +97,8 @@ export default function Methodology() {
       </section>
 
       <p className="band band-page meth-scanner">
-        Mas’uliyatli oshkor qilish tartibi, shuningdek skaner saytga qanday so‘rovlar yuborishi va
-        tadqiqotdan chiqish tartibi <a href="/scanner#oshkor-qilish">sergak.dev/scanner</a> sahifasida
-        e’lon qilingan.
+        Skaner saytga qanday murojaat qilishi, natijalar qanday anonimlashtirilishi va saytni chiqarish
+        tartibi: <a href="/scanner">sergak.dev/scanner</a>
       </p>
     </article>
   );
