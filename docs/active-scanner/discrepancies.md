@@ -18,6 +18,7 @@ documentation work.
 | [D9](#d9-help-text-and-readme-omissions) | Help/README omissions | low |
 | [D10](#d10-design-records-describe-unimplemented-or-partial-features) | AD-11, AD-13, AD-17 | low |
 | [D11](#d11-outdated-module-docstrings-and-dead-code) | Stale docstrings, unused payloads | low |
+| [D12](#d12-postgresql-time-entry-is-a-type-error) | PostgreSQL time entry cannot delay | low |
 
 ## D1. A2 opt-in does not strictly require `--i-understand`
 
@@ -186,3 +187,18 @@ in the same change as the schema version.
 - `rules.response_fingerprint` computes a SHA-1 prefix that `boolean_consistent` never
   compares.
 - `sergak_active/probes/__init__.py` is an empty skeleton.
+
+## D12. PostgreSQL time entry is a type error
+
+- **Source:** `rules/__init__.py::TIME_PAYLOADS`, entry `postgres`. The entry combines the
+  original value's predicate with `pg_sleep(3)` by a logical operator (`AND` since F3,
+  `OR` before). In PostgreSQL `pg_sleep` returns `void`, and a logical operator needs a
+  `boolean` operand, so the statement is expected to fail with a type error instead of
+  sleeping, with either operator.
+- **Consequence:** the PostgreSQL time-based stage has probably never produced a delay;
+  a PostgreSQL target can reach A2.2 only through the error-based or boolean stages.
+  Found while checking F3 (A2 v2 Faza 1); F3 did not change this behaviour.
+- **Status:** `UNVERIFIED` against a real PostgreSQL server (follows from the function's
+  return type). No effect on the A2 testbed: its targets use MySQL/MariaDB and SQLite.
+  Outside the v2 pre-registration (`testbed/docs/v2-preregistration.md`); **v3
+  candidate**. Not fixed in v2.
