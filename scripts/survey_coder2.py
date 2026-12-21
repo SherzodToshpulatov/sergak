@@ -139,7 +139,7 @@ def kappa(base: Path) -> dict:
     if not second or [[int(r["order"]), r["domain"]] for r in second] != all_rows(meta):
         raise Coder2Error("coding_coder2.csv qatorlari coder2_sample.json ro'yxatidan farq qiladi")
     first = {r["order"]: r for r in so.read_coding(base / "coding.csv")}
-    a, b = [], []
+    a, b, unreachable = [], [], 0
     for r in second:
         p = first.get(r["order"])
         if p is None or p["domain"] != r["domain"]:
@@ -147,10 +147,14 @@ def kappa(base: Path) -> dict:
         for who, x in (("asosiy", p), ("ikkinchi", r)):
             if x["sector"] not in CATEGORIES:
                 raise Coder2Error(f"{r['order']}-qator: {who} kodlovchi kodi yo'q yoki noto'g'ri")
+        if so.UNREACHABLE_CRITERION in (p["criterion"].strip(), r["criterion"].strip()):
+            unreachable += 1            # birortasi "ochilmadi": mazmun bo'yicha kodlanmagan
+            continue
         a.append(p["sector"])
         b.append(r["sector"])
     confusion = {f"{x}|{y}": c for (x, y), c in sorted(Counter(zip(a, b)).items())}
-    return {"batches": len(meta["batches"]), "n": len(a), "kappa": round(cohen_kappa(a, b), 4),
+    return {"batches": len(meta["batches"]), "sampled": len(second),
+            "excluded_unreachable": unreachable, "n": len(a), "kappa": round(cohen_kappa(a, b), 4),
             "agreement": round(sum(x == y for x, y in zip(a, b)) / len(a), 4),
             "confusion_primary|second": confusion}
 

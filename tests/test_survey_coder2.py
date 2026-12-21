@@ -125,3 +125,31 @@ def test_coding_command_samples_coder2_automatically(tmp_path):
     assert len(c2.load_meta(base / "coder2_sample.json")["batches"]) == 1
     assert so.main(["coding", str(base), "--upto", "42"]) == 0
     assert len(c2.load_meta(base / "coder2_sample.json")["batches"]) == 2
+
+
+def test_kappa_excludes_unreachable_rows(tmp_path):
+    base = setup(tmp_path)
+    [meta] = c2.sample(base)
+    sampled = {str(o) for o, _ in meta["rows"]}
+    rows = so.read_coding(base / "coding.csv")
+    first_unreach = None
+    for r in rows:
+        if so.is_blank(r):
+            if r["order"] in sampled and first_unreach is None:
+                first_unreach = r["order"]
+                so.set_code(base / "coding.csv", r["order"], "other", so.UNREACHABLE_CRITERION)
+            else:
+                so.set_code(base / "coding.csv", r["order"], "E", "savat")
+    second = list(csv.DictReader((base / "coding_coder2.csv").open()))
+    for i, r in enumerate(second):
+        if i == len(second) - 1 and r["order"] != first_unreach:
+            r.update(sector="other", criterion=so.UNREACHABLE_CRITERION)   # ikkinchi kodlovchi
+        else:
+            r.update(sector="other" if r["order"] == first_unreach else "E", criterion="x")
+    with (base / "coding_coder2.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=so.CODING_COLUMNS)
+        w.writeheader()
+        w.writerows(second)
+    r = c2.kappa(base)
+    assert (r["sampled"], r["excluded_unreachable"], r["n"]) == (6, 2, 4)
+    assert r["agreement"] == 1.0
