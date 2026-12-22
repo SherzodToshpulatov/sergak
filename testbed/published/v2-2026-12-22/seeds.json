@@ -1,0 +1,196 @@
+{
+  "schema": "sergak-testbed-seeds/1",
+  "testbed_version": "1.2.0",
+  "seeds": [
+    {
+      "id": "seed-juice-shop-search",
+      "target": "juice-shop-seeded",
+      "port": 3101,
+      "scan_url": "http://127.0.0.1:3101",
+      "url": "/rest/products/search?q=apple",
+      "endpoint": "/rest/products/search",
+      "parameters": [
+        "q"
+      ],
+      "cases": [
+        "juice-shop-search-q"
+      ]
+    },
+    {
+      "id": "seed-juice-shop-redirect",
+      "target": "juice-shop-seeded",
+      "port": 3102,
+      "scan_url": "http://127.0.0.1:3102",
+      "url": "/redirect?to=https%3A%2F%2Fgithub.com%2Fjuice-shop%2Fjuice-shop",
+      "endpoint": "/redirect",
+      "parameters": [
+        "to"
+      ],
+      "cases": [
+        "juice-shop-redirect-to"
+      ]
+    },
+    {
+      "id": "seed-dvwa-noauth-sqli",
+      "target": "dvwa-noauth-seeded",
+      "port": 8111,
+      "scan_url": "http://127.0.0.1:8111",
+      "url": "/vulnerabilities/sqli/?id=1&Submit=Submit",
+      "endpoint": "/vulnerabilities/sqli/",
+      "parameters": [
+        "id",
+        "Submit"
+      ],
+      "cases": [
+        "dvwa-modern-sqli-id"
+      ]
+    },
+    {
+      "id": "seed-dvwa-noauth-sqli-blind",
+      "target": "dvwa-noauth-seeded",
+      "port": 8112,
+      "scan_url": "http://127.0.0.1:8112",
+      "url": "/vulnerabilities/sqli_blind/?id=1&Submit=Submit",
+      "endpoint": "/vulnerabilities/sqli_blind/",
+      "parameters": [
+        "id",
+        "Submit"
+      ],
+      "cases": [
+        "dvwa-modern-sqli-blind-id"
+      ]
+    },
+    {
+      "id": "seed-dvwa-noauth-xss-r",
+      "target": "dvwa-noauth-seeded",
+      "port": 8113,
+      "scan_url": "http://127.0.0.1:8113",
+      "url": "/vulnerabilities/xss_r/?name=sergak",
+      "endpoint": "/vulnerabilities/xss_r/",
+      "parameters": [
+        "name"
+      ],
+      "cases": [
+        "dvwa-modern-xss-r-name"
+      ]
+    },
+    {
+      "id": "seed-dvwa-noauth-fi",
+      "target": "dvwa-noauth-seeded",
+      "port": 8114,
+      "scan_url": "http://127.0.0.1:8114",
+      "url": "/vulnerabilities/fi/?page=include.php",
+      "endpoint": "/vulnerabilities/fi/",
+      "parameters": [
+        "page"
+      ],
+      "cases": [
+        "dvwa-modern-fi-page"
+      ]
+    },
+    {
+      "id": "seed-dvwa-noauth-open-redirect",
+      "target": "dvwa-noauth-seeded",
+      "port": 8115,
+      "scan_url": "http://127.0.0.1:8115",
+      "url": "/vulnerabilities/open_redirect/source/low.php?redirect=info.php%3Fid%3D1",
+      "endpoint": "/vulnerabilities/open_redirect/source/low.php",
+      "parameters": [
+        "redirect"
+      ],
+      "cases": [
+        "dvwa-modern-open-redirect-redirect"
+      ]
+    },
+    {
+      "id": "seed-dvwa-noauth-brute",
+      "target": "dvwa-noauth-seeded",
+      "port": 8116,
+      "scan_url": "http://127.0.0.1:8116",
+      "url": "/vulnerabilities/brute/?username=admin&password=password&Login=Login",
+      "endpoint": "/vulnerabilities/brute/",
+      "parameters": [
+        "username",
+        "password",
+        "Login"
+      ],
+      "cases": [
+        "dvwa-modern-brute-username"
+      ]
+    },
+    {
+      "id": "seed-dvwa-auth-sqli",
+      "target": "dvwa-auth-seeded",
+      "port": 8121,
+      "scan_url": "http://127.0.0.1:8121",
+      "url": "/vulnerabilities/sqli/?id=1&Submit=Submit",
+      "endpoint": "/vulnerabilities/sqli/",
+      "parameters": [
+        "id",
+        "Submit"
+      ],
+      "cases": [
+        "dvwa-legacy-sqli-id"
+      ]
+    },
+    {
+      "id": "seed-dvwa-auth-sqli-blind",
+      "target": "dvwa-auth-seeded",
+      "port": 8122,
+      "scan_url": "http://127.0.0.1:8122",
+      "url": "/vulnerabilities/sqli_blind/?id=1&Submit=Submit",
+      "endpoint": "/vulnerabilities/sqli_blind/",
+      "parameters": [
+        "id",
+        "Submit"
+      ],
+      "cases": [
+        "dvwa-legacy-sqli-blind-id"
+      ]
+    },
+    {
+      "id": "seed-dvwa-auth-xss-r",
+      "target": "dvwa-auth-seeded",
+      "port": 8123,
+      "scan_url": "http://127.0.0.1:8123",
+      "url": "/vulnerabilities/xss_r/?name=sergak",
+      "endpoint": "/vulnerabilities/xss_r/",
+      "parameters": [
+        "name"
+      ],
+      "cases": [
+        "dvwa-legacy-xss-r-name"
+      ]
+    },
+    {
+      "id": "seed-dvwa-auth-fi",
+      "target": "dvwa-auth-seeded",
+      "port": 8124,
+      "scan_url": "http://127.0.0.1:8124",
+      "url": "/vulnerabilities/fi/?page=include.php",
+      "endpoint": "/vulnerabilities/fi/",
+      "parameters": [
+        "page"
+      ],
+      "cases": [
+        "dvwa-legacy-fi-page"
+      ]
+    },
+    {
+      "id": "seed-dvwa-auth-brute",
+      "target": "dvwa-auth-seeded",
+      "port": 8125,
+      "scan_url": "http://127.0.0.1:8125",
+      "url": "/vulnerabilities/brute/?username=admin&password=password&Login=Login",
+      "endpoint": "/vulnerabilities/brute/",
+      "parameters": [
+        "username",
+        "password",
+        "Login"
+      ],
+      "cases": [
+        "dvwa-legacy-brute-username"
+      ]
+    }
+  ]
+}
