@@ -257,6 +257,48 @@ def tool_versions() -> dict:
             "publicsuffixlist": version("publicsuffixlist")}
 
 
+# ---------- plagin tekshiruvi ----------
+
+# Sergak skanlari SERGAK ning muhitida ishlaydi, shuning uchun tekshiruv o'sha muhitning
+# Python'ida bajariladi (shu skriptni boshqa interpreter ishga tushirgan bo'lsa ham).
+_PLUGIN_PROBE = """
+import json
+from importlib.metadata import entry_points
+from sergak.checks.base import Phase
+from sergak.registry import ENTRY_POINT_GROUP, available_checks
+eps = [{"name": e.name, "value": e.value, "dist": e.dist.name if e.dist else None,
+        "version": e.dist.version if e.dist else None}
+       for e in entry_points(group=ENTRY_POINT_GROUP)]
+active = sorted(c.check_id for c in available_checks() if c.phase == Phase.ACTIVE)
+print(json.dumps({"entry_points": eps, "active_checks": active}))
+"""
+
+
+def plugin_state(python: Path | None = None, runner=subprocess.run) -> dict:
+    """SERGAK muhitidagi `sergak.checks` plaginlari va faol (ACTIVE) check'lar ro'yxati
+    (§13, 2026-12-22: o'lchov plaginsiz muhitda). Tekshirib bo'lmasa — RunError."""
+    python = python or SERGAK.parent / "python"
+    p = runner([str(python), "-I", "-c", _PLUGIN_PROBE], capture_output=True, text=True,
+               timeout=60, cwd=REPO)
+    try:
+        data = json.loads(p.stdout)
+    except (json.JSONDecodeError, TypeError):
+        data = None
+    if p.returncode != 0 or not isinstance(data, dict):
+        raise RunError(f"plagin tekshiruvi bajarilmadi ({python}): "
+                       f"{(p.stderr or p.stdout or '').strip()[-300:]}")
+    return {"python": str(python), "entry_points": data.get("entry_points", []),
+            "active_checks": data.get("active_checks", [])}
+
+
+def require_passive_only(state: dict) -> None:
+    """`sergak.checks` da faol check bo'lsa — to'lqin boshlanmaydi."""
+    if state["active_checks"]:
+        names = ", ".join(f"{e['dist']} {e['version']}" for e in state["entry_points"])
+        raise RunError(f"o'lchov muhitida faol check'lar bor ({len(state['active_checks'])} ta; "
+                       f"plaginlar: {names or 'nomaʼlum'}): plaginsiz venv'da ishga tushiring")
+
+
 # ---------- to'lqin ----------
 
 def load_done(path: Path) -> dict[str, dict]:
@@ -409,8 +451,14 @@ def main(argv=None) -> int:
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return 0
     vantage = {"city": args.city, "provider": args.provider, "network_type": args.network_type}
-    extra = {"git": git_state(), "tools": tool_versions(), "ipv6": ipv6_available(),
-             "resolver": resolver_info()}
+    try:
+        plugins = plugin_state()
+        require_passive_only(plugins)        # metadata yoki natija yozilishidan OLDIN
+    except RunError as e:
+        print(f"XATO: {e}", file=sys.stderr)
+        return 2
+    extra = {"git": git_state(), "tools": tool_versions(), "plugins": plugins,
+             "ipv6": ipv6_available(), "resolver": resolver_info()}
     try:
         s = run_wave(args.dir, args.wave, vantage, args.panel, meta_extra=extra)
     except RunError as e:

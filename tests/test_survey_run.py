@@ -215,3 +215,49 @@ def test_retry_observatory_for_failed_units_counts_previous_attempt(tmp_path):
     res = sr.retry_observatory(base, 1, obs3, sleep=lambda x: None)
     assert not res[0]["ok"] and len(res[0]["tries"]) == 4 and len(obs3.calls) == 3
     assert sr.load_done(base / "wave1" / "progress.jsonl")["g.example.uz"]["o5_excluded"]
+
+
+def _probe_runner(payload, code=0):
+    calls = []
+    def run(cmd, **kw):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, code, json.dumps(payload) if payload else "", "boom")
+    run.calls = calls
+    return run
+
+
+def test_plugin_state_records_entry_points_and_passive_env_passes():
+    r = _probe_runner({"entry_points": [], "active_checks": []})
+    st = sr.plugin_state(Path("/venv/bin/python"), runner=r)
+    assert st == {"python": "/venv/bin/python", "entry_points": [], "active_checks": []}
+    assert r.calls[0][:2] == ["/venv/bin/python", "-I"]
+    sr.require_passive_only(st)                      # xato ko'tarmaydi
+
+
+def test_active_checks_in_environment_are_refused():
+    ep = {"name": "active", "value": "plugin.checks", "dist": "plugin-x", "version": "1.0"}
+    st = sr.plugin_state(Path("/venv/bin/python"),
+                         runner=_probe_runner({"entry_points": [ep], "active_checks": ["a0_1"]}))
+    assert st["entry_points"] == [ep]
+    with pytest.raises(sr.RunError, match="faol check"):
+        sr.require_passive_only(st)
+
+
+def test_plugin_probe_failure_is_an_error():
+    with pytest.raises(sr.RunError, match="plagin tekshiruvi"):
+        sr.plugin_state(Path("/venv/bin/python"), runner=_probe_runner(None, code=1))
+
+
+def test_main_refuses_before_writing_anything(tmp_path, monkeypatch):
+    base = make_base(tmp_path)
+    monkeypatch.setattr(sr, "plugin_state", lambda: {"python": "p", "entry_points": [],
+                                                     "active_checks": ["a1_1"]})
+    rc = sr.main([str(base), "--wave", "1", "--city", "C", "--provider", "P",
+                  "--network-type", "N", "--panel", str(tmp_path / "p.json")])
+    assert rc == 2 and not (base / "wave1").exists()
+
+
+def test_plugin_probe_runs_in_a_real_interpreter():
+    """Haqiqiy probe: shu interpreter muhitida (yadro bor) JSON qaytaradi."""
+    st = sr.plugin_state(Path(sys.executable))
+    assert isinstance(st["active_checks"], list) and isinstance(st["entry_points"], list)
