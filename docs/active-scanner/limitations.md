@@ -46,7 +46,7 @@ All items describe the implementation at plugin 0.12.0 / `active-rules-v5`.
 
 - Consent is self-declared; interactive `ha` enables A2 without `--i-understand`.
 - No exclusion of state-changing endpoints or sensitive parameters.
-- SQL always-true and time conditions are appended with `AND` since F3 (0.13.0.dev0): they
+- SQL always-true and time conditions are appended with `AND` since F3 (0.13.0): they
   apply only to rows the original value already selects, so they no longer broaden a
   statement or sleep once per row. They still reach state-changing GET endpoints, and the
   stacked SQL Server delay runs a second statement.

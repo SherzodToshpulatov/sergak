@@ -271,7 +271,7 @@ def test_json_output_schema(capsys):
     # ikki qoida manbai, ikki versiya: yadro (A0) va plagin (A1)
     import sergak
     assert doc["rules_version"] == sergak.RULES_VERSION == "rules-v2.4"
-    assert doc["active_rules_version"] == "active-rules-v6-dev"
+    assert doc["active_rules_version"] == "active-rules-v6"
     assert doc["plugin_version"] == __version__
     assert doc["target"] == {"requested": "https://example.uz/a?b=1", "host": "example.uz",
                              "port": None}

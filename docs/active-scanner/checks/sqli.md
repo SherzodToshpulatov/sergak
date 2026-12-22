@@ -189,7 +189,7 @@ per parameter), throttling, or a WAF block.
 
 **Risks that the implementation does not mitigate:**
 
-- **Conditions on state-changing GET endpoints.** Since F3 (0.13.0.dev0) the always-true
+- **Conditions on state-changing GET endpoints.** Since F3 (0.13.0) the always-true
   and time conditions are appended with `AND`, so they no longer extend an `UPDATE` or
   `DELETE` statement to every row (before F3 an `OR` tautology did). The statement still
   runs for the rows the original value selects. There is no detection or exclusion of

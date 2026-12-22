@@ -21,7 +21,7 @@ import re
 import secrets
 import statistics
 
-ACTIVE_RULES_VERSION = "active-rules-v6-dev"
+ACTIVE_RULES_VERSION = "active-rules-v6"
 
 # --- A1.1: server e'lon qilgan HTTP metodlari (Allow) --------------------------
 # Holat o'zgartiruvchi yoki xavfli metodlar. Bu ro'yxat faqat Allow sarlavhasidagi
