@@ -213,7 +213,7 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   E ≥ 80 va `is_theater` = yo'q** bo'lsa ochiq yozilishi mumkin. Qolganlari — faqat kod.
   Davlat saytlariga ham shu qoida.
 - Past natijali saytlarga nashrdan oldin `/scanner#oshkor-qilish` tartibi bo'yicha xabar
-  beriladi.
+  beriladi. **→ Bajarilmadi: §13 (2026-12-22).**
 
 ## 12. Tanlov cheklovlari
 
@@ -390,3 +390,16 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   check, aktiv check yo'q. 2-to'lqin oldi tekshiruvida o'rnatilgan plaginlar ro'yxatga
   kirmagan edi. Keyingi o'lchovlar plaginsiz venv'da o'tkaziladi va oldingi tekshiruvga
   o'rnatilgan plaginlar ro'yxati ham kiradi.
+- **2026-12-22: §11 dagi xabar berish qoidasi bajarilmadi (muallif qarori).** §11 da
+  (`uz100-protocol-v1`) "Past natijali saytlarga nashrdan oldin `/scanner#oshkor-qilish`
+  tartibi bo'yicha xabar beriladi" deyilgan edi. Muallif 2026-12-22 da, ikkala to'lqindan
+  keyin, saytlarga individual xabar yubormaslikka qaror qildi. Sabab: natijalar anonim nashr
+  qilinadi (§11: kod bilan; nomi faqat ochiq nomlash qoidasi bajarilsa); faqat ochiq
+  ko'rinadigan sozlamalar o'lchangan (HTTP sarlavhalari, TLS, DNS yozuvlari). **Qaror
+  o'lchovdan keyin qabul qilingan** — oldindan ro'yxatga olingan qoidadan chetga chiqish.
+  Shu sababli `/scanner` da faqat xabar beriladigan saytlar uchun va'da qilingan
+  `GET /.well-known/security.txt` so'rovi ham hech bir saytga yuborilmagan (uz100
+  skriptlarida bunday so'rov yo'q). `/scanner#oshkor-qilish` shu sanada yangilandi:
+  individual xabar yuborilmaydi, sayt egasi o'z natijasini contact@sergak.dev orqali so'rashi
+  mumkin. Natija faqat saytning o'z domenidagi manzilga yoki uning `security.txt` faylida
+  yoxud saytida ko'rsatilgan rasmiy aloqa manziliga yuboriladi. Opt-out tartibi o'zgarmagan.
