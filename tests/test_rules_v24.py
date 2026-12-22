@@ -217,9 +217,23 @@ def test_legacy_ssl_context_only_adds_the_option():
     for verify in (True, False):
         ctx = http.legacy_ssl_context(verify)
         base = httpx.create_ssl_context(verify=verify)
-        assert ctx.options & ssl.OP_LEGACY_SERVER_CONNECT
-        assert not base.options & ssl.OP_LEGACY_SERVER_CONNECT
+        assert ctx.options & tlscol.LEGACY_SERVER_CONNECT
+        assert not base.options & tlscol.LEGACY_SERVER_CONNECT
         assert (ctx.verify_mode, ctx.check_hostname) == (base.verify_mode, base.check_hostname)
+
+
+def test_legacy_constant_falls_back_to_openssl_value_without_ssl_attribute(monkeypatch):
+    """Python 3.10/3.11 holati: ssl.OP_LEGACY_SERVER_CONNECT yo'q -> 0x4; legacy kontekstlar
+    ssl atributiga murojaat qilmaydi, ya'ni AttributeError (skan to'xtashi) yo'q."""
+    monkeypatch.delattr(ssl, "OP_LEGACY_SERVER_CONNECT", raising=False)
+    assert tlscol._legacy_server_connect() == 0x4
+    assert tlscol._context(True, legacy=True).options & 0x4
+    assert http.legacy_ssl_context(True).options & 0x4
+
+
+@pytest.mark.skipif(not hasattr(ssl, "OP_LEGACY_SERVER_CONNECT"), reason="Python < 3.12")
+def test_legacy_constant_equals_ssl_on_312_plus():
+    assert tlscol.LEGACY_SERVER_CONNECT == ssl.OP_LEGACY_SERVER_CONNECT == 0x4
 
 
 def test_tls_legacy_serialized_only_when_true():
@@ -244,7 +258,7 @@ def fake_tls(monkeypatch, plan):
 
     def handshake(host, port, ctx, timeout):
         calls.append((ctx.verify_mode == ssl.CERT_REQUIRED,
-                      bool(ctx.options & ssl.OP_LEGACY_SERVER_CONNECT)))
+                      bool(ctx.options & tlscol.LEGACY_SERVER_CONNECT)))
         step = plan.pop(0)
         if step is not None:
             raise step

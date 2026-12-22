@@ -47,7 +47,7 @@ from urllib.parse import urljoin, urlsplit
 from sergak import __version__
 from sergak.collectors import netguard, retry
 from sergak.collectors.ratelimit import HostRateLimiter
-from sergak.collectors.tls import LEGACY_REASON
+from sergak.collectors.tls import LEGACY_REASON, LEGACY_SERVER_CONNECT
 from sergak.evidence import Evidence, RequestLog
 
 # Sayt egasi uchun identifikatsiya: vosita tavsifi va opt-out (/scanner) hamda aloqa
@@ -196,7 +196,7 @@ def legacy_ssl_context(verify: bool) -> ssl.SSLContext:
     sertifikat tekshiruvi o'zgarmaydi."""
     import httpx
     ctx = httpx.create_ssl_context(verify=verify)
-    ctx.options |= ssl.OP_LEGACY_SERVER_CONNECT
+    ctx.options |= LEGACY_SERVER_CONNECT
     return ctx
 
 

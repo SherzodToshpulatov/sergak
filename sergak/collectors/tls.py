@@ -65,6 +65,15 @@ PROTOCOL_REJECTED = {"UNSUPPORTED_PROTOCOL", "TLSV1_ALERT_PROTOCOL_VERSION",
 NO_ISSUER_CODES = {2, 20, 21}
 # OpenSSL 3: server RFC 5746 (renegotiation_info) ni qo'llamaydi (rules-v2.4).
 LEGACY_REASON = "UNSAFE_LEGACY_RENEGOTIATION_DISABLED"
+# ssl.OP_LEGACY_SERVER_CONNECT faqat Python 3.12 dan bor; paket >=3.10 ni qo'llaydi.
+# 0x4 — OpenSSL'ning SSL_OP_LEGACY_SERVER_CONNECT qiymati (3.12+ dagi konstanta aynan
+# shu). Usiz 3.10/3.11 da legacy qayta urinish AttributeError beradi va skan to'xtaydi.
+# Yagona manba: collectors/http.py ham shuni ishlatadi.
+def _legacy_server_connect() -> int:
+    return getattr(ssl, "OP_LEGACY_SERVER_CONNECT", 0x4)
+
+
+LEGACY_SERVER_CONNECT = _legacy_server_connect()
 MAX_AIA_FETCHES = 4             # leaf -> oraliq -> kross-imzo -> ... (Chrome ham bir necha pog'ona)
 AIA_MAX_BYTES = 64 * 1024
 
@@ -78,7 +87,7 @@ def _context(verify: bool, legacy: bool = False) -> ssl.SSLContext:
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
     if legacy:
-        ctx.options |= ssl.OP_LEGACY_SERVER_CONNECT
+        ctx.options |= LEGACY_SERVER_CONNECT
     return ctx
 
 
