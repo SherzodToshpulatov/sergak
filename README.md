@@ -24,12 +24,31 @@ nominal qamrov **P**, samarali himoya **E** va soxta xavfsizlik indeksi
 `sergak-v1` — taqqoslash uchun asl nominal formula. Qoidalar va ularning asoslari:
 [`review/DECISIONS.md`](review/DECISIONS.md).
 
+## In English
+
+Sergak is a **passive** web security configuration auditor developed for a master's
+thesis at the Department of Cybersecurity, Tashkent University of Information
+Technologies (TATU). For each control (HTTP security headers, cookies, TLS, HSTS, CAA,
+SPF, DMARC) it records whether the control is *present* and how well it *works* in a
+browser or mail server (q ∈ [0, 1]). The `sergak-v2` profile aggregates these into
+nominal coverage **P**, effective protection **E** and a security-theater index
+**T = (P − E) / P**. The passive scanner sends only ordinary `GET` requests, one TLS
+handshake and public DNS queries.
+
+The optional active scanner (`sergak-active`, a separate plugin) sends test requests
+and **must only be used against systems you own or have explicit written permission to
+test**. It requires an explicit `--scope`.
+
+Most documentation, code comments and the decision log are in Uzbek. Paper-related
+material is listed under [Maqola bilan bog'liq papkalar](#maqola-bilan-bogliq-papkalar-paper-artifacts);
+the T_cov result can be reproduced with [these steps](#t_cov-natijasini-qayta-hosil-qilish-reproducing-t_cov).
+
 ## O'rnatish
 
 Python 3.10 yoki undan yangi versiya kerak.
 
 ```sh
-git clone git@github.com:SherzodToshpulatov/sergak.git
+git clone https://github.com/SherzodToshpulatov/sergak.git
 cd sergak
 python -m venv .venv
 .venv/bin/pip install -e ".[dev]"
@@ -322,4 +341,55 @@ qilmaydi:
   ([badssl.com](https://badssl.com)) natijalari bor; real saytlar natijalari
   repozitoriyga kiritilmaydi.
 - Aktiv tekshiruvlar (`sergak active`) yadroda yo'q va faqat alohida plagin hamda
-  aniq ruxsat etilgan doira (`--scope`) bilan mo'ljallangan.
+  aniq ruxsat etilgan doira (`--scope`) bilan mo'ljallangan. **Faol skanerni faqat
+  o'zingizga tegishli yoki sinash uchun egasidan aniq (yozma) ruxsat olgan tizimlarda
+  ishlating.** Ruxsatsiz skan qilish ko'p davlatlarda qonunga zid.
+
+## Maqola bilan bog'liq papkalar (paper artifacts)
+
+| Papka | Mazmuni |
+|---|---|
+| [`studies/uz100/`](studies/uz100/) | .uz saytlari tadqiqoti protokoli: tanlash qoidasi (`sampling.md`, §13 — protokoldan chetga chiqishlar), tahlil rejasi (`analysis-plan.md`), metodika xulosasi (`model-summary.md`). Teglar: `uz100-protocol-v1`, `-v1.1`, `-v1.2`, `uz100-data-2026-12`. Domen nomlari bor xom ma'lumot repozitoriyda **yo'q**; faqat arxiv xeshi qayd etilgan. |
+| [`testbed/`](testbed/) | Faol skaner uchun laboratoriya stendi (Docker): nishonlar, ground truth, `run_experiment.py`, `evaluate.py`. Oldindan ro'yxatga olish hujjatlari — [`testbed/docs/`](testbed/docs/). Nashr qilingan natijalar — [`testbed/published/`](testbed/published/): `tcov-2026-12-20` (T_cov), `v1-baseline-2026-12-20`, `v2-2026-12-22`, `holdout-2026-12-22` (OWASP VulnerableApp). |
+| [`sergak-active/`](sergak-active/) | Faol skaner plagini (`sergak active`). Hujjatlar va ma'lum kamchiliklar — [`docs/active-scanner/`](docs/active-scanner/) (`discrepancies.md`, `safety-and-authorization.md`). |
+| [`review/DECISIONS.md`](review/DECISIONS.md) | Qoidalar (`rules-v2.x`) va metodika qarorlari jurnali. |
+
+## T_cov natijasini qayta hosil qilish (reproducing T_cov)
+
+Natija: [`testbed/published/tcov-2026-12-20/`](testbed/published/tcov-2026-12-20/)
+(8 sintetik nginx nishoni × 3 takror = 24/24 MATCH). U `tcov-lab-2026-12` tegidagi kod
+bilan olingan (core `rules-v2.3.1`, `sergak-active` 0.12.0, `active-rules-v5`). Docker
+Engine va Docker Compose v2 kerak; skan faqat lokal konteynerga (`127.0.0.1`) yuboriladi.
+
+```sh
+git clone https://github.com/SherzodToshpulatov/sergak.git && cd sergak
+git checkout tcov-lab-2026-12
+python3 -m venv .venv-testbed && . .venv-testbed/bin/activate
+python -m pip install -e . -e ./sergak-active
+cp testbed/.env.example testbed/.env      # compose uchun ikki parolni lokal qiymatga o'zgartiring
+docker compose -f testbed/docker-compose.yml --profile synthetic up -d synthetic
+python testbed/run_experiment.py --groups synthetic --modes direct --repeat 3 --evaluate
+```
+
+Natija `testbed/results/<experiment-id>/` ga yoziladi; `summary.md` ni nashr qilingan
+[`summary.md`](testbed/published/tcov-2026-12-20/summary.md) bilan solishtiring.
+Batafsil sozlash: [`testbed/README.md`](testbed/README.md) (B.1–B.5). Bu tajriba faqat
+metrika arifmetikasini sintetik nishonlarda tekshiradi; real saytlar haqida xulosa bermaydi.
+
+## Iqtibos (citation)
+
+Dasturiy ta'minotga iqtibos:
+
+```bibtex
+@software{sergak,
+  author = {Toshpo'latov, Sherzod},
+  title  = {Sergak: passive web security configuration auditor},
+  year   = {2026},
+  url    = {https://github.com/SherzodToshpulatov/sergak},
+  note   = {Department of Cybersecurity, Tashkent University of Information Technologies}
+}
+```
+
+Maqola nashr qilingach, uning bibliografik ma'lumoti shu yerga qo'shiladi. Aniq natijaga
+iqtibos keltirganda tegni ham ko'rsating (masalan, `tcov-lab-2026-12`,
+`a2-holdout-results-2026-12`).
