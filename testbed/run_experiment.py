@@ -8,6 +8,12 @@ reproduce and evaluate them. Standard library only.
     python testbed/run_experiment.py --evaluate                # evaluate afterwards
     python testbed/run_experiment.py --groups synthetic --modes direct --repeat 3
                                                                # T_cov stand, 3 repetitions
+    python testbed/run_experiment.py --ground-truth testbed/holdout/vulnerableapp/ground_truth.json \
+        --groups vulnerableapp                                 # holdout stand (own GT, seeds, compose)
+
+With --ground-truth, the seeds manifest (seeds/seeds.json), the compose file and the
+hashed configuration are taken from the directory of that ground truth. Without it the
+behaviour is the original one (testbed/ground_truth.json and CONFIG_FILES).
 
 The script only calls the existing `sergak active` CLI with its documented options
 (--scope, --allow-private, --i-understand, --budget, --rate, --timeout, --json and,
@@ -117,20 +123,29 @@ def is_lab_address(host) -> tuple[bool, str]:
     return True, ", ".join(addrs)
 
 
-def file_hashes() -> dict:
+def config_files(base: Path) -> tuple:
+    """Configuration files hashed into metadata.json: CONFIG_FILES for the main testbed;
+    for another ground-truth directory every regular file below it (sorted)."""
+    if base == HERE:
+        return CONFIG_FILES
+    return tuple(sorted(p.relative_to(base).as_posix() for p in base.rglob("*")
+                        if p.is_file() and "__pycache__" not in p.parts))
+
+
+def file_hashes(base: Path = HERE) -> dict:
     out = {}
-    for rel in CONFIG_FILES:
-        p = HERE / rel
+    for rel in config_files(base):
+        p = base / rel
         out[rel] = hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
     return out
 
 
-def docker_images() -> dict:
+def docker_images(compose_file: Path = HERE / "docker-compose.yml") -> dict:
     """Image IDs and repo digests of the running services, if docker is available."""
     if shutil.which("docker") is None:
         return {"available": False, "reason": "docker not found"}
     try:
-        res = subprocess.run(["docker", "compose", "-f", str(HERE / "docker-compose.yml"),
+        res = subprocess.run(["docker", "compose", "-f", str(compose_file),
                               "--profile", "all", "ps", "--format", "json"],
                              capture_output=True, text=True, timeout=60, check=False)
     except (OSError, subprocess.SubprocessError) as e:
@@ -188,10 +203,15 @@ def main(argv=None) -> int:
                     help="run every planned scan N times (1-5; T_cov stand: 3)")
     ap.add_argument("--dry-run", action="store_true", help="print the plan, write nothing")
     ap.add_argument("--evaluate", action="store_true", help="run evaluate.py afterwards")
+    ap.add_argument("--ground-truth", type=Path, default=HERE / "ground_truth.json",
+                    help="ground truth; seeds/seeds.json and docker-compose.yml are read "
+                         "from its directory (default: testbed/ground_truth.json)")
     args = ap.parse_args(argv)
+    gt_path = args.ground_truth.resolve()
+    base = gt_path.parent
 
     try:
-        gt = load_ground_truth(HERE / "ground_truth.json")
+        gt = load_ground_truth(gt_path)
     except InputError as e:
         print(f"run_experiment.py: {e}", file=sys.stderr)
         return 2
@@ -242,16 +262,19 @@ def main(argv=None) -> int:
         print(f"run_experiment.py: {exp_dir} already exists; refusing to overwrite",
               file=sys.stderr)
         return 2
-    shutil.copyfile(HERE / "ground_truth.json", exp_dir / "ground_truth.json")
-    shutil.copyfile(HERE / "seeds" / "seeds.json", exp_dir / "seeds.json")
+    shutil.copyfile(gt_path, exp_dir / "ground_truth.json")
+    shutil.copyfile(base / "seeds" / "seeds.json", exp_dir / "seeds.json")
     metadata = {
         "experiment_id": exp_id,
         "created_at": utc_now(),
         "testbed_version": gt["testbed_version"],
         "ground_truth_sha256": gt["_sha256"],
-        "config_sha256": file_hashes(),
+        "ground_truth_file": (gt_path.relative_to(HERE).as_posix()
+                              if gt_path.is_relative_to(HERE) else str(gt_path)),
+        "config_sha256": file_hashes(base),
         "images_declared": {a["id"]: a["image"] for a in gt["applications"].values()},
-        "images_running": docker_images(),
+        "images_running": (docker_images() if base == HERE
+                           else docker_images(base / "docker-compose.yml")),
         "scan_configuration": {"budget": args.budget, "rate": args.rate,
                                "timeout": args.timeout, "groups": sorted(groups),
                                "modes": sorted(modes), "repeat": args.repeat},
@@ -305,7 +328,7 @@ def main(argv=None) -> int:
     print(f"experiment written to {exp_dir}", file=sys.stderr)
     if args.evaluate:
         from evaluate import main as evaluate_main
-        return evaluate_main([str(exp_dir)])
+        return evaluate_main([str(exp_dir), "--ground-truth", str(gt_path)])
     return 0
 
 

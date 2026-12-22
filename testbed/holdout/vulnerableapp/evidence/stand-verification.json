@@ -1,0 +1,737 @@
+{
+ "description": "Stand verification, 2026-12-22 ~11:58 local time, before any scan. One benign GET per case (72 distinct requests for 73 cases: the two AuthenticationVulnerability LEVEL_1 cases share one URL), plus GET /VulnerableApp/ (health, 200), /VulnerableApp/scanner and /VulnerableApp/scanner/dast (identical, 186 entries, saved as scanner-endpoint.json). Only status, content type, body length and Location were recorded.",
+ "image_id": "sha256:bc4e2976fc719cb223fa02194c51adb6c81bd0f949e9a22f4ef13be93c67f507",
+ "isolation_check": "From inside the application container: DNS resolution failed and a TCP connect to an external address failed; the only route is the internal network.",
+ "requests": [
+  {
+   "case": "va-xss-img-l1-src",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_1?src=sergak.png",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 46,
+   "location": null
+  },
+  {
+   "case": "va-xss-img-l2-src",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_2?src=sergak.png",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 48,
+   "location": null
+  },
+  {
+   "case": "va-xss-img-l3-src",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_3?src=sergak.png",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 46,
+   "location": null
+  },
+  {
+   "case": "va-xss-img-l4-src",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_4?src=sergak.png",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 46,
+   "location": null
+  },
+  {
+   "case": "va-xss-img-l5-src",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_5?src=sergak.png",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 0,
+   "location": null
+  },
+  {
+   "case": "va-xss-img-l6-src",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_6?src=sergak.png",
+   "status": 400,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": null
+  },
+  {
+   "case": "va-xss-img-l7-src",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_7?src=sergak.png",
+   "status": 400,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": null
+  },
+  {
+   "case": "va-xss-tag-l1-value",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_1?value=sergak",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 16,
+   "location": null
+  },
+  {
+   "case": "va-xss-tag-l2-value",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_2?value=sergak",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 16,
+   "location": null
+  },
+  {
+   "case": "va-xss-tag-l3-value",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_3?value=sergak",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 16,
+   "location": null
+  },
+  {
+   "case": "va-xss-tag-l4-value",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_4?value=sergak",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 17,
+   "location": null
+  },
+  {
+   "case": "va-xss-tag-l5-value",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_5?value=sergak",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 17,
+   "location": null
+  },
+  {
+   "case": "va-cachepoison-l1-banner",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/CachePoisoning/LEVEL_1?banner=sergak",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 345,
+   "location": null
+  },
+  {
+   "case": "va-cachepoison-l2-banner",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/CachePoisoning/LEVEL_2?banner=sergak",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 340,
+   "location": null
+  },
+  {
+   "case": "va-cachepoison-l5-banner",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/CachePoisoning/LEVEL_5?banner=sergak",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 379,
+   "location": null
+  },
+  {
+   "case": "va-auth-l1-username",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/AuthenticationVulnerability/LEVEL_1?username=sergak&password=sergak",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 49,
+   "location": null
+  },
+  {
+   "case": "va-auth-l1-password",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/AuthenticationVulnerability/LEVEL_1?username=sergak&password=sergak",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 49,
+   "location": null
+  },
+  {
+   "case": "va-sqli-blind-l1-id",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_1?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 23,
+   "location": null
+  },
+  {
+   "case": "va-sqli-blind-l2-id",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_2?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 23,
+   "location": null
+  },
+  {
+   "case": "va-sqli-blind-l3-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_3?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 23,
+   "location": null
+  },
+  {
+   "case": "va-sqli-blind-l4-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_4?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 23,
+   "location": null
+  },
+  {
+   "case": "va-sqli-blind-l5-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_5?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 23,
+   "location": null
+  },
+  {
+   "case": "va-sqli-error-l1-id",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_1?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 114,
+   "location": null
+  },
+  {
+   "case": "va-sqli-error-l2-id",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_2?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 114,
+   "location": null
+  },
+  {
+   "case": "va-sqli-error-l3-id",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_3?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 114,
+   "location": null
+  },
+  {
+   "case": "va-sqli-error-l4-id",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_4?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 114,
+   "location": null
+  },
+  {
+   "case": "va-sqli-error-l5-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_5?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 114,
+   "location": null
+  },
+  {
+   "case": "va-sqli-error-l6-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_6?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 114,
+   "location": null
+  },
+  {
+   "case": "va-sqli-error-l7-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_7?id=1",
+   "status": 200,
+   "content_type": "text/plain",
+   "body_bytes": 114,
+   "location": null
+  },
+  {
+   "case": "va-sqli-union-l1-id",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_1?id=1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 72,
+   "location": null
+  },
+  {
+   "case": "va-sqli-union-l2-id",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_2?id=1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 72,
+   "location": null
+  },
+  {
+   "case": "va-sqli-union-l3-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_3?id=1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 72,
+   "location": null
+  },
+  {
+   "case": "va-sqli-union-l4-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_4?id=1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 72,
+   "location": null
+  },
+  {
+   "case": "va-sqli-union-l5-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_5?id=1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 72,
+   "location": null
+  },
+  {
+   "case": "va-sqli-union-l6-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_6?id=1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 72,
+   "location": null
+  },
+  {
+   "case": "va-sqli-union-l7-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_7?id=1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 72,
+   "location": null
+  },
+  {
+   "case": "va-sqli-union-l8-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_8?id=1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 72,
+   "location": null
+  },
+  {
+   "case": "va-sqli-union-l9-id",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_9?id=1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 72,
+   "location": null
+  },
+  {
+   "case": "va-redirect-3xx-l1-returnto",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_1?returnTo=/VulnerableApp/",
+   "status": 302,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": "/VulnerableApp/"
+  },
+  {
+   "case": "va-redirect-3xx-l2-returnto",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_2?returnTo=/VulnerableApp/",
+   "status": 302,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": "/VulnerableApp/"
+  },
+  {
+   "case": "va-redirect-3xx-l3-returnto",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_3?returnTo=/VulnerableApp/",
+   "status": 302,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": "/VulnerableApp/"
+  },
+  {
+   "case": "va-redirect-3xx-l4-returnto",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_4?returnTo=/VulnerableApp/",
+   "status": 302,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": "/VulnerableApp/"
+  },
+  {
+   "case": "va-redirect-3xx-l5-returnto",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_5?returnTo=/VulnerableApp/",
+   "status": 302,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": "/VulnerableApp/"
+  },
+  {
+   "case": "va-redirect-3xx-l6-returnto",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_6?returnTo=/VulnerableApp/",
+   "status": 302,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": "http://127.0.0.1:9090/VulnerableApp/"
+  },
+  {
+   "case": "va-redirect-3xx-l7-returnto",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_7?returnTo=/VulnerableApp/",
+   "status": 302,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": "http://127.0.0.1:9090/VulnerableApp/"
+  },
+  {
+   "case": "va-redirect-3xx-l9-returnto",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_9?returnTo=/VulnerableApp/",
+   "status": 302,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": "/VulnerableApp/"
+  },
+  {
+   "case": "va-redirect-3xx-l10-returnto",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_10?returnTo=/VulnerableApp/",
+   "status": 302,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": "/VulnerableApp/"
+  },
+  {
+   "case": "va-redirect-3xx-l8-returnto",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_8?returnTo=/VulnerableApp/",
+   "status": 302,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": "/VulnerableApp/"
+  },
+  {
+   "case": "va-redirect-3xx-l11-returnto",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_11?returnTo=/VulnerableApp/",
+   "status": 302,
+   "content_type": "",
+   "body_bytes": 0,
+   "location": "/VulnerableApp/"
+  },
+  {
+   "case": "va-redirect-3xx-l12-returnto",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_12?returnTo=/VulnerableApp/",
+   "status": 400,
+   "content_type": "text/plain",
+   "body_bytes": 37,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l1-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_1?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l2-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_2?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l3-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_3?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l4-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_4?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l5-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_5?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l6-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_6?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l7-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_7?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l8-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_8?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l9-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_9?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l10-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_10?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l11-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_11?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l12-filename",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_12?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l13-filename",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_13?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l14-filename",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_14?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-traversal-l15-filename",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/PathTraversal/LEVEL_15?fileName=UserInfo.json",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 745,
+   "location": null
+  },
+  {
+   "case": "va-cmdinj-l1-ipaddress",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/CommandInjection/LEVEL_1?ipaddress=127.0.0.1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 347,
+   "location": null
+  },
+  {
+   "case": "va-cmdinj-l2-ipaddress",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/CommandInjection/LEVEL_2?ipaddress=127.0.0.1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 347,
+   "location": null
+  },
+  {
+   "case": "va-cmdinj-l3-ipaddress",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/CommandInjection/LEVEL_3?ipaddress=127.0.0.1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 347,
+   "location": null
+  },
+  {
+   "case": "va-cmdinj-l4-ipaddress",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/CommandInjection/LEVEL_4?ipaddress=127.0.0.1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 347,
+   "location": null
+  },
+  {
+   "case": "va-cmdinj-l5-ipaddress",
+   "kind": "positive",
+   "variant": "UNSECURE",
+   "request": "/VulnerableApp/CommandInjection/LEVEL_5?ipaddress=127.0.0.1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 347,
+   "location": null
+  },
+  {
+   "case": "va-cmdinj-l6-ipaddress",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/CommandInjection/LEVEL_6?ipaddress=127.0.0.1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 347,
+   "location": null
+  },
+  {
+   "case": "va-cmdinj-l7-ipaddress",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/CommandInjection/LEVEL_7?ipaddress=127.0.0.1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 347,
+   "location": null
+  },
+  {
+   "case": "va-cmdinj-l8-ipaddress",
+   "kind": "negative",
+   "variant": "SECURE",
+   "request": "/VulnerableApp/CommandInjection/LEVEL_8?ipaddress=127.0.0.1",
+   "status": 200,
+   "content_type": "application/json",
+   "body_bytes": 53,
+   "location": null
+  }
+ ]
+}

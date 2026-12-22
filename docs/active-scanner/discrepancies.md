@@ -22,6 +22,7 @@ documentation work.
 | [D13](#d13-a21-rcdata-reflections-are-html_text) | A2.1 RCDATA reflections are `html_text` | low |
 | [D14](#d14-a24-signature-window-is-the-first-4-kb) | A2.4 signature window is the first 4 KB | low |
 | [D15](#d15-a21-raw-own-quote-in-an-attribute-is-low) | A2.1 raw own quote in an attribute is `low` | low |
+| [D16](#d16-a21-sends-accept--and-misses-content-negotiated-html) | A2.1 sends `Accept: */*` and misses content-negotiated HTML | medium |
 
 ## D1. A2 opt-in does not strictly require `--i-understand`
 
@@ -247,3 +248,17 @@ in the same change as the schema version.
   so the signal is reported but stays outside the high+medium primary metric (§8).
   Pinned by `test_attribute_own_quote_raw_is_low_confidence_per_prereg` in
   `sergak-active/tests/test_a2.py`. The testbed has no such case. **v3 candidate.**
+
+## D16. A2.1 sends `Accept: */*` and misses content-negotiated HTML
+
+- **Source:** `sergak_active/transport.py:526` sends `Accept: */*` on every request;
+  `rules/__init__.py::is_html_response` makes A2.1 report a reflection only when the
+  response is `text/html`.
+- **Observed** (holdout preparation, `testbed/holdout/vulnerableapp/evidence/a21-accept-check.json`,
+  benign values only): eight reflected-XSS levels of OWASP VulnerableApp answer
+  `text/html` to a browser `Accept` header and `text/plain` to `*/*`. A browser renders the
+  unescaped reflection; the scanner classifies the same response as non-HTML and reports
+  no signal.
+- **Status:** not changed — `active-rules-v6` is frozen for the holdout
+  (`testbed/docs/holdout-preregistration.md` §2.4); the eight cases are predicted FN.
+  **v3 candidate.**

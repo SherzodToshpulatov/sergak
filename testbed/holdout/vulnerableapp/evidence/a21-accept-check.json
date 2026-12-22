@@ -1,0 +1,165 @@
+{
+ "description": "2026-12-22, before any scan: benign GET (the case's seed URL) sent twice to each A2.1 positive, once with the scanner's Accept (*/*, sergak_active/transport.py:526) and once with a browser Accept. Status, Content-Type and body length only. Stand: compose file of this directory, port 9100 (direct proxy).",
+ "requests": [
+  {
+   "case": "va-xss-img-l1-src",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_1?src=sergak.png",
+   "scanner": {
+    "accept": "*/*",
+    "status": 200,
+    "content_type": "text/plain;charset=UTF-8",
+    "body_bytes": 46
+   },
+   "browser": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "body_bytes": 46
+   }
+  },
+  {
+   "case": "va-xss-img-l2-src",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_2?src=sergak.png",
+   "scanner": {
+    "accept": "*/*",
+    "status": 200,
+    "content_type": "text/plain;charset=UTF-8",
+    "body_bytes": 48
+   },
+   "browser": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "body_bytes": 48
+   }
+  },
+  {
+   "case": "va-xss-img-l3-src",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_3?src=sergak.png",
+   "scanner": {
+    "accept": "*/*",
+    "status": 200,
+    "content_type": "text/plain;charset=UTF-8",
+    "body_bytes": 46
+   },
+   "browser": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "body_bytes": 46
+   }
+  },
+  {
+   "case": "va-xss-img-l4-src",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_4?src=sergak.png",
+   "scanner": {
+    "accept": "*/*",
+    "status": 200,
+    "content_type": "text/plain;charset=UTF-8",
+    "body_bytes": 46
+   },
+   "browser": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "body_bytes": 46
+   }
+  },
+  {
+   "case": "va-xss-img-l5-src",
+   "request": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_5?src=sergak.png",
+   "scanner": {
+    "accept": "*/*",
+    "status": 200,
+    "content_type": "text/plain;charset=UTF-8",
+    "body_bytes": 0
+   },
+   "browser": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "body_bytes": 0
+   }
+  },
+  {
+   "case": "va-xss-tag-l1-value",
+   "request": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_1?value=sergak",
+   "scanner": {
+    "accept": "*/*",
+    "status": 200,
+    "content_type": "text/plain;charset=UTF-8",
+    "body_bytes": 16
+   },
+   "browser": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "body_bytes": 16
+   }
+  },
+  {
+   "case": "va-xss-tag-l2-value",
+   "request": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_2?value=sergak",
+   "scanner": {
+    "accept": "*/*",
+    "status": 200,
+    "content_type": "text/plain;charset=UTF-8",
+    "body_bytes": 16
+   },
+   "browser": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "body_bytes": 16
+   }
+  },
+  {
+   "case": "va-xss-tag-l3-value",
+   "request": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_3?value=sergak",
+   "scanner": {
+    "accept": "*/*",
+    "status": 200,
+    "content_type": "text/plain;charset=UTF-8",
+    "body_bytes": 16
+   },
+   "browser": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "body_bytes": 16
+   }
+  },
+  {
+   "case": "va-cachepoison-l1-banner",
+   "request": "/VulnerableApp/CachePoisoning/LEVEL_1?banner=sergak",
+   "scanner": {
+    "accept": "*/*",
+    "status": 200,
+    "content_type": "application/json",
+    "body_bytes": 345
+   },
+   "browser": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "status": 200,
+    "content_type": "application/json",
+    "body_bytes": 345
+   }
+  },
+  {
+   "case": "va-cachepoison-l2-banner",
+   "request": "/VulnerableApp/CachePoisoning/LEVEL_2?banner=sergak",
+   "scanner": {
+    "accept": "*/*",
+    "status": 200,
+    "content_type": "application/json",
+    "body_bytes": 340
+   },
+   "browser": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "status": 200,
+    "content_type": "application/json",
+    "body_bytes": 340
+   }
+  }
+ ]
+}

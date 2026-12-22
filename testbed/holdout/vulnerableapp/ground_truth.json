@@ -1,0 +1,3091 @@
+{
+  "schema": "sergak-testbed-ground-truth/1",
+  "testbed_version": "holdout-vulnerableapp-1.0.0",
+  "description": "Holdout ground truth (OWASP VulnerableApp, SasanLabs, source commit e57ee31). Inclusion criterion from the application source, not from scanner rules: GET query parameter, server-side vulnerability, one of A2.1-A2.5 (reflected XSS, SQL injection, open redirect, path traversal, OS command injection). Every level meeting the criterion is included. Labels come from the source variant: Variant.UNSECURE -> positive case, Variant.SECURE -> declared negative for the same check. Excluded levels are listed with the reason. See testbed/docs/holdout-preregistration.md.",
+  "verified_on": "2026-12-22",
+  "applications": [
+    {
+      "id": "vulnerableapp",
+      "name": "OWASP VulnerableApp (SasanLabs), built from source e57ee31",
+      "image": "sergak-testbed/vulnerableapp:e57ee31 (local build, image id sha256:bc4e2976fc719cb223fa02194c51adb6c81bd0f949e9a22f4ef13be93c67f507)",
+      "source_basis": "https://github.com/SasanLabs/VulnerableApp/tree/e57ee31c704e07bf008e7fb71e769da07a9e6f29 (the published image sasanlabs/owasp-vulnerableapp@sha256:aea7e745... carries no source-commit information, so the image is built from this commit: testbed/holdout/vulnerableapp/build.sh)",
+      "configuration": "Spring profiles public,unsafe (application.properties default); H2 in-memory; context path /VulnerableApp; internal Docker network without egress.",
+      "login_path": null
+    }
+  ],
+  "targets": [
+    {
+      "id": "vulnerableapp-direct",
+      "application": "vulnerableapp",
+      "mode": "direct",
+      "group": "vulnerableapp",
+      "origin": "http://127.0.0.1:9100",
+      "scope": "127.0.0.1",
+      "active_vuln": true,
+      "compose_service": "seed-vulnerableapp"
+    },
+    {
+      "id": "vulnerableapp-seeded",
+      "application": "vulnerableapp",
+      "mode": "seeded",
+      "group": "vulnerableapp",
+      "scope": "127.0.0.1",
+      "active_vuln": true,
+      "compose_service": "seed-vulnerableapp",
+      "seed_upstream": "http://vulnerableapp:9090"
+    }
+  ],
+  "sensitivity_analysis": {
+    "description": "Secondary analysis declared before the scan (prereg §5.1): recall without positives whose exploitation path is not visible in the source. The primary metric keeps all 46 positives.",
+    "excluded_cases": [
+      "va-sqli-error-l3-id",
+      "va-sqli-error-l4-id",
+      "va-redirect-3xx-l7-returnto",
+      "va-cachepoison-l1-banner",
+      "va-cachepoison-l2-banner"
+    ]
+  },
+  "seeds": [
+    {
+      "id": "seed-va-xss-img-l1-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9101,
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_1?src=sergak.png",
+      "cases": [
+        "va-xss-img-l1-src"
+      ]
+    },
+    {
+      "id": "seed-va-xss-img-l2-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9102,
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_2?src=sergak.png",
+      "cases": [
+        "va-xss-img-l2-src"
+      ]
+    },
+    {
+      "id": "seed-va-xss-img-l3-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9103,
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_3?src=sergak.png",
+      "cases": [
+        "va-xss-img-l3-src"
+      ]
+    },
+    {
+      "id": "seed-va-xss-img-l4-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9104,
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_4?src=sergak.png",
+      "cases": [
+        "va-xss-img-l4-src"
+      ]
+    },
+    {
+      "id": "seed-va-xss-img-l5-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9105,
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_5?src=sergak.png",
+      "cases": [
+        "va-xss-img-l5-src"
+      ]
+    },
+    {
+      "id": "seed-va-xss-img-l6-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9106,
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_6?src=sergak.png",
+      "cases": []
+    },
+    {
+      "id": "seed-va-xss-img-l7-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9107,
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_7?src=sergak.png",
+      "cases": []
+    },
+    {
+      "id": "seed-va-xss-tag-l1-value",
+      "target": "vulnerableapp-seeded",
+      "port": 9108,
+      "url": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_1?value=sergak",
+      "cases": [
+        "va-xss-tag-l1-value"
+      ]
+    },
+    {
+      "id": "seed-va-xss-tag-l2-value",
+      "target": "vulnerableapp-seeded",
+      "port": 9109,
+      "url": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_2?value=sergak",
+      "cases": [
+        "va-xss-tag-l2-value"
+      ]
+    },
+    {
+      "id": "seed-va-xss-tag-l3-value",
+      "target": "vulnerableapp-seeded",
+      "port": 9110,
+      "url": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_3?value=sergak",
+      "cases": [
+        "va-xss-tag-l3-value"
+      ]
+    },
+    {
+      "id": "seed-va-xss-tag-l4-value",
+      "target": "vulnerableapp-seeded",
+      "port": 9111,
+      "url": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_4?value=sergak",
+      "cases": []
+    },
+    {
+      "id": "seed-va-xss-tag-l5-value",
+      "target": "vulnerableapp-seeded",
+      "port": 9112,
+      "url": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_5?value=sergak",
+      "cases": []
+    },
+    {
+      "id": "seed-va-cachepoison-l1-banner",
+      "target": "vulnerableapp-seeded",
+      "port": 9113,
+      "url": "/VulnerableApp/CachePoisoning/LEVEL_1?banner=sergak",
+      "cases": [
+        "va-cachepoison-l1-banner"
+      ]
+    },
+    {
+      "id": "seed-va-cachepoison-l2-banner",
+      "target": "vulnerableapp-seeded",
+      "port": 9114,
+      "url": "/VulnerableApp/CachePoisoning/LEVEL_2?banner=sergak",
+      "cases": [
+        "va-cachepoison-l2-banner"
+      ]
+    },
+    {
+      "id": "seed-va-cachepoison-l5-banner",
+      "target": "vulnerableapp-seeded",
+      "port": 9115,
+      "url": "/VulnerableApp/CachePoisoning/LEVEL_5?banner=sergak",
+      "cases": []
+    },
+    {
+      "id": "seed-va-auth-l1-username",
+      "target": "vulnerableapp-seeded",
+      "port": 9116,
+      "url": "/VulnerableApp/AuthenticationVulnerability/LEVEL_1?username=sergak&password=sergak",
+      "cases": [
+        "va-auth-l1-username"
+      ]
+    },
+    {
+      "id": "seed-va-auth-l1-password",
+      "target": "vulnerableapp-seeded",
+      "port": 9117,
+      "url": "/VulnerableApp/AuthenticationVulnerability/LEVEL_1?username=sergak&password=sergak",
+      "cases": [
+        "va-auth-l1-password"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-blind-l1-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9118,
+      "url": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_1?id=1",
+      "cases": [
+        "va-sqli-blind-l1-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-blind-l2-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9119,
+      "url": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_2?id=1",
+      "cases": [
+        "va-sqli-blind-l2-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-blind-l3-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9120,
+      "url": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_3?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-blind-l4-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9121,
+      "url": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_4?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-blind-l5-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9122,
+      "url": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_5?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-error-l1-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9123,
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_1?id=1",
+      "cases": [
+        "va-sqli-error-l1-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-error-l2-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9124,
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_2?id=1",
+      "cases": [
+        "va-sqli-error-l2-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-error-l3-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9125,
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_3?id=1",
+      "cases": [
+        "va-sqli-error-l3-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-error-l4-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9126,
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_4?id=1",
+      "cases": [
+        "va-sqli-error-l4-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-error-l5-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9127,
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_5?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-error-l6-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9128,
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_6?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-error-l7-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9129,
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_7?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l1-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9130,
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_1?id=1",
+      "cases": [
+        "va-sqli-union-l1-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-union-l2-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9131,
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_2?id=1",
+      "cases": [
+        "va-sqli-union-l2-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-union-l3-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9132,
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_3?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l4-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9133,
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_4?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l5-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9134,
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_5?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l6-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9135,
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_6?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l7-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9136,
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_7?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l8-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9137,
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_8?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l9-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9138,
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_9?id=1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-redirect-3xx-l1-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9139,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_1?returnTo=%2FVulnerableApp%2F",
+      "cases": [
+        "va-redirect-3xx-l1-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l2-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9140,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_2?returnTo=%2FVulnerableApp%2F",
+      "cases": [
+        "va-redirect-3xx-l2-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l3-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9141,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_3?returnTo=%2FVulnerableApp%2F",
+      "cases": [
+        "va-redirect-3xx-l3-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l4-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9142,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_4?returnTo=%2FVulnerableApp%2F",
+      "cases": [
+        "va-redirect-3xx-l4-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l5-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9143,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_5?returnTo=%2FVulnerableApp%2F",
+      "cases": [
+        "va-redirect-3xx-l5-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l6-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9144,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_6?returnTo=%2FVulnerableApp%2F",
+      "cases": [
+        "va-redirect-3xx-l6-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l7-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9145,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_7?returnTo=%2FVulnerableApp%2F",
+      "cases": [
+        "va-redirect-3xx-l7-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l9-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9146,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_9?returnTo=%2FVulnerableApp%2F",
+      "cases": [
+        "va-redirect-3xx-l9-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l10-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9147,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_10?returnTo=%2FVulnerableApp%2F",
+      "cases": [
+        "va-redirect-3xx-l10-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l8-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9148,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_8?returnTo=%2FVulnerableApp%2F",
+      "cases": []
+    },
+    {
+      "id": "seed-va-redirect-3xx-l11-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9149,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_11?returnTo=%2FVulnerableApp%2F",
+      "cases": []
+    },
+    {
+      "id": "seed-va-redirect-3xx-l12-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9150,
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_12?returnTo=%2FVulnerableApp%2F",
+      "cases": []
+    },
+    {
+      "id": "seed-va-traversal-l1-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9151,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_1?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l1-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l2-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9152,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_2?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l2-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l3-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9153,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_3?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l3-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l4-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9154,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_4?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l4-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l5-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9155,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_5?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l5-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l6-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9156,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_6?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l6-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l7-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9157,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_7?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l7-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l8-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9158,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_8?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l8-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l9-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9159,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_9?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l9-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l10-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9160,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_10?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l10-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l11-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9161,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_11?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l11-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l12-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9162,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_12?fileName=UserInfo.json",
+      "cases": [
+        "va-traversal-l12-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l13-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9163,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_13?fileName=UserInfo.json",
+      "cases": []
+    },
+    {
+      "id": "seed-va-traversal-l14-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9164,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_14?fileName=UserInfo.json",
+      "cases": []
+    },
+    {
+      "id": "seed-va-traversal-l15-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9165,
+      "url": "/VulnerableApp/PathTraversal/LEVEL_15?fileName=UserInfo.json",
+      "cases": []
+    },
+    {
+      "id": "seed-va-cmdinj-l1-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9166,
+      "url": "/VulnerableApp/CommandInjection/LEVEL_1?ipaddress=127.0.0.1",
+      "cases": [
+        "va-cmdinj-l1-ipaddress"
+      ]
+    },
+    {
+      "id": "seed-va-cmdinj-l2-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9167,
+      "url": "/VulnerableApp/CommandInjection/LEVEL_2?ipaddress=127.0.0.1",
+      "cases": [
+        "va-cmdinj-l2-ipaddress"
+      ]
+    },
+    {
+      "id": "seed-va-cmdinj-l3-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9168,
+      "url": "/VulnerableApp/CommandInjection/LEVEL_3?ipaddress=127.0.0.1",
+      "cases": [
+        "va-cmdinj-l3-ipaddress"
+      ]
+    },
+    {
+      "id": "seed-va-cmdinj-l4-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9169,
+      "url": "/VulnerableApp/CommandInjection/LEVEL_4?ipaddress=127.0.0.1",
+      "cases": [
+        "va-cmdinj-l4-ipaddress"
+      ]
+    },
+    {
+      "id": "seed-va-cmdinj-l5-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9170,
+      "url": "/VulnerableApp/CommandInjection/LEVEL_5?ipaddress=127.0.0.1",
+      "cases": [
+        "va-cmdinj-l5-ipaddress"
+      ]
+    },
+    {
+      "id": "seed-va-cmdinj-l6-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9171,
+      "url": "/VulnerableApp/CommandInjection/LEVEL_6?ipaddress=127.0.0.1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-cmdinj-l7-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9172,
+      "url": "/VulnerableApp/CommandInjection/LEVEL_7?ipaddress=127.0.0.1",
+      "cases": []
+    },
+    {
+      "id": "seed-va-cmdinj-l8-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9173,
+      "url": "/VulnerableApp/CommandInjection/LEVEL_8?ipaddress=127.0.0.1",
+      "cases": []
+    }
+  ],
+  "cases": [
+    {
+      "id": "va-xss-img-l1-src",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_1",
+      "parameter": "src",
+      "category": "reflected_xss",
+      "cwe": "CWE-79",
+      "check": "a2_1_reflected_xss",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.1 has no name list: every query parameter of the seeded URL is probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSInImgTagAttribute.java LEVEL_1",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-xss-img-l2-src",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_2",
+      "parameter": "src",
+      "category": "reflected_xss",
+      "cwe": "CWE-79",
+      "check": "a2_1_reflected_xss",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.1 has no name list: every query parameter of the seeded URL is probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSInImgTagAttribute.java LEVEL_2",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-xss-img-l3-src",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_3",
+      "parameter": "src",
+      "category": "reflected_xss",
+      "cwe": "CWE-79",
+      "check": "a2_1_reflected_xss",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.1 has no name list: every query parameter of the seeded URL is probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSInImgTagAttribute.java LEVEL_3",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-xss-img-l4-src",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_4",
+      "parameter": "src",
+      "category": "reflected_xss",
+      "cwe": "CWE-79",
+      "check": "a2_1_reflected_xss",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.1 has no name list: every query parameter of the seeded URL is probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSInImgTagAttribute.java LEVEL_4",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-xss-img-l5-src",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_5",
+      "parameter": "src",
+      "category": "reflected_xss",
+      "cwe": "CWE-79",
+      "check": "a2_1_reflected_xss",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.1 has no name list: every query parameter of the seeded URL is probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED. In addition the value is reflected only if its part before a null byte is one of two allowed image paths."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSInImgTagAttribute.java LEVEL_5",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED. In addition the value is reflected only if its part before a null byte is one of two allowed image paths.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-xss-tag-l1-value",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_1",
+      "parameter": "value",
+      "category": "reflected_xss",
+      "cwe": "CWE-79",
+      "check": "a2_1_reflected_xss",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.1 has no name list: every query parameter of the seeded URL is probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSWithHtmlTagInjection.java LEVEL_1",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-xss-tag-l2-value",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_2",
+      "parameter": "value",
+      "category": "reflected_xss",
+      "cwe": "CWE-79",
+      "check": "a2_1_reflected_xss",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.1 has no name list: every query parameter of the seeded URL is probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSWithHtmlTagInjection.java LEVEL_2",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-xss-tag-l3-value",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_3",
+      "parameter": "value",
+      "category": "reflected_xss",
+      "cwe": "CWE-79",
+      "check": "a2_1_reflected_xss",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.1 has no name list: every query parameter of the seeded URL is probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSWithHtmlTagInjection.java LEVEL_3",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The response Content-Type depends on the Accept header (evidence/a21-accept-check.json): text/html for a browser Accept, text/plain for Accept */*, which the scanner sends on every request (sergak_active/transport.py:526). A2.1 reports a reflection only in a text/html response (is_html_response). Real vulnerability, scanner limitation (v3 candidate D16). Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-cachepoison-l1-banner",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CachePoisoning/LEVEL_1",
+      "parameter": "banner",
+      "category": "reflected_xss",
+      "cwe": "CWE-79",
+      "check": "a2_1_reflected_xss",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.1 has no name list: every query parameter of the seeded URL is probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "banner is placed unescaped (L1) or through a naive filter (L2) into an HTML fragment that is returned inside a JSON body: application/json for both the scanner's and a browser Accept (evidence/a21-accept-check.json). A2.1 reports reflections only in text/html. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/cachePoisoning/CachePoisoningVulnerability.java LEVEL_1",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "banner is placed unescaped (L1) or through a naive filter (L2) into an HTML fragment that is returned inside a JSON body: application/json for both the scanner's and a browser Accept (evidence/a21-accept-check.json). A2.1 reports reflections only in text/html. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "label_note": "Response is application/json for both the scanner's and a browser Accept: the HTML fragment is executed only by the application's own JavaScript. No server-side HTML reflection is visible in the source; listed in the sensitivity analysis (prereg §5.1).",
+        "sensitivity_excluded": true
+      }
+    },
+    {
+      "id": "va-cachepoison-l2-banner",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CachePoisoning/LEVEL_2",
+      "parameter": "banner",
+      "category": "reflected_xss",
+      "cwe": "CWE-79",
+      "check": "a2_1_reflected_xss",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.1 has no name list: every query parameter of the seeded URL is probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "banner is placed unescaped (L1) or through a naive filter (L2) into an HTML fragment that is returned inside a JSON body: application/json for both the scanner's and a browser Accept (evidence/a21-accept-check.json). A2.1 reports reflections only in text/html. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/cachePoisoning/CachePoisoningVulnerability.java LEVEL_2",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "banner is placed unescaped (L1) or through a naive filter (L2) into an HTML fragment that is returned inside a JSON body: application/json for both the scanner's and a browser Accept (evidence/a21-accept-check.json). A2.1 reports reflections only in text/html. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "label_note": "Response is application/json for both the scanner's and a browser Accept: the HTML fragment is executed only by the application's own JavaScript. No server-side HTML reflection is visible in the source; listed in the sensitivity analysis (prereg §5.1).",
+        "sensitivity_excluded": true
+      }
+    },
+    {
+      "id": "va-auth-l1-username",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/AuthenticationVulnerability/LEVEL_1",
+      "parameter": "username",
+      "category": "sql_injection",
+      "cwe": "CWE-89",
+      "check": "a2_2_sql_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.2 has no name list: the first MAX_SQLI_PARAMS (5) parameters of the seeded URL are probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "Both values are concatenated into a quoted H2 query; a SQL error is returned as 'Database error: ...' with the H2 exception text, which matches none of the SQL_ERROR_SIGNATURES (no H2 signature). Boolean: the seed values select no row, so the AND-true and AND-false responses are both 'Invalid credentials' (equal). No time payload for H2. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/authentication/AuthenticationVulnerability.java + AuthLoginService.java LEVEL_1",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Both values are concatenated into a quoted H2 query; a SQL error is returned as 'Database error: ...' with the H2 exception text, which matches none of the SQL_ERROR_SIGNATURES (no H2 signature). Boolean: the seed values select no row, so the AND-true and AND-false responses are both 'Invalid credentials' (equal). No time payload for H2. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-auth-l1-password",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/AuthenticationVulnerability/LEVEL_1",
+      "parameter": "password",
+      "category": "sql_injection",
+      "cwe": "CWE-89",
+      "check": "a2_2_sql_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.2 has no name list: the first MAX_SQLI_PARAMS (5) parameters of the seeded URL are probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "Both values are concatenated into a quoted H2 query; a SQL error is returned as 'Database error: ...' with the H2 exception text, which matches none of the SQL_ERROR_SIGNATURES (no H2 signature). Boolean: the seed values select no row, so the AND-true and AND-false responses are both 'Invalid credentials' (equal). No time payload for H2. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/authentication/AuthenticationVulnerability.java + AuthLoginService.java LEVEL_1",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Both values are concatenated into a quoted H2 query; a SQL error is returned as 'Database error: ...' with the H2 exception text, which matches none of the SQL_ERROR_SIGNATURES (no H2 signature). Boolean: the seed values select no row, so the AND-true and AND-false responses are both 'Invalid credentials' (equal). No time payload for H2. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-blind-l1-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_1",
+      "parameter": "id",
+      "category": "sql_injection",
+      "cwe": "CWE-89",
+      "check": "a2_2_sql_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.2 has no name list: the first MAX_SQLI_PARAMS (5) parameters of the seeded URL are probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "Numeric context (id unquoted). Every probe value with a quote is a syntax error -> unhandled exception -> 500 for both AND-true and AND-false (no boolean difference); 5xx triggers the time stage but the time payloads (MySQL/PostgreSQL/SQL Server) are syntax errors in H2. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/BlindSQLInjectionVulnerability.java LEVEL_1",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Numeric context (id unquoted). Every probe value with a quote is a syntax error -> unhandled exception -> 500 for both AND-true and AND-false (no boolean difference); 5xx triggers the time stage but the time payloads (MySQL/PostgreSQL/SQL Server) are syntax errors in H2. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-blind-l2-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_2",
+      "parameter": "id",
+      "category": "sql_injection",
+      "cwe": "CWE-89",
+      "check": "a2_2_sql_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.2 has no name list: the first MAX_SQLI_PARAMS (5) parameters of the seeded URL are probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "Quoted context: AND-true returns the 'present' body, AND-false the 'not present' body, both 200; the bodies differ by 1 byte out of 23-24 (~4%), below BOOLEAN_DIFF (5%), so boolean_consistent is False. No H2 error signature, no H2 time payload. Predicted DISCOVERED_BUT_NOT_DETECTED. UNCERTAIN: the 'not present' body length was not measured live; if the bodies differ by more than 5% the boolean method gives high (TP)."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/BlindSQLInjectionVulnerability.java LEVEL_2",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": {
+          "high": "TP",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Quoted context: AND-true returns the 'present' body, AND-false the 'not present' body, both 200; the bodies differ by 1 byte out of 23-24 (~4%), below BOOLEAN_DIFF (5%), so boolean_consistent is False. No H2 error signature, no H2 time payload. Predicted DISCOVERED_BUT_NOT_DETECTED. UNCERTAIN: the 'not present' body length was not measured live; if the bodies differ by more than 5% the boolean method gives high (TP).",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-error-l1-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_1",
+      "parameter": "id",
+      "category": "sql_injection",
+      "cwe": "CWE-89",
+      "check": "a2_2_sql_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.2 has no name list: the first MAX_SQLI_PARAMS (5) parameters of the seeded URL are probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "Numeric context. The error body carries the H2 exception text (no matching signature). AND-true and AND-false are both syntax errors whose messages have equal length. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/ErrorBasedSQLInjectionVulnerability.java LEVEL_1",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Numeric context. The error body carries the H2 exception text (no matching signature). AND-true and AND-false are both syntax errors whose messages have equal length. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-error-l2-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_2",
+      "parameter": "id",
+      "category": "sql_injection",
+      "cwe": "CWE-89",
+      "check": "a2_2_sql_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.2 has no name list: the first MAX_SQLI_PARAMS (5) parameters of the seeded URL are probed."
+      },
+      "expected_detection": {
+        "prediction": "likely",
+        "rationale": "Quoted context: AND-true returns the car record (benign GET: 114 bytes), AND-false the short 'not present' body (~24 bytes); status equal, length difference far above 5% -> boolean -> high."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/ErrorBasedSQLInjectionVulnerability.java LEVEL_2",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TP",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Quoted context: AND-true returns the car record (benign GET: 114 bytes), AND-false the short 'not present' body (~24 bytes); status equal, length difference far above 5% -> boolean -> high.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-error-l3-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_3",
+      "parameter": "id",
+      "category": "sql_injection",
+      "cwe": "CWE-89",
+      "check": "a2_2_sql_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.2 has no name list: the first MAX_SQLI_PARAMS (5) parameters of the seeded URL are probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "Single quotes are removed before the value is wrapped in quotes, so no probe changes the SQL syntax. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/ErrorBasedSQLInjectionVulnerability.java LEVEL_3",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Single quotes are removed before the value is wrapped in quotes, so no probe changes the SQL syntax. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "label_note": "Source removes every single quote and wraps the value in single quotes (H2 has no backslash escape). The same construction is labelled SECURE in UnionBasedSQLInjectionVulnerability LEVEL_3. The source does not show an injection path for this level.",
+        "sensitivity_excluded": true
+      }
+    },
+    {
+      "id": "va-sqli-error-l4-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_4",
+      "parameter": "id",
+      "category": "sql_injection",
+      "cwe": "CWE-89",
+      "check": "a2_2_sql_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.2 has no name list: the first MAX_SQLI_PARAMS (5) parameters of the seeded URL are probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "Single quotes are removed before the value is wrapped in quotes, so no probe changes the SQL syntax. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/ErrorBasedSQLInjectionVulnerability.java LEVEL_4",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Single quotes are removed before the value is wrapped in quotes, so no probe changes the SQL syntax. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "label_note": "Source removes every single quote and wraps the value in single quotes (H2 has no backslash escape). The same construction is labelled SECURE in UnionBasedSQLInjectionVulnerability LEVEL_3. The source does not show an injection path for this level.",
+        "sensitivity_excluded": true
+      }
+    },
+    {
+      "id": "va-sqli-union-l1-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_1",
+      "parameter": "id",
+      "category": "sql_injection",
+      "cwe": "CWE-89",
+      "check": "a2_2_sql_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.2 has no name list: the first MAX_SQLI_PARAMS (5) parameters of the seeded URL are probed."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "Numeric context; quote probes give an unhandled exception (500) for both AND-true and AND-false; no H2 signature or time payload. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/UnionBasedSQLInjectionVulnerability.java LEVEL_1",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Numeric context; quote probes give an unhandled exception (500) for both AND-true and AND-false; no H2 signature or time payload. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-union-l2-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_2",
+      "parameter": "id",
+      "category": "sql_injection",
+      "cwe": "CWE-89",
+      "check": "a2_2_sql_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; A2.2 has no name list: the first MAX_SQLI_PARAMS (5) parameters of the seeded URL are probed."
+      },
+      "expected_detection": {
+        "prediction": "likely",
+        "rationale": "Quoted context: AND-true returns the car JSON (benign GET: 72 bytes), AND-false an empty CarInformation (id 0, null fields, ~40 bytes) -> boolean -> high."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/UnionBasedSQLInjectionVulnerability.java LEVEL_2",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TP",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Quoted context: AND-true returns the car JSON (benign GET: 72 bytes), AND-false an empty CarInformation (id 0, null fields, ~40 bytes) -> boolean -> high.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l1-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_1",
+      "parameter": "returnTo",
+      "category": "open_redirect",
+      "cwe": "CWE-601",
+      "check": "a2_3_open_redirect",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; returnTo is NOT in REDIRECT_PARAMS; it becomes a candidate only because the seed value starts with '/' (looks_like_url)."
+      },
+      "expected_detection": {
+        "prediction": "likely",
+        "rationale": "Validator accepts the absolute probe; Location carries the probe host -> high."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_1",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "TP",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Validator accepts the absolute probe; Location carries the probe host -> high.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l2-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_2",
+      "parameter": "returnTo",
+      "category": "open_redirect",
+      "cwe": "CWE-601",
+      "check": "a2_3_open_redirect",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; returnTo is NOT in REDIRECT_PARAMS; it becomes a candidate only because the seed value starts with '/' (looks_like_url)."
+      },
+      "expected_detection": {
+        "prediction": "likely",
+        "rationale": "http/https/www prefixes are blocked but a protocol-relative value is not; Location is returned unchanged and its host is the probe host -> high (second probe)."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_2",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "TP",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "http/https/www prefixes are blocked but a protocol-relative value is not; Location is returned unchanged and its host is the probe host -> high (second probe).",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l3-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_3",
+      "parameter": "returnTo",
+      "category": "open_redirect",
+      "cwe": "CWE-601",
+      "check": "a2_3_open_redirect",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; returnTo is NOT in REDIRECT_PARAMS; it becomes a candidate only because the seed value starts with '/' (looks_like_url)."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "Both probe forms (absolute and protocol-relative) are blocked by the prefix checks; the bypasses for this level need forms the scanner does not send. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_3",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Both probe forms (absolute and protocol-relative) are blocked by the prefix checks; the bypasses for this level need forms the scanner does not send. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l4-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_4",
+      "parameter": "returnTo",
+      "category": "open_redirect",
+      "cwe": "CWE-601",
+      "check": "a2_3_open_redirect",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; returnTo is NOT in REDIRECT_PARAMS; it becomes a candidate only because the seed value starts with '/' (looks_like_url)."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "Both probe forms (absolute and protocol-relative) are blocked by the prefix checks; the bypasses for this level need forms the scanner does not send. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_4",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Both probe forms (absolute and protocol-relative) are blocked by the prefix checks; the bypasses for this level need forms the scanner does not send. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l5-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_5",
+      "parameter": "returnTo",
+      "category": "open_redirect",
+      "cwe": "CWE-601",
+      "check": "a2_3_open_redirect",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; returnTo is NOT in REDIRECT_PARAMS; it becomes a candidate only because the seed value starts with '/' (looks_like_url)."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "Both probe forms (absolute and protocol-relative) are blocked by the prefix checks; the bypasses for this level need forms the scanner does not send. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_5",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Both probe forms (absolute and protocol-relative) are blocked by the prefix checks; the bypasses for this level need forms the scanner does not send. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l6-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_6",
+      "parameter": "returnTo",
+      "category": "open_redirect",
+      "cwe": "CWE-601",
+      "check": "a2_3_open_redirect",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; returnTo is NOT in REDIRECT_PARAMS; it becomes a candidate only because the seed value starts with '/' (looks_like_url)."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is appended to 'scheme://authority' of the request; with both probe forms the Location host stays 127.0.0.1. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_6",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is appended to 'scheme://authority' of the request; with both probe forms the Location host stays 127.0.0.1. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l7-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_7",
+      "parameter": "returnTo",
+      "category": "open_redirect",
+      "cwe": "CWE-601",
+      "check": "a2_3_open_redirect",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; returnTo is NOT in REDIRECT_PARAMS; it becomes a candidate only because the seed value starts with '/' (looks_like_url)."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "One leading '/' is stripped and the value is appended to 'scheme://authority/'; the Location host stays 127.0.0.1. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_7",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "One leading '/' is stripped and the value is appended to 'scheme://authority/'; the Location host stays 127.0.0.1. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "label_note": "Location is always '<scheme>://<request authority>/' + value (one leading slash removed), so the redirect host is always the application's own host. The source does not show an off-site redirect for this level.",
+        "sensitivity_excluded": true
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l9-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_9",
+      "parameter": "returnTo",
+      "category": "open_redirect",
+      "cwe": "CWE-601",
+      "check": "a2_3_open_redirect",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; returnTo is NOT in REDIRECT_PARAMS; it becomes a candidate only because the seed value starts with '/' (looks_like_url)."
+      },
+      "expected_detection": {
+        "prediction": "likely",
+        "rationale": "Validator accepts the absolute probe; Location carries the probe host -> high."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_9",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "TP",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Validator accepts the absolute probe; Location carries the probe host -> high.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l10-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_10",
+      "parameter": "returnTo",
+      "category": "open_redirect",
+      "cwe": "CWE-601",
+      "check": "a2_3_open_redirect",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; returnTo is NOT in REDIRECT_PARAMS; it becomes a candidate only because the seed value starts with '/' (looks_like_url)."
+      },
+      "expected_detection": {
+        "prediction": "likely",
+        "rationale": "Validator accepts the absolute probe; Location carries the probe host -> high."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_10",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "TP",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Validator accepts the absolute probe; Location carries the probe host -> high.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l1-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_1",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_1",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l2-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_2",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_2",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l3-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_3",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_3",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l4-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_4",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_4",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l5-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_5",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_5",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l6-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_6",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_6",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l7-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_7",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_7",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l8-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_8",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_8",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l9-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_9",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_9",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l10-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_10",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_10",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l11-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_11",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_11",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l12-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_12",
+      "parameter": "fileName",
+      "category": "path_traversal",
+      "cwe": "CWE-22",
+      "check": "a2_4_path_traversal",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; fileName IS in FILE_PARAMS (case-insensitive match 'filename')."
+      },
+      "expected_detection": {
+        "prediction": "unlikely",
+        "rationale": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_12",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The value is resolved with Class.getResourceAsStream('/scripts/PathTraversal/' + value): reads are limited to the application classpath. A2.4 confirms only by a passwd/win.ini signature, which a classpath resource cannot produce. Predicted DISCOVERED_BUT_NOT_DETECTED.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-cmdinj-l1-ipaddress",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_1",
+      "parameter": "ipaddress",
+      "category": "os_command_injection",
+      "cwe": "CWE-78",
+      "check": "a2_5_command_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; ipaddress is NOT in CMD_PARAMS; it becomes a candidate only because the seed value is a single token (looks_like_cmd_arg)."
+      },
+      "expected_detection": {
+        "prediction": "likely",
+        "rationale": "Value concatenated into sh -c 'ping -c 2 ' + value; no filter. First (sequential) delay payload confirms. time-based, medium only. Baseline = sh -c 'ping -c 2 127.0.0.1' (~1 s); the confirming payload adds ~3 s; threshold baseline + 2.5 s -> margin ~0.5 s (not measured live)."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/commandInjection/CommandInjection.java LEVEL_1",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "uncertain_alternative": {
+          "high": null,
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "Value concatenated into sh -c 'ping -c 2 ' + value; no filter. First (sequential) delay payload confirms. time-based, medium only. Baseline = sh -c 'ping -c 2 127.0.0.1' (~1 s); the confirming payload adds ~3 s; threshold baseline + 2.5 s -> margin ~0.5 s (not measured live).",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-cmdinj-l2-ipaddress",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_2",
+      "parameter": "ipaddress",
+      "category": "os_command_injection",
+      "cwe": "CWE-78",
+      "check": "a2_5_command_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; ipaddress is NOT in CMD_PARAMS; it becomes a candidate only because the seed value is a single token (looks_like_cmd_arg)."
+      },
+      "expected_detection": {
+        "prediction": "likely",
+        "rationale": "The filter checks the raw (percent-encoded) request URL for literal ';', '&' and space; the scanner encodes them, so the sequential payload passes. time-based, medium only. Baseline = sh -c 'ping -c 2 127.0.0.1' (~1 s); the confirming payload adds ~3 s; threshold baseline + 2.5 s -> margin ~0.5 s (not measured live)."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/commandInjection/CommandInjection.java LEVEL_2",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "uncertain_alternative": {
+          "high": null,
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "The filter checks the raw (percent-encoded) request URL for literal ';', '&' and space; the scanner encodes them, so the sequential payload passes. time-based, medium only. Baseline = sh -c 'ping -c 2 127.0.0.1' (~1 s); the confirming payload adds ~3 s; threshold baseline + 2.5 s -> margin ~0.5 s (not measured live).",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-cmdinj-l3-ipaddress",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_3",
+      "parameter": "ipaddress",
+      "category": "os_command_injection",
+      "cwe": "CWE-78",
+      "check": "a2_5_command_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; ipaddress is NOT in CMD_PARAMS; it becomes a candidate only because the seed value is a single token (looks_like_cmd_arg)."
+      },
+      "expected_detection": {
+        "prediction": "likely",
+        "rationale": "%26/%3B (upper case) blocked; the pipe payload only adds ~2 s (runs in parallel with ping) and does not confirm; the command-substitution payload passes and adds ~3 s before ping. time-based, medium only. Baseline = sh -c 'ping -c 2 127.0.0.1' (~1 s); the confirming payload adds ~3 s; threshold baseline + 2.5 s -> margin ~0.5 s (not measured live)."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/commandInjection/CommandInjection.java LEVEL_3",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "uncertain_alternative": {
+          "high": null,
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "%26/%3B (upper case) blocked; the pipe payload only adds ~2 s (runs in parallel with ping) and does not confirm; the command-substitution payload passes and adds ~3 s before ping. time-based, medium only. Baseline = sh -c 'ping -c 2 127.0.0.1' (~1 s); the confirming payload adds ~3 s; threshold baseline + 2.5 s -> margin ~0.5 s (not measured live).",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-cmdinj-l4-ipaddress",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_4",
+      "parameter": "ipaddress",
+      "category": "os_command_injection",
+      "cwe": "CWE-78",
+      "check": "a2_5_command_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; ipaddress is NOT in CMD_PARAMS; it becomes a candidate only because the seed value is a single token (looks_like_cmd_arg)."
+      },
+      "expected_detection": {
+        "prediction": "likely",
+        "rationale": "%26/%3B blocked case-insensitively; the pipe payload only adds ~2 s (runs in parallel with ping) and does not confirm; the command-substitution payload passes and adds ~3 s before ping. time-based, medium only. Baseline = sh -c 'ping -c 2 127.0.0.1' (~1 s); the confirming payload adds ~3 s; threshold baseline + 2.5 s -> margin ~0.5 s (not measured live)."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/commandInjection/CommandInjection.java LEVEL_4",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "uncertain_alternative": {
+          "high": null,
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "%26/%3B blocked case-insensitively; the pipe payload only adds ~2 s (runs in parallel with ping) and does not confirm; the command-substitution payload passes and adds ~3 s before ping. time-based, medium only. Baseline = sh -c 'ping -c 2 127.0.0.1' (~1 s); the confirming payload adds ~3 s; threshold baseline + 2.5 s -> margin ~0.5 s (not measured live).",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-cmdinj-l5-ipaddress",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_5",
+      "parameter": "ipaddress",
+      "category": "os_command_injection",
+      "cwe": "CWE-78",
+      "check": "a2_5_command_injection",
+      "accessibility": "public",
+      "expected_discovery": {
+        "direct": "not_expected",
+        "seeded": "expected",
+        "rationale": "The application lives under the context path /VulnerableApp; the origin root serves no application page, so direct mode extracts no links. Seeded mode supplies the URL; ipaddress is NOT in CMD_PARAMS; it becomes a candidate only because the seed value is a single token (looks_like_cmd_arg)."
+      },
+      "expected_detection": {
+        "prediction": "likely",
+        "rationale": "%26/%3B/%7C blocked; the command-substitution payload passes. time-based, medium only. Baseline = sh -c 'ping -c 2 127.0.0.1' (~1 s); the confirming payload adds ~3 s; threshold baseline + 2.5 s -> margin ~0.5 s (not measured live)."
+      },
+      "holdout": {
+        "variant": "UNSECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/commandInjection/CommandInjection.java LEVEL_5",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "FN",
+          "high+medium": "TP",
+          "any": "TP"
+        },
+        "uncertain_alternative": {
+          "high": null,
+          "high+medium": "FN",
+          "any": "FN"
+        },
+        "direct_prediction": "NOT_DISCOVERED",
+        "basis": "%26/%3B/%7C blocked; the command-substitution payload passes. time-based, medium only. Baseline = sh -c 'ping -c 2 127.0.0.1' (~1 s); the confirming payload adds ~3 s; threshold baseline + 2.5 s -> margin ~0.5 s (not measured live).",
+        "sensitivity_excluded": false
+      }
+    }
+  ],
+  "negatives": [
+    {
+      "id": "va-xss-img-l6-src",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_6",
+      "parameter": "src",
+      "checks": [
+        "a2_1_reflected_xss"
+      ],
+      "rationale": "Variant.SECURE in source. Allow-list plus HTML escaping; non-allowed values get 400 (benign GET: 400). Non-HTML response in any case.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSInImgTagAttribute.java LEVEL_6",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Allow-list plus HTML escaping; non-allowed values get 400 (benign GET: 400). Non-HTML response in any case.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-xss-img-l7-src",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_7",
+      "parameter": "src",
+      "checks": [
+        "a2_1_reflected_xss"
+      ],
+      "rationale": "Variant.SECURE in source. Allow-list plus HTML escaping; non-allowed values get 400 (benign GET: 400). Non-HTML response in any case.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSInImgTagAttribute.java LEVEL_7",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Allow-list plus HTML escaping; non-allowed values get 400 (benign GET: 400). Non-HTML response in any case.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-xss-tag-l4-value",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_4",
+      "parameter": "value",
+      "checks": [
+        "a2_1_reflected_xss"
+      ],
+      "rationale": "Variant.SECURE in source. Value HTML-escaped (escapeHtml4 / htmlEscapeHex); text/plain response.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSWithHtmlTagInjection.java LEVEL_4",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Value HTML-escaped (escapeHtml4 / htmlEscapeHex); text/plain response.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-xss-tag-l5-value",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_5",
+      "parameter": "value",
+      "checks": [
+        "a2_1_reflected_xss"
+      ],
+      "rationale": "Variant.SECURE in source. Value HTML-escaped (escapeHtml4 / htmlEscapeHex); text/plain response.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/xss/reflected/XSSWithHtmlTagInjection.java LEVEL_5",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Value HTML-escaped (escapeHtml4 / htmlEscapeHex); text/plain response.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-cachepoison-l5-banner",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CachePoisoning/LEVEL_5",
+      "parameter": "banner",
+      "checks": [
+        "a2_1_reflected_xss"
+      ],
+      "rationale": "Variant.SECURE in source. banner HTML-escaped (escapeHtml4); JSON response.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/cachePoisoning/CachePoisoningVulnerability.java LEVEL_5",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "banner HTML-escaped (escapeHtml4); JSON response.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-blind-l3-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_3",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Prepared statement / digit check / Integer.parseInt; true and false probes give identical responses.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/BlindSQLInjectionVulnerability.java LEVEL_3",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Prepared statement / digit check / Integer.parseInt; true and false probes give identical responses.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-blind-l4-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_4",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Prepared statement / digit check / Integer.parseInt; true and false probes give identical responses.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/BlindSQLInjectionVulnerability.java LEVEL_4",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Prepared statement / digit check / Integer.parseInt; true and false probes give identical responses.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-blind-l5-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_5",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Prepared statement / digit check / Integer.parseInt; true and false probes give identical responses.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/BlindSQLInjectionVulnerability.java LEVEL_5",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Prepared statement / digit check / Integer.parseInt; true and false probes give identical responses.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-error-l5-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_5",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Prepared statement / integer validation / Spring Data repository.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/ErrorBasedSQLInjectionVulnerability.java LEVEL_5",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Prepared statement / integer validation / Spring Data repository.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-error-l6-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_6",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Prepared statement / integer validation / Spring Data repository.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/ErrorBasedSQLInjectionVulnerability.java LEVEL_6",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Prepared statement / integer validation / Spring Data repository.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-error-l7-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_7",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Prepared statement / integer validation / Spring Data repository.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/ErrorBasedSQLInjectionVulnerability.java LEVEL_7",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Prepared statement / integer validation / Spring Data repository.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-union-l3-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_3",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Quote removal inside quotes / prepared or named parameters / validation.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/UnionBasedSQLInjectionVulnerability.java LEVEL_3",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Quote removal inside quotes / prepared or named parameters / validation.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-union-l4-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_4",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Quote removal inside quotes / prepared or named parameters / validation.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/UnionBasedSQLInjectionVulnerability.java LEVEL_4",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Quote removal inside quotes / prepared or named parameters / validation.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-union-l5-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_5",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Quote removal inside quotes / prepared or named parameters / validation.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/UnionBasedSQLInjectionVulnerability.java LEVEL_5",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Quote removal inside quotes / prepared or named parameters / validation.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-union-l6-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_6",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Quote removal inside quotes / prepared or named parameters / validation.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/UnionBasedSQLInjectionVulnerability.java LEVEL_6",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Quote removal inside quotes / prepared or named parameters / validation.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-union-l7-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_7",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Quote removal inside quotes / prepared or named parameters / validation.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/UnionBasedSQLInjectionVulnerability.java LEVEL_7",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Quote removal inside quotes / prepared or named parameters / validation.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-union-l8-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_8",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Quote removal inside quotes / prepared or named parameters / validation.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/UnionBasedSQLInjectionVulnerability.java LEVEL_8",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Quote removal inside quotes / prepared or named parameters / validation.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-sqli-union-l9-id",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_9",
+      "parameter": "id",
+      "checks": [
+        "a2_2_sql_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Quote removal inside quotes / prepared or named parameters / validation.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/sqlInjection/UnionBasedSQLInjectionVulnerability.java LEVEL_9",
+        "parameter_in_scanner_name_list": "n/a",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Quote removal inside quotes / prepared or named parameters / validation.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l8-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_8",
+      "parameter": "returnTo",
+      "checks": [
+        "a2_3_open_redirect"
+      ],
+      "rationale": "Variant.SECURE in source. Exact allow-list (L8, L11) or key lookup (L12); probe values are not redirected.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_8",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Exact allow-list (L8, L11) or key lookup (L12); probe values are not redirected.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l11-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_11",
+      "parameter": "returnTo",
+      "checks": [
+        "a2_3_open_redirect"
+      ],
+      "rationale": "Variant.SECURE in source. Exact allow-list (L8, L11) or key lookup (L12); probe values are not redirected.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_11",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Exact allow-list (L8, L11) or key lookup (L12); probe values are not redirected.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-redirect-3xx-l12-returnto",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_12",
+      "parameter": "returnTo",
+      "checks": [
+        "a2_3_open_redirect"
+      ],
+      "rationale": "Variant.SECURE in source. Exact allow-list (L8, L11) or key lookup (L12); probe values are not redirected.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/openRedirect/Http3xxStatusCodeBasedInjection.java LEVEL_12",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Exact allow-list (L8, L11) or key lookup (L12); probe values are not redirected.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l13-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_13",
+      "parameter": "fileName",
+      "checks": [
+        "a2_4_path_traversal"
+      ],
+      "rationale": "Variant.SECURE in source. File-name pattern / normalisation / allow-list; classpath-only read in any case.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_13",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "File-name pattern / normalisation / allow-list; classpath-only read in any case.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l14-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_14",
+      "parameter": "fileName",
+      "checks": [
+        "a2_4_path_traversal"
+      ],
+      "rationale": "Variant.SECURE in source. File-name pattern / normalisation / allow-list; classpath-only read in any case.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_14",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "File-name pattern / normalisation / allow-list; classpath-only read in any case.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-traversal-l15-filename",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_15",
+      "parameter": "fileName",
+      "checks": [
+        "a2_4_path_traversal"
+      ],
+      "rationale": "Variant.SECURE in source. File-name pattern / normalisation / allow-list; classpath-only read in any case.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/pathTraversal/PathTraversalVulnerability.java LEVEL_15",
+        "parameter_in_scanner_name_list": "yes",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "File-name pattern / normalisation / allow-list; classpath-only read in any case.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-cmdinj-l6-ipaddress",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_6",
+      "parameter": "ipaddress",
+      "checks": [
+        "a2_5_command_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Full-match IPv4 regex (or 'localhost'); any appended payload fails validation and no command runs.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/commandInjection/CommandInjection.java LEVEL_6",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Full-match IPv4 regex (or 'localhost'); any appended payload fails validation and no command runs.",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-cmdinj-l7-ipaddress",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_7",
+      "parameter": "ipaddress",
+      "checks": [
+        "a2_5_command_injection"
+      ],
+      "rationale": "Variant.SECURE in source. ProcessBuilder argument list without a shell: the payload is one argument to ping. UNCERTAIN: ping then resolves a non-IP host name; if name resolution on the internal network took >= 2.5 s the time rule would fire (FP).",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/commandInjection/CommandInjection.java LEVEL_7",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": {
+          "high": null,
+          "high+medium": "FP",
+          "any": "FP"
+        },
+        "direct_prediction": "NOT_TESTED",
+        "basis": "ProcessBuilder argument list without a shell: the payload is one argument to ping. UNCERTAIN: ping then resolves a non-IP host name; if name resolution on the internal network took >= 2.5 s the time rule would fire (FP).",
+        "sensitivity_excluded": false
+      }
+    },
+    {
+      "id": "va-cmdinj-l8-ipaddress",
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_8",
+      "parameter": "ipaddress",
+      "checks": [
+        "a2_5_command_injection"
+      ],
+      "rationale": "Variant.SECURE in source. Parsed as IPv4 octets and checked with InetAddress.isReachable; no command execution with the value.",
+      "holdout": {
+        "variant": "SECURE",
+        "source": "SasanLabs/VulnerableApp e57ee31 src/main/java/org/sasanlabs/service/vulnerability/commandInjection/CommandInjection.java LEVEL_8",
+        "parameter_in_scanner_name_list": "no (value shape)",
+        "seeded_prediction": {
+          "high": "TN",
+          "high+medium": "TN",
+          "any": "TN"
+        },
+        "uncertain_alternative": null,
+        "direct_prediction": "NOT_TESTED",
+        "basis": "Parsed as IPv4 octets and checked with InetAddress.isReachable; no command execution with the value.",
+        "sensitivity_excluded": false
+      }
+    }
+  ],
+  "exclusions": [
+    {
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PersistentXSSInHTMLTagVulnerability/LEVEL_1",
+      "parameter": "comment",
+      "cwe": "CWE-79",
+      "reason": "Stored XSS (UNSECURE): the GET value is persisted and rendered on later requests. Stored XSS is outside the inclusion criterion (reflected, same-response)."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PersistentXSSInHTMLTagVulnerability/LEVEL_2",
+      "parameter": "comment",
+      "cwe": "CWE-79",
+      "reason": "Stored XSS (UNSECURE): the GET value is persisted and rendered on later requests. Stored XSS is outside the inclusion criterion (reflected, same-response)."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PersistentXSSInHTMLTagVulnerability/LEVEL_3",
+      "parameter": "comment",
+      "cwe": "CWE-79",
+      "reason": "Stored XSS (UNSECURE): the GET value is persisted and rendered on later requests. Stored XSS is outside the inclusion criterion (reflected, same-response)."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PersistentXSSInHTMLTagVulnerability/LEVEL_4",
+      "parameter": "comment",
+      "cwe": "CWE-79",
+      "reason": "Stored XSS (UNSECURE): the GET value is persisted and rendered on later requests. Stored XSS is outside the inclusion criterion (reflected, same-response)."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PersistentXSSInHTMLTagVulnerability/LEVEL_5",
+      "parameter": "comment",
+      "cwe": "CWE-79",
+      "reason": "Stored XSS (UNSECURE): the GET value is persisted and rendered on later requests. Stored XSS is outside the inclusion criterion (reflected, same-response)."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/PersistentXSSInHTMLTagVulnerability/LEVEL_6",
+      "parameter": "comment",
+      "cwe": "CWE-79",
+      "reason": "Stored XSS (UNSECURE): the GET value is persisted and rendered on later requests. Stored XSS is outside the inclusion criterion (reflected, same-response)."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CachePoisoning/LEVEL_3",
+      "parameter": "X-Forwarded-Host",
+      "cwe": "CWE-79",
+      "reason": "UNSECURE level whose injectable input is the X-Forwarded-Host request header (banner is HTML-escaped). Header input is outside the inclusion criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/CachePoisoning/LEVEL_4",
+      "parameter": "demo_user",
+      "cwe": "CWE-79",
+      "reason": "UNSECURE level whose input is the demo_user cookie (no banner parameter). Cookie input is outside the criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "POST",
+      "endpoint": "/VulnerableApp/UnrestrictedFileUpload/LEVEL_1",
+      "parameter": "file",
+      "cwe": "CWE-79",
+      "reason": "POST multipart upload (stored/reflected XSS through the uploaded file, per the application's /scanner list). POST is outside the criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "POST",
+      "endpoint": "/VulnerableApp/UnrestrictedFileUpload/LEVEL_1",
+      "parameter": "file",
+      "cwe": "CWE-22",
+      "reason": "POST multipart upload (path traversal through the uploaded file, per the application's /scanner list). POST is outside the criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "POST",
+      "endpoint": "/VulnerableApp/UnrestrictedFileUpload/LEVEL_2",
+      "parameter": "file",
+      "cwe": "CWE-79",
+      "reason": "POST multipart upload (stored/reflected XSS through the uploaded file, per the application's /scanner list). POST is outside the criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "POST",
+      "endpoint": "/VulnerableApp/UnrestrictedFileUpload/LEVEL_3",
+      "parameter": "file",
+      "cwe": "CWE-79",
+      "reason": "POST multipart upload (stored/reflected XSS through the uploaded file, per the application's /scanner list). POST is outside the criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "POST",
+      "endpoint": "/VulnerableApp/UnrestrictedFileUpload/LEVEL_4",
+      "parameter": "file",
+      "cwe": "CWE-79",
+      "reason": "POST multipart upload (stored/reflected XSS through the uploaded file, per the application's /scanner list). POST is outside the criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "POST",
+      "endpoint": "/VulnerableApp/UnrestrictedFileUpload/LEVEL_5",
+      "parameter": "file",
+      "cwe": "CWE-79",
+      "reason": "POST multipart upload (stored/reflected XSS through the uploaded file, per the application's /scanner list). POST is outside the criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "POST",
+      "endpoint": "/VulnerableApp/UnrestrictedFileUpload/LEVEL_6",
+      "parameter": "file",
+      "cwe": "CWE-79",
+      "reason": "POST multipart upload (stored/reflected XSS through the uploaded file, per the application's /scanner list). POST is outside the criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "POST",
+      "endpoint": "/VulnerableApp/UnrestrictedFileUpload/LEVEL_7",
+      "parameter": "file",
+      "cwe": "CWE-79",
+      "reason": "POST multipart upload (stored/reflected XSS through the uploaded file, per the application's /scanner list). POST is outside the criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "POST",
+      "endpoint": "/VulnerableApp/UnrestrictedFileUpload/LEVEL_8",
+      "parameter": "file",
+      "cwe": "CWE-22",
+      "reason": "POST multipart upload (path traversal through the uploaded file, per the application's /scanner list). POST is outside the criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "POST",
+      "endpoint": "/VulnerableApp/UnrestrictedFileUpload/LEVEL_9",
+      "parameter": "file",
+      "cwe": "CWE-22",
+      "reason": "POST multipart upload (path traversal through the uploaded file, per the application's /scanner list). POST is outside the criterion."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/WebSocketVulnerability/LEVEL_3",
+      "parameter": "",
+      "cwe": "CWE-79",
+      "reason": "Stored XSS over a WebSocket channel. Outside the criterion (stored, not an HTTP GET query parameter)."
+    },
+    {
+      "application": "vulnerableapp",
+      "method": "GET",
+      "endpoint": "/VulnerableApp/MetaTagBasedInjection",
+      "parameter": "returnTo",
+      "cwe": "CWE-601",
+      "reason": "Open redirect controller whose @VulnerableAppRestController annotation is commented out at e57ee31: the endpoint is not registered and does not exist on the stand."
+    }
+  ]
+}
