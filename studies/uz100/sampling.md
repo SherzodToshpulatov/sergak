@@ -403,3 +403,24 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   individual xabar yuborilmaydi, sayt egasi o'z natijasini contact@sergak.dev orqali so'rashi
   mumkin. Natija faqat saytning o'z domenidagi manzilga yoki uning `security.txt` faylida
   yoxud saytida ko'rsatilgan rasmiy aloqa manziliga yuboriladi. Opt-out tartibi o'zgarmagan.
+- **2026-12-22: ikkinchi kodlovchi ishlatilmadi; Cohen κ hisoblanmadi** (§4; §13 "ikkinchi
+  kodlovchi har partiyada", 2026-12-21). Rejadagi ikkinchi mustaqil kodlash bajarilmadi:
+  ikkinchi kodlovchi uchun tasodifiy tanlangan 36 ta E/M domeni kodlanmagan. E/M sektor
+  kodlashini bitta tadqiqotchi (muallif) bajardi. Shu sababli §4 dagi Cohen κ hisoblanmadi
+  va hisobotda berilmaydi; E/M sektor tayinlanishining kodlovchilararo ishonchliligi
+  tekshirilmagan va bu natijalar talqinida cheklov sifatida aytiladi. Tanlov, kodlar va
+  o'lchov o'zgarmagan.
+- **2026-12-22: `uz100-protocol-v1.2` dagi to'rt yozuv sanasi haqida izoh.** Yuqoridagi
+  "1-to'lqinda Sergak natijasi yo'q birlik", "mavjud birliklar bilan tahlil qoidasi", "DNS
+  uzilishi bo'yicha sezgirlik tekshiruvi" va "sanitize xatosi qayta urinish qoidasiga
+  kiradi" yozuvlari "2026-12-22" sanasi bilan yozilgan, lekin ular `f9334eb` commit'ida
+  (tag `uz100-protocol-v1.2`) **2026-12-21 17:26 UTC** (Toshkent vaqti 22:26) da qayd
+  etilgan: 1-to'lqindan keyin, 2-to'lqin boshlanishidan (2026-12-22 09:58 UTC) oldin.
+  To'g'ri sana — 2026-12-21. Asl yozuvlar o'zgartirilmagan.
+- **2026-12-22: davlat portali natijasi alohida berilmaydi** (§1, §11). G sektorida
+  yagona davlat portali bitta birlik (§1); G da n = 1 va bu birlik portalning o'zi. Shuning
+  uchun §11 bo'yicha kod berilgan taqdirda ham uning natijasi kodidan yoki G sektori
+  natijasidan tanib olinadi. Portal natijasi anonim jadvalda alohida qator sifatida ham,
+  G sektori bo'yicha ham berilmaydi; u faqat 81 saytlik umumiy jamlangan ko'rsatkichlarga
+  kiradi. **Qoida o'lchov va tahlildan keyin, portal ballari ko'rilgandan so'ng qabul
+  qilingan.** Tanlov va o'lchov o'zgarmagan.
