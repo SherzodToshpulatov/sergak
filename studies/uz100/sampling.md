@@ -231,6 +231,12 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   sahifada, na u foydalanadigan API javobida; 2026-12-21 tekshirildi). Freym holati faqat
   yuklab olingan vaqt (`sources.json`) bilan aniqlanadi; ro'yxatdagi kechikish (yangi
   yoki yopilgan tashkilotlar) baholanmaydi.
+- **Bitta vantage va tarmoq uzilishlari.** O'lchov bitta vantage'dan (bitta shahar, bitta
+  provayder, uy tarmog'i) o'tkazildi. Ikkala to'lqinda ham qisqa DNS uzilishi bo'ldi (§13,
+  2026-12-22); canary qoidasi to'lqinni to'xtatgani uchun uzilish paytidagi natija
+  yozilmadi, lekin uzilish oldidan yozilgan natijalarga ta'siri aniqlanmagan. Bitta
+  nuqtadan o'lchash tarmoqqa bog'liq farqlarni (resolver, yo'nalish, mintaqaviy CDN,
+  vaqtinchalik uzilishlar) to'liq istisno qilmaydi.
 
 ## 13. Protokoldan chetga chiqishlar
 
@@ -353,3 +359,34 @@ IPv6 bor-yo'qligi, resolver, canary natijalari. IP manzillar repozitoriyga yozil
   urinishni yozmasdan to'xtardi; 1-to'lqinda bu holat uchramagan. O'lchov qiymatlari va
   boshqa mantiq o'zgarmagan. Test:
   `tests/test_survey_run.py::test_unexpected_set_cookie_type_is_a_logged_failure_and_retried`.
+- **2026-12-22: to'lqinlar o'tkazilishi — tarmoq uzilishi bilan ikki sessiyada** (§9, §10).
+  Ikkala to'lqinda ham vantage tarmog'ida qisqa DNS uzilishi bo'ldi (1-to'lqin 2026-12-21
+  09:40:10 UTC, 2-to'lqin 2026-12-22 10:18:44 UTC): uchala canary bir vaqtda muvaffaqiyatsiz,
+  to'lqin canary qoidasi bo'yicha to'xtatildi. O'sha paytda skan qilinayotgan birlik natijasi
+  yozilmadi va davom ettirishda qayta skan qilindi; tugagan birliklar qayta skan qilinmadi.
+  Har to'lqin ikki sessiyada, ikkalasi `metadata.json` da (to'xtash sababi bilan). 2-to'lqin
+  1-to'lqin tugaganidan 24 soatdan keyin boshlandi (09:58:10 UTC), `uz100-protocol-v1.2` bo'yicha:
+  teg bilan `sergak/` va uz100 skriptlari farqsiz, versiyalar va tanlov xeshlari 1-to'lqindagidek.
+  To'liqlik (ikkala to'lqinda bir xil): asosiy 81/81 to'liq va `valid`; panel — P03
+  `valid = false` (challenge), P08 to'liq emas (`spf`); Observatory 92/92 (1-to'lqinda bitta
+  birlik qayta urinishda). Takrorlangan qisqa DNS uzilishlari — vantage cheklovi (§12).
+- **2026-12-22: xom ma'lumot arxivi.** Ikkala to'lqinning lokal xom fayllari (freymlar,
+  tartib, kodlash, preflight, ikkala to'lqin, manbalar, panel kaliti) bitta arxivda,
+  repozitoriydan tashqarida saqlanadi (domenlar bor). `uz100-data-2026-12.tar.xz`
+  SHA-256 `b7d5cacc71f50cf4008f47577531b9957d67f09a4a5637354daa178a88fd73c9`
+  (2026-12-22; ichidagi har fayl xeshi arxivdagi manifest bilan tekshirilgan).
+- **2026-12-22: o'lchov muhitida `sergak-active` plagini.** 2-to'lqin o'lchovi o'tkazilgan
+  lokal `.venv` da `sergak-active` 0.13.0 o'rnatilgan edi (editable; `.venv` ga birinchi
+  o'rnatilishi 2026-12-21 16:48 UTC, 1-to'lqin tugaganidan keyin). 1-to'lqin paytida plagin
+  `.venv` da bo'lmagan: shu `.venv` da to'lqindan oldin (09:15), to'xtash oralig'ida (09:41) va
+  keyin (09:55 UTC) to'liq testlar o'tgan, ular orasida muhitda aktiv check bo'lsa yiqiladigan
+  API ishga tushish himoyasi testlari ham bor. Passiv buyruq aktiv check'larni ishga
+  tushirmaydi va ularning so'rovlarini yubormaydi: `sergak passive` → `Engine()` faqat
+  `Phase.PASSIVE` bilan (`sergak/engine.py:272`, `sergak/cli.py:128-130`); dalil faqat yadro
+  kollektorlari bilan yig'iladi (`sergak/engine.py:338-366`); baholashda check'lar bosqich
+  bo'yicha filtrlanadi (`sergak/engine.py:280`). Aktiv so'rovlar faqat `sergak active`
+  buyrug'idagi `run_active` orqali yuboriladi (`sergak/cli.py:251-262`); plagin modullari
+  import paytida tarmoqqa murojaat qilmaydi. Ikkala to'lqin hisobotlarida bir xil 17 ta passiv
+  check, aktiv check yo'q. 2-to'lqin oldi tekshiruvida o'rnatilgan plaginlar ro'yxatga
+  kirmagan edi. Keyingi o'lchovlar plaginsiz venv'da o'tkaziladi va oldingi tekshiruvga
+  o'rnatilgan plaginlar ro'yxati ham kiradi.
