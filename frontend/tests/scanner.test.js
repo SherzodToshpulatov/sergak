@@ -65,16 +65,18 @@ describe('/scanner statik sahifasi', () => {
     expect(sampling).toContain(`RETRIEVER_USER_AGENT="${obsUa}"`);
     expect(html).toContain(`<span class="ua">${obsUa}</span>`);
     expect(html).not.toMatch(/passiv xavfsizlik auditi/);           // eski UA (DECISIONS 102)
-    // tasdiqlangan qiymatlar: 2 bosqich, 24 soat, 3 takror, 3 ish kuni, 30 kun
+    // tasdiqlangan qiymatlar: 2 bosqich, 24 soat, 3 takror, 3 ish kuni
     const text = html.replace(/\s+/g, ' ');
     for (const t of ['bosqichlar orasida kamida 24 soat', 'ko\'pi bilan 3 marta takrorlanadi',
-      '3 ish kuni ichida tasdiq javobi', '<strong>kamida 30 kun oldin</strong>',
+      '3 ish kuni ichida tasdiq javobi',
       'bitta <code>GET</code> so\'rovi yuboriladi', '<code>/robots.txt</code> faylini so\'raydi',
       'bosh sahifaga (yoki u yo\'naltirgan sahifaga) bitta CORS tekshiruv so\'rovini (<code>OPTIONS</code>)',
-      'xabar beriladigan saytlarda bitta <code>GET /.well-known/security.txt</code> so\'rovi',
       'cookie qiymatlarini yoki shaxsiy ma\'lumotlarni saqlamaydi']) {
       expect(text).toContain(t);
     }
+    // 2026-12-22: xabar yuborilmaydi — security.txt so'rovi ham va'da qilinmaydi (UZ va EN)
+    expect(text).not.toContain('<code>GET /.well-known/security.txt</code>');
+    expect(text).not.toContain('Sites that are notified about results');
     // 1 soniya pauza — Sergak'ning o'z cheklovchisi (Observatory uchun va'da qilinmaydi)
     const ratelimit = readFileSync(
       new URL('../../sergak/collectors/ratelimit.py', import.meta.url), 'utf8');
@@ -178,7 +180,7 @@ describe('/scanner statik sahifasi', () => {
     expect(csp).toContain("script-src 'self'");
   });
 
-  it('oshkor qilish bo‘limi (#oshkor-qilish): sarlavha, 30 kun, opt-out\'dan keyin', () => {
+  it('oshkor qilish bo‘limi (#oshkor-qilish): 2026-12-22 tartibi, opt-out\'dan keyin', () => {
     const at = html.indexOf('<section id="oshkor-qilish">');
     expect(at).toBeGreaterThan(0);
     expect(html.match(/id="oshkor-qilish"/g)).toHaveLength(1);
@@ -186,11 +188,35 @@ describe('/scanner statik sahifasi', () => {
     const sec = html.slice(at, html.indexOf('</section>', at)).replace(/\s+/g, ' ');
     for (const text of [
       '<h2>Mas\'uliyatli oshkor qilish</h2>',
-      'nashr qilinishidan <strong>kamida 30 kun oldin</strong> sizga shaxsan xabar beriladi',
-      '<code>/.well-known/security.txt</code>',
+      '<em>2026-12-22 da yangilandi.</em>',
+      'Tadqiqot natijalari <strong>anonim</strong> nashr qilinadi',
+      'Saytlarga <strong>individual xabar yuborilmaydi</strong>',
+      'o\'z saytining natijasini <a href="mailto:contact@sergak.dev">contact@sergak.dev</a> orqali so\'rashi mumkin',
+      'Natija faqat saytning o\'z domenidagi manzilga yoki uning <code>security.txt</code> faylida yoxud saytida ko\'rsatilgan rasmiy aloqa manziliga yuboriladi',
+      'Avval bu yerda nashrdan kamida 30 kun oldin shaxsan xabar berish va\'da qilingan edi; uz100 tadqiqotida bu bajarilmadi (qaror o\'lchovdan keyin qabul qilingan',
       'hech qachon saytga hujum qilish uchun yetarli tafsilot bilan e\'lon qilinmaydi']) {
       expect(sec).toContain(text);
     }
+    // eski faol va'da qolmagan (UZ va EN)
+    const text = html.replace(/\s+/g, ' ');
+    expect(text).not.toContain('sizga shaxsan xabar beriladi');
+    expect(text).not.toContain('reported to you privately');
+  });
+
+  it('EN Disclosure: 2026-12-22 tartibi va avvalgi va\'da ochiq qayd etilgan', () => {
+    const text = html.replace(/\s+/g, ' ');
+    for (const t of [
+      '<strong>Disclosure</strong> (updated 2026-12-22): results are published anonymously; sites are not notified individually.',
+      'A site owner can request their own site\'s results at <a href="mailto:contact@sergak.dev">contact@sergak.dev</a>.',
+      'Results are sent only to an address on the site\'s own domain, or to the official contact given in its <code>security.txt</code> file or on the site.',
+      'Earlier this page promised private notice at least 30 days before publication; in the uz100 study this was not done (the decision was made after the measurement']) {
+      expect(text).toContain(t);
+    }
+  });
+
+  it('aloqa: tadqiqotchi va pochta bor', () => {
+    expect(html).toContain('<li>Tadqiqotchi: Toshpo\'latov Sherzod, TATU magistranti</li>');
+    expect(html).toContain('<li>Pochta: <a href="mailto:contact@sergak.dev">contact@sergak.dev</a></li>');
   });
 
   it('natijalar: anonim kod va ochiq nomlash chegarasi protokol bilan bir xil', () => {

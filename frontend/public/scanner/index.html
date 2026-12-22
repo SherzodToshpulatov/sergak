@@ -95,8 +95,7 @@
       <p>Bundan tashqari, tadqiqotga saytlarni tanlash bosqichida sayt javob berishini tekshirish
         uchun bosh sahifaga bitta <code>GET</code> so'rovi yuboriladi. Vaqtinchalik tarmoq xatosi
         bo'lsa, so'rov qayta yuborilishi mumkin. To'liq yakunlanmagan o'lchov bir bosqich ichida
-        ko'pi bilan 3 marta takrorlanadi. Natijalar haqida xabar beriladigan saytlarda bitta
-        <code>GET /.well-known/security.txt</code> so'rovi yuboriladi.</p>
+        ko'pi bilan 3 marta takrorlanadi.</p>
       <p>Bitta o'lchov bosqichida saytingizga odatda bir necha o'nlab emas, bir necha so'rov
         yuboriladi.</p>
       <p>Skaner <strong>qilmaydigan</strong> ishlar:</p>
@@ -136,15 +135,18 @@
 
     <section id="oshkor-qilish">
       <h2>Mas'uliyatli oshkor qilish</h2>
-      <p>Agar o'lchov saytingizda jiddiy konfiguratsiya kamchiligini aniqlasa, natijalar nashr
-        qilinishidan <strong>kamida 30 kun oldin</strong> sizga shaxsan xabar beriladi:</p>
-      <ul>
-        <li>saytda <code>/.well-known/security.txt</code> bo'lsa, undagi manzilga;</li>
-        <li>bo'lmasa, saytdagi rasmiy aloqa manziliga.</li>
-      </ul>
-      <p>Xabarda aniqlangan kamchilik va uni tuzatish bo'yicha tavsiya bo'ladi. Muddat ichida
-        tuzatilgan kamchiliklar nashrda alohida qayd etiladi. Kamchiliklar haqidagi ma'lumot hech
-        qachon saytga hujum qilish uchun yetarli tafsilot bilan e'lon qilinmaydi.</p>
+      <p><em>2026-12-22 da yangilandi.</em></p>
+      <p>Tadqiqot natijalari <strong>anonim</strong> nashr qilinadi: saytlar kod bilan
+        ko'rsatiladi. Saytlarga <strong>individual xabar yuborilmaydi</strong>.</p>
+      <p>Sayt egasi o'z saytining natijasini
+        <a href="mailto:contact@sergak.dev">contact@sergak.dev</a> orqali so'rashi mumkin.
+        Natija faqat saytning o'z domenidagi manzilga yoki uning <code>security.txt</code>
+        faylida yoxud saytida ko'rsatilgan rasmiy aloqa manziliga yuboriladi.</p>
+      <p>Avval bu yerda nashrdan kamida 30 kun oldin shaxsan xabar berish va'da qilingan edi;
+        uz100 tadqiqotida bu bajarilmadi (qaror o'lchovdan keyin qabul qilingan va tadqiqot
+        protokolida qayd etilgan).</p>
+      <p>Kamchiliklar haqidagi ma'lumot hech qachon saytga hujum qilish uchun yetarli tafsilot
+        bilan e'lon qilinmaydi.</p>
     </section>
 
     <section id="boshqa">
@@ -196,7 +198,6 @@
       <h2>Aloqa</h2>
       <ul>
         <li>Tadqiqotchi: Toshpo'latov Sherzod, TATU magistranti</li>
-        <li>Ilmiy rahbar: DSc Nasrullayev N.B., TATU Kiberxavfsizlik kafedrasi</li>
         <li>Pochta: <a href="mailto:contact@sergak.dev">contact@sergak.dev</a></li>
         <li>Manba kodi: <a href="https://github.com/SherzodToshpulatov/sergak">github.com/SherzodToshpulatov/sergak</a></li>
       </ul>
@@ -216,8 +217,7 @@
           one CORS preflight (<code>OPTIONS</code>) to the home page (or the page it redirects
           to). One <code>GET</code> checks reachability during site selection. A request may be
           retried after a transient network error, and an incomplete measurement is repeated at
-          most 3 times within a round. Sites that are notified about results also receive one
-          <code>GET /.well-known/security.txt</code>. No exploits,
+          most 3 times within a round. No exploits,
           payloads, forms, <code>POST</code> requests, logins or crawling; page content and
           cookie values are not stored.</li>
         <li><strong>Active scans</strong>: only from a command-line tool that a person runs on
@@ -258,9 +258,13 @@
           are deleted and kept out of publications, and you get a confirmation within 3 business
           days. No reason needed. Active scans are run by independent users of open-source
           software; you can block them by the <code>Sergak-Active</code> User-Agent.</li>
-        <li><strong>Disclosure</strong>: serious configuration issues are reported to you
-          privately at least 30 days before publication (via <code>security.txt</code> or the
-          site's official contact).</li>
+        <li><strong>Disclosure</strong> (updated 2026-12-22): results are published anonymously;
+          sites are not notified individually. A site owner can request their own site's results
+          at <a href="mailto:contact@sergak.dev">contact@sergak.dev</a>. Results are sent only to
+          an address on the site's own domain, or to the official contact given in its
+          <code>security.txt</code> file or on the site. Earlier this page promised private notice
+          at least 30 days before publication; in the uz100 study this was not done (the decision
+          was made after the measurement and is recorded in the study protocol).</li>
       </ul>
     </section>
   </main>

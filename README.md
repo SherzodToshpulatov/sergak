@@ -317,8 +317,8 @@ qilmaydi:
 - Natijalar sozlamaning *bir paytdagi, bir joydan* ko'rinishini aks ettiradi
   (`vantage`); ular zaiflik borligini isbotlamaydi va kirib ko'rish (pentest)
   o'rnini bosmaydi.
-- Aniq saytlar haqidagi natijalarni e'lon qilishdan oldin sayt egasiga xabar
-  bering. Ushbu repozitoriyda faqat ochiq sinov saytlari
+- Aniq saytlar haqidagi natijalarni sayt nomi bilan e'lon qilishdan oldin sayt
+  egasiga xabar bering. Ushbu repozitoriyda faqat ochiq sinov saytlari
   ([badssl.com](https://badssl.com)) natijalari bor; real saytlar natijalari
   repozitoriyga kiritilmaydi.
 - Aktiv tekshiruvlar (`sergak active`) yadroda yo'q va faqat alohida plagin hamda
