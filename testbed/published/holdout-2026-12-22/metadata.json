@@ -1,0 +1,68 @@
+{
+  "config_sha256": {
+    "Dockerfile": "0fca54f48216b1da4e284a564c1813271e81b67665abdc8a69fc93298584aba1",
+    "build.sh": "5633030b580a61d7c0857463998da213c27acf995e4f67cb82570643d0e9749f",
+    "docker-compose.yml": "8487d862ba9f05c35ba2fcca34dfd2dd3dbadfcbb31a21d74b70b73a9538512a",
+    "evidence/a21-accept-check.json": "a632589c352f5b4dcb958ff70e7445fd7890a8dcb938ba035cab491353f04b45",
+    "evidence/scanner-endpoint.json": "5d29646d7b1b166ab152689cf0d75990ee56e4a7c7c5d4ec2091a2f2e1bc7a3f",
+    "evidence/stand-verification.json": "6302b7a590be20e9758d8d41b71d85bdd27526637c33430ee4755c7b897f61d8",
+    "ground_truth.json": "b8f6bef55dcfe33b8e45521db7da5c056486cc7a5a0efb06f4f8e475a3869f36",
+    "nginx/direct.conf": "d8a78d26241e9632692777e45162ae10c4862a7a60b2a77927914d5ee8cb2847",
+    "nginx/generated/seed-vulnerableapp.conf": "64e531311d9b255a0be2f11733f165fd36e0d8e26c8a11ba456b5b288b941743",
+    "seeds/seeds.json": "15c708654726552814b0ceac89cec1bf696a905f8325647540fd77644898aa96"
+  },
+  "created_at": "2026-12-22T11:42:56+00:00",
+  "dvwa_modes": [],
+  "experiment_id": "exp-20261222T114256Z-2bc99a",
+  "finished_at": "2026-12-22T13:34:42+00:00",
+  "ground_truth_file": "holdout/vulnerableapp/ground_truth.json",
+  "ground_truth_sha256": "b8f6bef55dcfe33b8e45521db7da5c056486cc7a5a0efb06f4f8e475a3869f36",
+  "host": {
+    "platform": "linux",
+    "python": "3.14.4"
+  },
+  "host_resolution": {
+    "127.0.0.1": "127.0.0.1"
+  },
+  "images_declared": {
+    "vulnerableapp": "sergak-testbed/vulnerableapp:e57ee31 (local build, image id sha256:bc4e2976fc719cb223fa02194c51adb6c81bd0f949e9a22f4ef13be93c67f507)"
+  },
+  "images_running": {
+    "available": true,
+    "exit_code": 0,
+    "services": [
+      {
+        "Health": "",
+        "Image": "nginx:1.30.7-alpine@sha256:caf4e1e032a20f9c3c5e28fc7f25ffd768ad8677b4975c54193075997b3a97e3",
+        "Service": "seed-vulnerableapp",
+        "State": "running"
+      },
+      {
+        "Health": "",
+        "Image": "sergak-testbed/vulnerableapp:e57ee31",
+        "Service": "vulnerableapp",
+        "State": "running"
+      }
+    ]
+  },
+  "scan_configuration": {
+    "budget": 500,
+    "groups": [
+      "vulnerableapp"
+    ],
+    "modes": [
+      "direct",
+      "seeded"
+    ],
+    "rate": 2.0,
+    "repeat": 3,
+    "timeout": 30.0
+  },
+  "scanner": {
+    "active_rules_version": "active-rules-v6",
+    "plugin_version": "0.13.0",
+    "rules_version": "rules-v2.4"
+  },
+  "testbed_version": "holdout-vulnerableapp-1.0.0",
+  "warnings": []
+}

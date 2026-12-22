@@ -1,0 +1,976 @@
+{
+  "schema": "sergak-testbed-seeds/1",
+  "testbed_version": "holdout-vulnerableapp-1.0.0",
+  "seeds": [
+    {
+      "id": "seed-va-xss-img-l1-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9101,
+      "scan_url": "http://127.0.0.1:9101",
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_1?src=sergak.png",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_1",
+      "parameters": [
+        "src"
+      ],
+      "cases": [
+        "va-xss-img-l1-src"
+      ]
+    },
+    {
+      "id": "seed-va-xss-img-l2-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9102,
+      "scan_url": "http://127.0.0.1:9102",
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_2?src=sergak.png",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_2",
+      "parameters": [
+        "src"
+      ],
+      "cases": [
+        "va-xss-img-l2-src"
+      ]
+    },
+    {
+      "id": "seed-va-xss-img-l3-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9103,
+      "scan_url": "http://127.0.0.1:9103",
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_3?src=sergak.png",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_3",
+      "parameters": [
+        "src"
+      ],
+      "cases": [
+        "va-xss-img-l3-src"
+      ]
+    },
+    {
+      "id": "seed-va-xss-img-l4-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9104,
+      "scan_url": "http://127.0.0.1:9104",
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_4?src=sergak.png",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_4",
+      "parameters": [
+        "src"
+      ],
+      "cases": [
+        "va-xss-img-l4-src"
+      ]
+    },
+    {
+      "id": "seed-va-xss-img-l5-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9105,
+      "scan_url": "http://127.0.0.1:9105",
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_5?src=sergak.png",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_5",
+      "parameters": [
+        "src"
+      ],
+      "cases": [
+        "va-xss-img-l5-src"
+      ]
+    },
+    {
+      "id": "seed-va-xss-img-l6-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9106,
+      "scan_url": "http://127.0.0.1:9106",
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_6?src=sergak.png",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_6",
+      "parameters": [
+        "src"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-xss-img-l7-src",
+      "target": "vulnerableapp-seeded",
+      "port": 9107,
+      "scan_url": "http://127.0.0.1:9107",
+      "url": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_7?src=sergak.png",
+      "endpoint": "/VulnerableApp/XSSInImgTagAttribute/LEVEL_7",
+      "parameters": [
+        "src"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-xss-tag-l1-value",
+      "target": "vulnerableapp-seeded",
+      "port": 9108,
+      "scan_url": "http://127.0.0.1:9108",
+      "url": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_1?value=sergak",
+      "endpoint": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_1",
+      "parameters": [
+        "value"
+      ],
+      "cases": [
+        "va-xss-tag-l1-value"
+      ]
+    },
+    {
+      "id": "seed-va-xss-tag-l2-value",
+      "target": "vulnerableapp-seeded",
+      "port": 9109,
+      "scan_url": "http://127.0.0.1:9109",
+      "url": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_2?value=sergak",
+      "endpoint": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_2",
+      "parameters": [
+        "value"
+      ],
+      "cases": [
+        "va-xss-tag-l2-value"
+      ]
+    },
+    {
+      "id": "seed-va-xss-tag-l3-value",
+      "target": "vulnerableapp-seeded",
+      "port": 9110,
+      "scan_url": "http://127.0.0.1:9110",
+      "url": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_3?value=sergak",
+      "endpoint": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_3",
+      "parameters": [
+        "value"
+      ],
+      "cases": [
+        "va-xss-tag-l3-value"
+      ]
+    },
+    {
+      "id": "seed-va-xss-tag-l4-value",
+      "target": "vulnerableapp-seeded",
+      "port": 9111,
+      "scan_url": "http://127.0.0.1:9111",
+      "url": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_4?value=sergak",
+      "endpoint": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_4",
+      "parameters": [
+        "value"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-xss-tag-l5-value",
+      "target": "vulnerableapp-seeded",
+      "port": 9112,
+      "scan_url": "http://127.0.0.1:9112",
+      "url": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_5?value=sergak",
+      "endpoint": "/VulnerableApp/XSSWithHtmlTagInjection/LEVEL_5",
+      "parameters": [
+        "value"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-cachepoison-l1-banner",
+      "target": "vulnerableapp-seeded",
+      "port": 9113,
+      "scan_url": "http://127.0.0.1:9113",
+      "url": "/VulnerableApp/CachePoisoning/LEVEL_1?banner=sergak",
+      "endpoint": "/VulnerableApp/CachePoisoning/LEVEL_1",
+      "parameters": [
+        "banner"
+      ],
+      "cases": [
+        "va-cachepoison-l1-banner"
+      ]
+    },
+    {
+      "id": "seed-va-cachepoison-l2-banner",
+      "target": "vulnerableapp-seeded",
+      "port": 9114,
+      "scan_url": "http://127.0.0.1:9114",
+      "url": "/VulnerableApp/CachePoisoning/LEVEL_2?banner=sergak",
+      "endpoint": "/VulnerableApp/CachePoisoning/LEVEL_2",
+      "parameters": [
+        "banner"
+      ],
+      "cases": [
+        "va-cachepoison-l2-banner"
+      ]
+    },
+    {
+      "id": "seed-va-cachepoison-l5-banner",
+      "target": "vulnerableapp-seeded",
+      "port": 9115,
+      "scan_url": "http://127.0.0.1:9115",
+      "url": "/VulnerableApp/CachePoisoning/LEVEL_5?banner=sergak",
+      "endpoint": "/VulnerableApp/CachePoisoning/LEVEL_5",
+      "parameters": [
+        "banner"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-auth-l1-username",
+      "target": "vulnerableapp-seeded",
+      "port": 9116,
+      "scan_url": "http://127.0.0.1:9116",
+      "url": "/VulnerableApp/AuthenticationVulnerability/LEVEL_1?username=sergak&password=sergak",
+      "endpoint": "/VulnerableApp/AuthenticationVulnerability/LEVEL_1",
+      "parameters": [
+        "username",
+        "password"
+      ],
+      "cases": [
+        "va-auth-l1-username"
+      ]
+    },
+    {
+      "id": "seed-va-auth-l1-password",
+      "target": "vulnerableapp-seeded",
+      "port": 9117,
+      "scan_url": "http://127.0.0.1:9117",
+      "url": "/VulnerableApp/AuthenticationVulnerability/LEVEL_1?username=sergak&password=sergak",
+      "endpoint": "/VulnerableApp/AuthenticationVulnerability/LEVEL_1",
+      "parameters": [
+        "username",
+        "password"
+      ],
+      "cases": [
+        "va-auth-l1-password"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-blind-l1-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9118,
+      "scan_url": "http://127.0.0.1:9118",
+      "url": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_1?id=1",
+      "endpoint": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_1",
+      "parameters": [
+        "id"
+      ],
+      "cases": [
+        "va-sqli-blind-l1-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-blind-l2-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9119,
+      "scan_url": "http://127.0.0.1:9119",
+      "url": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_2?id=1",
+      "endpoint": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_2",
+      "parameters": [
+        "id"
+      ],
+      "cases": [
+        "va-sqli-blind-l2-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-blind-l3-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9120,
+      "scan_url": "http://127.0.0.1:9120",
+      "url": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_3?id=1",
+      "endpoint": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_3",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-blind-l4-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9121,
+      "scan_url": "http://127.0.0.1:9121",
+      "url": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_4?id=1",
+      "endpoint": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_4",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-blind-l5-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9122,
+      "scan_url": "http://127.0.0.1:9122",
+      "url": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_5?id=1",
+      "endpoint": "/VulnerableApp/BlindSQLInjectionVulnerability/LEVEL_5",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-error-l1-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9123,
+      "scan_url": "http://127.0.0.1:9123",
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_1?id=1",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_1",
+      "parameters": [
+        "id"
+      ],
+      "cases": [
+        "va-sqli-error-l1-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-error-l2-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9124,
+      "scan_url": "http://127.0.0.1:9124",
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_2?id=1",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_2",
+      "parameters": [
+        "id"
+      ],
+      "cases": [
+        "va-sqli-error-l2-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-error-l3-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9125,
+      "scan_url": "http://127.0.0.1:9125",
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_3?id=1",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_3",
+      "parameters": [
+        "id"
+      ],
+      "cases": [
+        "va-sqli-error-l3-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-error-l4-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9126,
+      "scan_url": "http://127.0.0.1:9126",
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_4?id=1",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_4",
+      "parameters": [
+        "id"
+      ],
+      "cases": [
+        "va-sqli-error-l4-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-error-l5-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9127,
+      "scan_url": "http://127.0.0.1:9127",
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_5?id=1",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_5",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-error-l6-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9128,
+      "scan_url": "http://127.0.0.1:9128",
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_6?id=1",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_6",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-error-l7-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9129,
+      "scan_url": "http://127.0.0.1:9129",
+      "url": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_7?id=1",
+      "endpoint": "/VulnerableApp/ErrorBasedSQLInjectionVulnerability/LEVEL_7",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l1-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9130,
+      "scan_url": "http://127.0.0.1:9130",
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_1?id=1",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_1",
+      "parameters": [
+        "id"
+      ],
+      "cases": [
+        "va-sqli-union-l1-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-union-l2-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9131,
+      "scan_url": "http://127.0.0.1:9131",
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_2?id=1",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_2",
+      "parameters": [
+        "id"
+      ],
+      "cases": [
+        "va-sqli-union-l2-id"
+      ]
+    },
+    {
+      "id": "seed-va-sqli-union-l3-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9132,
+      "scan_url": "http://127.0.0.1:9132",
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_3?id=1",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_3",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l4-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9133,
+      "scan_url": "http://127.0.0.1:9133",
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_4?id=1",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_4",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l5-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9134,
+      "scan_url": "http://127.0.0.1:9134",
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_5?id=1",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_5",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l6-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9135,
+      "scan_url": "http://127.0.0.1:9135",
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_6?id=1",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_6",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l7-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9136,
+      "scan_url": "http://127.0.0.1:9136",
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_7?id=1",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_7",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l8-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9137,
+      "scan_url": "http://127.0.0.1:9137",
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_8?id=1",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_8",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-sqli-union-l9-id",
+      "target": "vulnerableapp-seeded",
+      "port": 9138,
+      "scan_url": "http://127.0.0.1:9138",
+      "url": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_9?id=1",
+      "endpoint": "/VulnerableApp/UnionBasedSQLInjectionVulnerability/LEVEL_9",
+      "parameters": [
+        "id"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-redirect-3xx-l1-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9139,
+      "scan_url": "http://127.0.0.1:9139",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_1?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_1",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": [
+        "va-redirect-3xx-l1-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l2-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9140,
+      "scan_url": "http://127.0.0.1:9140",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_2?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_2",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": [
+        "va-redirect-3xx-l2-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l3-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9141,
+      "scan_url": "http://127.0.0.1:9141",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_3?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_3",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": [
+        "va-redirect-3xx-l3-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l4-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9142,
+      "scan_url": "http://127.0.0.1:9142",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_4?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_4",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": [
+        "va-redirect-3xx-l4-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l5-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9143,
+      "scan_url": "http://127.0.0.1:9143",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_5?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_5",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": [
+        "va-redirect-3xx-l5-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l6-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9144,
+      "scan_url": "http://127.0.0.1:9144",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_6?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_6",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": [
+        "va-redirect-3xx-l6-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l7-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9145,
+      "scan_url": "http://127.0.0.1:9145",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_7?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_7",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": [
+        "va-redirect-3xx-l7-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l9-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9146,
+      "scan_url": "http://127.0.0.1:9146",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_9?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_9",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": [
+        "va-redirect-3xx-l9-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l10-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9147,
+      "scan_url": "http://127.0.0.1:9147",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_10?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_10",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": [
+        "va-redirect-3xx-l10-returnto"
+      ]
+    },
+    {
+      "id": "seed-va-redirect-3xx-l8-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9148,
+      "scan_url": "http://127.0.0.1:9148",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_8?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_8",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-redirect-3xx-l11-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9149,
+      "scan_url": "http://127.0.0.1:9149",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_11?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_11",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-redirect-3xx-l12-returnto",
+      "target": "vulnerableapp-seeded",
+      "port": 9150,
+      "scan_url": "http://127.0.0.1:9150",
+      "url": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_12?returnTo=%2FVulnerableApp%2F",
+      "endpoint": "/VulnerableApp/Http3xxStatusCodeBasedInjection/LEVEL_12",
+      "parameters": [
+        "returnTo"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-traversal-l1-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9151,
+      "scan_url": "http://127.0.0.1:9151",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_1?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_1",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l1-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l2-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9152,
+      "scan_url": "http://127.0.0.1:9152",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_2?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_2",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l2-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l3-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9153,
+      "scan_url": "http://127.0.0.1:9153",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_3?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_3",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l3-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l4-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9154,
+      "scan_url": "http://127.0.0.1:9154",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_4?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_4",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l4-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l5-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9155,
+      "scan_url": "http://127.0.0.1:9155",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_5?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_5",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l5-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l6-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9156,
+      "scan_url": "http://127.0.0.1:9156",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_6?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_6",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l6-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l7-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9157,
+      "scan_url": "http://127.0.0.1:9157",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_7?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_7",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l7-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l8-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9158,
+      "scan_url": "http://127.0.0.1:9158",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_8?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_8",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l8-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l9-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9159,
+      "scan_url": "http://127.0.0.1:9159",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_9?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_9",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l9-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l10-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9160,
+      "scan_url": "http://127.0.0.1:9160",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_10?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_10",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l10-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l11-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9161,
+      "scan_url": "http://127.0.0.1:9161",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_11?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_11",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l11-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l12-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9162,
+      "scan_url": "http://127.0.0.1:9162",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_12?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_12",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": [
+        "va-traversal-l12-filename"
+      ]
+    },
+    {
+      "id": "seed-va-traversal-l13-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9163,
+      "scan_url": "http://127.0.0.1:9163",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_13?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_13",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-traversal-l14-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9164,
+      "scan_url": "http://127.0.0.1:9164",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_14?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_14",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-traversal-l15-filename",
+      "target": "vulnerableapp-seeded",
+      "port": 9165,
+      "scan_url": "http://127.0.0.1:9165",
+      "url": "/VulnerableApp/PathTraversal/LEVEL_15?fileName=UserInfo.json",
+      "endpoint": "/VulnerableApp/PathTraversal/LEVEL_15",
+      "parameters": [
+        "fileName"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-cmdinj-l1-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9166,
+      "scan_url": "http://127.0.0.1:9166",
+      "url": "/VulnerableApp/CommandInjection/LEVEL_1?ipaddress=127.0.0.1",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_1",
+      "parameters": [
+        "ipaddress"
+      ],
+      "cases": [
+        "va-cmdinj-l1-ipaddress"
+      ]
+    },
+    {
+      "id": "seed-va-cmdinj-l2-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9167,
+      "scan_url": "http://127.0.0.1:9167",
+      "url": "/VulnerableApp/CommandInjection/LEVEL_2?ipaddress=127.0.0.1",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_2",
+      "parameters": [
+        "ipaddress"
+      ],
+      "cases": [
+        "va-cmdinj-l2-ipaddress"
+      ]
+    },
+    {
+      "id": "seed-va-cmdinj-l3-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9168,
+      "scan_url": "http://127.0.0.1:9168",
+      "url": "/VulnerableApp/CommandInjection/LEVEL_3?ipaddress=127.0.0.1",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_3",
+      "parameters": [
+        "ipaddress"
+      ],
+      "cases": [
+        "va-cmdinj-l3-ipaddress"
+      ]
+    },
+    {
+      "id": "seed-va-cmdinj-l4-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9169,
+      "scan_url": "http://127.0.0.1:9169",
+      "url": "/VulnerableApp/CommandInjection/LEVEL_4?ipaddress=127.0.0.1",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_4",
+      "parameters": [
+        "ipaddress"
+      ],
+      "cases": [
+        "va-cmdinj-l4-ipaddress"
+      ]
+    },
+    {
+      "id": "seed-va-cmdinj-l5-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9170,
+      "scan_url": "http://127.0.0.1:9170",
+      "url": "/VulnerableApp/CommandInjection/LEVEL_5?ipaddress=127.0.0.1",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_5",
+      "parameters": [
+        "ipaddress"
+      ],
+      "cases": [
+        "va-cmdinj-l5-ipaddress"
+      ]
+    },
+    {
+      "id": "seed-va-cmdinj-l6-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9171,
+      "scan_url": "http://127.0.0.1:9171",
+      "url": "/VulnerableApp/CommandInjection/LEVEL_6?ipaddress=127.0.0.1",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_6",
+      "parameters": [
+        "ipaddress"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-cmdinj-l7-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9172,
+      "scan_url": "http://127.0.0.1:9172",
+      "url": "/VulnerableApp/CommandInjection/LEVEL_7?ipaddress=127.0.0.1",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_7",
+      "parameters": [
+        "ipaddress"
+      ],
+      "cases": []
+    },
+    {
+      "id": "seed-va-cmdinj-l8-ipaddress",
+      "target": "vulnerableapp-seeded",
+      "port": 9173,
+      "scan_url": "http://127.0.0.1:9173",
+      "url": "/VulnerableApp/CommandInjection/LEVEL_8?ipaddress=127.0.0.1",
+      "endpoint": "/VulnerableApp/CommandInjection/LEVEL_8",
+      "parameters": [
+        "ipaddress"
+      ],
+      "cases": []
+    }
+  ]
+}

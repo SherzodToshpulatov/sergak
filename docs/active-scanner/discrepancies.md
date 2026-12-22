@@ -23,6 +23,9 @@ documentation work.
 | [D14](#d14-a24-signature-window-is-the-first-4-kb) | A2.4 signature window is the first 4 KB | low |
 | [D15](#d15-a21-raw-own-quote-in-an-attribute-is-low) | A2.1 raw own quote in an attribute is `low` | low |
 | [D16](#d16-a21-sends-accept--and-misses-content-negotiated-html) | A2.1 sends `Accept: */*` and misses content-negotiated HTML | medium |
+| [D17](#d17-non-2xx-root-yields-complete-scan-with-almost-nothing-measured) | Non-2xx root: `complete=True`, exit 0, almost nothing measured | high |
+| [D18](#d18-a22-postgres-signature-matches-a-posix-shell-quote-error) | A2.2 `postgres` signature matches a POSIX shell quote error | medium |
+| [D19](#d19-five-consecutive-403-responses-stop-the-scan-on-a-protected-endpoint) | Five consecutive 403 stop the scan on a protected endpoint | medium |
 
 ## D1. A2 opt-in does not strictly require `--i-understand`
 
@@ -262,3 +265,62 @@ in the same change as the schema version.
 - **Status:** not changed — `active-rules-v6` is frozen for the holdout
   (`testbed/docs/holdout-preregistration.md` §2.4); the eight cases are predicted FN.
   **v3 candidate.**
+
+## D17. Non-2xx root yields complete scan with almost nothing measured
+
+- **Source:** `sergak_active/survey.py::collect` (lines 982–985): if the start page is
+  measured but its final status is not 2xx, `home.state = ERROR_PAGE` and `collect` returns
+  immediately — no inner pages, error page, cookies or A2 candidates are collected.
+  `mark_incomplete` is not called: the request was measured, so `transport.complete`
+  (`transport.py:319-321`) stays `True`.
+- **Effect:** every check without a baseline returns a measured `not_applicable` result
+  (`survey.py::no_baseline`, lines 1038–1040), the report has `complete = True` and the
+  process exits **0**. The A0.1 variant (`checks/a0_1.py::variant_urls`) behaves the same way.
+  A user (or a CI job checking the exit code) can read this as "scanned, nothing found"
+  although the scanner measured almost nothing.
+- **Verification:** code reading; predicted in the holdout prereg
+  (`testbed/docs/holdout-preregistration.md` §6.3). Observed in the holdout run
+  `exp-20261222T114256Z-2bc99a` (`testbed/published/holdout-2026-12-22/`): in direct mode the
+  origin root answered 404; all three repetitions sent 2 requests, reported `complete = True`
+  and exited 0, with every A2 check `not_applicable`. The evaluator labels the cases
+  `NOT_TESTED` with the reason "A2 checks were not enabled in this scan", which is also
+  misleading: A2 was enabled but had no baseline.
+- **Status:** not changed — `active-rules-v6` is frozen for the holdout. **v3 candidate**
+  (e.g. mark the scan incomplete or use a distinct exit code when the root gives no page,
+  and say so in the report).
+
+## D18. A2.2 `postgres` signature matches a POSIX shell quote error
+
+- **Source:** `sergak_active/rules/__init__.py:328` — the `postgres` entry of
+  `SQL_ERROR_SIGNATURES` includes the alternative `unterminated quoted string`
+  (case-insensitive). Unlike the other entries it does not name a database.
+- **Observed** (holdout run `exp-20261222T114256Z-2bc99a`,
+  `testbed/published/holdout-2026-12-22/results-vs-prereg.md` §e): on OWASP VulnerableApp
+  `CommandInjection` LEVEL_1–5 (`ipaddress`, passed to `sh -c`) A2.2 reported a medium
+  SQL-injection signal in all three repetitions, `error_signature = postgres`, method `error`
+  only. The quote probe's response was fast (no ping ran). `/bin/sh` (dash) answers an
+  unterminated quote with `sh: 1: Syntax error: Unterminated quoted string`, which this
+  pattern matches; checked offline with `sql_error_signature`. The injection is real but it
+  is a shell injection (A2.5 detected it on the same endpoints), not SQL.
+- **Effect:** A2.2 can report a command-injection endpoint as SQL injection (wrong class,
+  wrong recommendation). Counted as FP only in `precision_strict`.
+- **Status:** not changed — `active-rules-v6` is frozen. **v3 candidate** (e.g. require a
+  PostgreSQL-specific context for that alternative, or exclude shell error prefixes).
+
+## D19. Five consecutive 403 responses stop the scan on a protected endpoint
+
+- **Source:** `sergak_active/transport.py:70` (`MAX_CONSECUTIVE_403 = 5`) and
+  `transport.py:594-597`: five 403 answers in a row end the scan with `stop_reason = blocked`
+  ("bloklangan deb hisoblandi"), unless the request was marked `forbidden_ok`.
+- **Observed** (holdout run, `results-vs-prereg.md` §c, N20): OWASP VulnerableApp
+  `Http3xxStatusCodeBasedInjection` LEVEL_11 (SECURE: key table) answers 403 to any value
+  that is not a key. The A2.1/A2.2 probes received five 403s in a row and the scan stopped
+  after 29 requests in all three repetitions; the A2.3 probe for this parameter was never
+  sent (`complete = False`, exit 4). The declared negative ended NOT_TESTED instead of TN.
+- **Effect:** a correctly protected endpoint that rejects invalid input with 403 is treated
+  as a WAF block; the rest of the scan (other checks, other parameters) is lost. The stop is
+  reported honestly (`complete = False`), so this is a coverage issue, not a misleading
+  result.
+- **Status:** not changed — `active-rules-v6` is frozen. **v3 candidate** (e.g. count 403
+  per parameter or require the block to persist for a request that previously succeeded,
+  such as the seed URL itself).
