@@ -138,7 +138,7 @@ def _ipv4_only(getaddrinfo):
 def test_server_reproduces_unsafe_legacy_renegotiation(legacy_server):
     ctx = ssl.create_default_context()
     ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
-    assert not ctx.options & ssl.OP_LEGACY_SERVER_CONNECT
+    assert not ctx.options & getattr(ssl, "OP_LEGACY_SERVER_CONNECT", 0x4)   # 3.10/3.11: OpenSSL qiymati
     with pytest.raises(ssl.SSLError) as e:
         with socket.create_connection(("127.0.0.1", legacy_server), timeout=10) as sock:
             ctx.wrap_socket(sock, server_hostname=HOST)
