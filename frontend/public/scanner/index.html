@@ -166,7 +166,8 @@
           bor-yo'qligi so'rovlar bilan tekshiriladi; ularning mazmuni hech qachon saqlanmaydi.
           Operator alohida yoqadigan ixtiyoriy rejimda (<code>--active-vuln</code>) dastur
           mavjud URL so'rov parametrlariga keng tarqalgan zaifliklar belgilarini qidiruvchi sinov
-          qiymatlarini yuboradi: zararsiz aks etish belgisi; SQL injection sinovlari (qo'shtirnoq
+          qiymatlarini yuboradi: zararsiz aks etish belgisi (<code>&lt; &gt; " '</code> belgilari escape qilinmasdan qaytishini
+          tekshiradi, lekin teg yoki skript hosil qilmaydi); SQL injection sinovlari (qo'shtirnoq
           belgilari, doim rost va doim yolg'on shartlar, 3 soniyalik kechikish so'raydigan
           funksiyalar); mavjud bo'lmagan domenga yo'naltiruvchi open-redirect sinovi; standart
           tizim faylini (<code>/etc/passwd</code>, <code>win.ini</code>) o'qishga urinuvchi
@@ -228,7 +229,8 @@
           (e.g. <code>.git</code>, <code>.env</code>) to see whether they exist; their contents
           are never stored. In an optional mode that the operator must enable explicitly
           (<code>--active-vuln</code>), it sends test inputs into existing URL query parameters
-          to look for signs of common vulnerabilities: a harmless reflection marker; SQL
+          to look for signs of common vulnerabilities: a harmless reflection marker (it checks whether <code>&lt; &gt; " '</code> come back
+          unescaped, but forms no tag or script); SQL
           injection probes (quote characters, always-true and always-false conditions, database
           functions that request a 3-second delay); open-redirect probes pointing to a
           non-existent domain; path-traversal probes that try to read a standard system file

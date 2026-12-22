@@ -116,7 +116,9 @@ describe('/scanner statik sahifasi', () => {
     // baribir bajariladi, kechikish tanlangan har yozuv uchun ishlaydi.
     const uzN = uz.replace(/\s+/g, ' ');
     const enN = en.replace(/\s+/g, ' ');
+    // A2.1 (v2): marker metabelgili — sahifa iborasi MARKER_SUFFIX ga tayanadi (pastda qotirilgan)
     for (const t of ['<code>--active-vuln</code>', 'zararsiz aks etish belgisi',
+      'belgisi (<code>&lt; &gt; " \'</code> belgilari escape qilinmasdan qaytishini tekshiradi, lekin teg yoki skript hosil qilmaydi)',
       'doim rost va doim yolg\'on shartlar', '3 soniyalik kechikish so\'raydigan funksiyalar',
       'mavjud bo\'lmagan domenga', '<code>/etc/passwd</code>, <code>win.ini</code>',
       'faqat 3 soniyalik kechikish so\'raydigan OS buyruq', '<code>AND</code> bilan qo\'shiladi',
@@ -126,6 +128,7 @@ describe('/scanner statik sahifasi', () => {
       expect(uzN).toContain(t);
     }
     for (const t of ['<code>--active-vuln</code>', 'harmless reflection marker',
+      'marker (it checks whether <code>&lt; &gt; " \'</code> come back unescaped, but forms no tag or script)',
       'always-true and always-false conditions', 'request a 3-second delay',
       'non-existent domain', '<code>/etc/passwd</code>, <code>win.ini</code>',
       'OS-command probes that only request a 3-second delay', 'with <code>AND</code>',
@@ -152,7 +155,12 @@ describe('/scanner statik sahifasi', () => {
     // sahifadagi "SQL Server istisnosi": yagona stacked vaqt yozuvi sqlserver
     expect(rules).toContain('("sqlserver", "\'; WAITFOR');
     expect(rules).toContain('OPEN_REDIRECT_PROBE_HOST = "sgk-probe.invalid"');
-    expect(rules).toContain('("linux", "../../../../etc/passwd")');
+    // A2.1 (v2): sahifadagi "< > \" '" iborasi shu suffiksga tayanadi
+    expect(rules).toContain('MARKER_SUFFIX = "<>\\"\'"');
+    // A2.4 (v2): chuqurlik 8 va bitta absolyut yo'l — sahifadagi /etc/passwd shunga tayanadi
+    expect(rules).toContain('("linux", "../../../../../../../../etc/passwd")');
+    expect(rules).toContain('("linux_absolute", "/etc/passwd")');
+    expect(rules).not.toContain('"../../../../etc/passwd"');
     expect(rules).toMatch(/\\windows\\win\.ini/);
     for (const cmd of ['";sleep 3"', '"|sleep 3"', '"$(sleep 3)"', '"`sleep 3`"', '"& sleep 3"',
       '"& timeout /t 3 /nobreak"']) {
