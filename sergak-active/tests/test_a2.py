@@ -265,7 +265,7 @@ def test_unfiltered_html_text_is_high_confidence(clock):
     assert t.evidence().budget["complete"]
 
 
-def test_raw_attribute_quote_is_low_confidence(clock):
+def test_attribute_own_quote_raw_is_low_confidence_per_prereg(clock):
     s, t, _ = run_vuln(clock, {"/search": reflect_text})
     lang = by_param(s.params)["lang"]
     assert lang.context == "attribute" and lang.confidence == "low"

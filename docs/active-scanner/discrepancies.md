@@ -21,6 +21,7 @@ documentation work.
 | [D12](#d12-postgresql-time-entry-is-a-type-error) | PostgreSQL time entry cannot delay | low |
 | [D13](#d13-a21-rcdata-reflections-are-html_text) | A2.1 RCDATA reflections are `html_text` | low |
 | [D14](#d14-a24-signature-window-is-the-first-4-kb) | A2.4 signature window is the first 4 KB | low |
+| [D15](#d15-a21-raw-own-quote-in-an-attribute-is-low) | A2.1 raw own quote in an attribute is `low` | low |
 
 ## D1. A2 opt-in does not strictly require `--i-understand`
 
@@ -78,7 +79,7 @@ request or classification changes. Test:
   only when entities appear right next to the marker in the page's own text
   (`tests/test_a2.py::reflect_encoded` builds exactly that case).
 - `test_escaped_attribute_is_low_confidence` in `sergak-active/tests/test_a2.py` (renamed in v2 to
-  `test_raw_attribute_quote_is_low_confidence`) uses a fixture that does
+  `test_attribute_own_quote_raw_is_low_confidence_per_prereg`) uses a fixture that does
   not escape the attribute value; the name suggests otherwise.
 - Verified by calling `rules.reflection_context` on sample strings.
 
@@ -234,3 +235,15 @@ in the same change as the schema version.
   §6, DVWA `fi?page`). The window is outside the v2 changes (§4.4 keeps signatures and
   `HEAD_BYTES`), so it is **not changed** in v2. Faza 3 measures whether it matters on
   the testbed; **v3 candidate**.
+
+## D15. A2.1 raw own quote in an attribute is `low`
+
+- **Source:** `rules/__init__.py::CONFIDENCE` (`attribute: low`). When a quoted attribute
+  value reflects its own enclosing quote raw, the value can break out of the attribute
+  (and add another attribute such as an event handler), which can be as exploitable as
+  a raw `<` in a text node.
+- **Status:** v2 follows the pre-registration (`testbed/docs/v2-preregistration.md` §4.3:
+  quoted attribute, decisive character = the enclosing quote, confidence `low`, as in v1),
+  so the signal is reported but stays outside the high+medium primary metric (§8).
+  Pinned by `test_attribute_own_quote_raw_is_low_confidence_per_prereg` in
+  `sergak-active/tests/test_a2.py`. The testbed has no such case. **v3 candidate.**
