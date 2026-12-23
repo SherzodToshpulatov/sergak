@@ -393,3 +393,28 @@ Dasturiy ta'minotga iqtibos:
 Maqola nashr qilingach, uning bibliografik ma'lumoti shu yerga qo'shiladi. Aniq natijaga
 iqtibos keltirganda tegni ham ko'rsating (masalan, `tcov-lab-2026-12`,
 `a2-holdout-results-2026-12`).
+
+## Litsenziya
+
+- **Kod** — [Apache License 2.0](LICENSE) (`SPDX: Apache-2.0`). Bunga repozitoriydagi
+  barcha kod, skriptlar va konfiguratsiya kiradi, qaysi papkada bo'lishidan qat'i nazar
+  (jumladan `testbed/`, `scripts/`, `tools/`, Docker va CI fayllari). Mualliflik va
+  atribusiya — [`NOTICE`](NOTICE); Apache-2.0 §4(d) bo'yicha qayta tarqatilgan
+  nusxalarda `NOTICE` saqlanadi. Python paketlari (`sergak`, `sergak-api`,
+  `sergak-active`) sdist va wheel ichida `LICENSE` va `NOTICE` ni olib yuradi.
+- **Biz yozgan hujjatlar va yig'gan ma'lumotlar** —
+  [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/legalcode)
+  (`CC-BY-4.0`): `docs/`, `studies/`, `testbed/docs/` va `testbed/published/` dagi
+  hujjatlar va ma'lumotlar hamda `ground_truth.json` fayllari. Atribusiya:
+  «Sherzod Toshpo'latov, Sergak» va manba havolasi; aniq natija uchun tegni ham
+  ko'rsating (yuqoridagi «Iqtibos» bo'limi).
+- **Istisnolar** — yuqoridagi litsenziyalarga kirmaydi:
+  - maqola matnlari (qo'lyozma va nashr qilingan maqola) — ular uchun alohida
+    shartlar amal qiladi;
+  - begona vositalar natijalari (masalan, MDN HTTP Observatory chiqishi) — o'z
+    vositasi va manbasining shartlarida qoladi;
+  - begona materiallar: IBM Plex shriftlari (`frontend/public/scanner/fonts/`) —
+    SIL Open Font License 1.1 ([`LICENSE.txt`](frontend/public/scanner/fonts/LICENSE.txt));
+    `testbed/` dagi Docker image'lar (DVWA, OWASP Juice Shop, OWASP VulnerableApp,
+    nginx, MariaDB) repozitoriyga kiritilmagan va har biri o'z egasining
+    litsenziyasida tarqatiladi.
