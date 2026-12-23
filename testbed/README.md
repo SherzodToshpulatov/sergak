@@ -176,9 +176,13 @@ unshare -rm sh -c 'mount --bind /run/systemd/resolve/resolv.conf /etc/resolv.con
   python testbed/run_experiment.py --groups synthetic --modes direct --repeat 3 --evaluate
 ```
 
+This variant without `sudo` has been checked only with `--dry-run` (no scan was sent),
+plus a separate check that the scanner's DNS collector finds no address for the name.
+
 If unprivileged user namespaces are disabled, or Docker itself needs `sudo`, use the
 following variant (virtual environment activated; the new results directory then belongs
-to root):
+to root). The `sudo` variant was tested in a full experiment on 2026-12-23 (24/24 `MATCH`,
+passive E `PASS [50.0]`):
 
 ```bash
 sudo unshare -m sh -c 'mount --bind /run/systemd/resolve/resolv.conf /etc/resolv.conf && exec "$@"' sh \
@@ -363,16 +367,30 @@ re-running the runner always creates a new directory.
 Full list: [docs/methodology.md §11](docs/methodology.md#11-known-limitations-and-open-questions).
 The most important:
 
-- No live run has been performed. CI passed (run on 2026-11-22, commit 9c01374): tests
-  and the `docker compose config` syntax check only; no container was started.
-- The ground truth is small (13 positive cases, 5 of them inaccessible by design; 26
-  declared negative units).
+- Only the following live runs are published (three repetitions each; CI itself starts
+  no testbed container):
+
+  | Run | Targets | Scanner |
+  |---|---|---|
+  | [`tcov-2026-12-20`](published/tcov-2026-12-20/README.md) | synthetic nginx group (T_cov(page), A0/A1) | 0.12.0, `active-rules-v5` |
+  | [`v1-baseline-2026-12-20`](published/v1-baseline-2026-12-20/README.md) | DVWA A, Juice Shop | 0.12.0, `active-rules-v5` |
+  | [`v2-2026-12-22`](published/v2-2026-12-22/README.md) | DVWA A, Juice Shop; synthetic group as a regression | 0.13.0, `active-rules-v6` |
+  | [`holdout-2026-12-22`](published/holdout-2026-12-22/README.md) | OWASP VulnerableApp (separate ground truth) | 0.13.0, `active-rules-v6` |
+
+- Not measured in any published run: DVWA B (authentication required; its five positive
+  cases have no published outcome), detection behind a login, and real websites. No other
+  scanner was compared.
+- The v2 rule fixes were derived from and measured on the same targets, so the v2 result
+  is optimistic. The holdout is a single application.
+- The ground truth is small (13 positive cases, 5 of them inaccessible by design; 28
+  declared negative units, 25 of them on one static synthetic site).
 - Seeded mode measures detection only. Candidate observation in direct mode is
   inferred from the A2 stage lists: it shows that a parameter was queued, not that it
   was requested, and it is reported as possibly truncated at 10 candidate URLs.
 - The legacy DVWA image is amd64-only and its exact source revision is unverified.
-- The Juice Shop healthcheck, nginx's `/%ff` handling and DVWA's PHP 8 error display
-  are unverified until the first live run; the Compose version minimum is a
-  recommendation.
-- The testbed tests have no network-blocking guard (none of them opens a socket).
+- The Compose version minimum is a recommendation, not a verified requirement. (The
+  Juice Shop healthcheck, nginx's `/%ff` handling and the MySQL error text of DVWA A under
+  PHP 8 were confirmed by the published runs.)
+- The testbed tests have no network-blocking guard. One of them,
+  `tests/test_legacy_renegotiation.py`, opens sockets on loopback only.
 - The Mermaid diagram above has not been rendered or visually validated.

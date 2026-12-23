@@ -382,8 +382,10 @@ qaytaradi. Shunda `split-www` nishonida SPF, DMARC va CAA "o'lchanmagan" emas, "
 (`missing`) deb baholanadi va passiv E 50,0 o'rniga 40,0 chiqadi (`Passive E: FAIL
 [40.0, 50.0]`); T_cov ga bu ta'sir qilmaydi (24/24 MATCH). Buyruq faqat shu jarayon uchun
 `/etc/resolv.conf` o'rniga yuqori DNS resolver ro'yxatini qo'yadi, tizim sozlamasi
-o'zgarmaydi. `unshare -rm` ga ruxsat bo'lmasa yoki Docker `sudo` talab qilsa — `sudo` li
-varianti [`testbed/README.md`](testbed/README.md#b3-hosts-configuration) B.3 da.
+o'zgarmaydi. To'liq tajribada `sudo` li variant sinalgan (2026-12-23: 24/24 MATCH, passiv
+E = 50,0), u [`testbed/README.md`](testbed/README.md#b3-hosts-configuration) B.3 da;
+yuqoridagi `sudo` siz `unshare -rm` esa faqat `--dry-run` bilan sinalgan. `unshare -rm` ga
+ruxsat bo'lmasa yoki Docker `sudo` talab qilsa ham `sudo` li variantni ishlating.
 Nashr qilingan tajriba boshqa usulda olingan: ikki nom faqat skaner jarayoni ichida
 127.0.0.1 ga yo'naltirilgan, `/etc/hosts` o'zgartirilmagan (`metadata.json` →
 `host_resolution`).
