@@ -160,6 +160,13 @@ jobs:
         run: python scripts/check_rules_invariant.py --no-pytest --require-full-coverage
       - name: Invariant skriptining o'z testlari
         run: python -m pytest -q tests/test_rules_invariant.py
+      # Yadro job'i tegsiz klon oladi va bu testni skip qiladi. Bu yerda teg avval aniq
+      # tekshiriladi: teg yo'q bo'lsa jim skip emas, job yiqiladi.
+      - name: Passiv JSON baza tegi bilan bayt-bayt bir xil
+        run: |
+          BASELINE=$(python -c "from sergak import RULES_BASELINE; print(RULES_BASELINE)")
+          git rev-parse --verify "refs/tags/$BASELINE"
+          python -m pytest -v -rs tests/test_active_interface.py::test_passive_json_byte_identical_to_baseline
       # review/ maxfiyligi: hostname'lar faqat allowlist'dan (badssl.com), runs.jsonl va
       # xato matnlarida lokal yo'l va IP yo'q. Buzilsa — CI yiqiladi.
       - name: review/ maxfiyligi
