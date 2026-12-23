@@ -418,3 +418,7 @@ iqtibos keltirganda tegni ham ko'rsating (masalan, `tcov-lab-2026-12`,
     `testbed/` dagi Docker image'lar (DVWA, OWASP Juice Shop, OWASP VulnerableApp,
     nginx, MariaDB) repozitoriyga kiritilmagan va har biri o'z egasining
     litsenziyasida tarqatiladi.
+- **Oldingi versiyalar.** Yuqoridagi shartlar va istisnolar repozitoriyning oldingi
+  commit'lari va teglaridagi (masalan, `rules-v2.4`, `tcov-lab-2026-12`,
+  `uz100-protocol-v1`) mos fayllarga ham tegishli, garchi o'sha versiyalarda `LICENSE`
+  yoki `NOTICE` fayli bo'lmasa ham. Teglar o'zgartirilmaydi.
