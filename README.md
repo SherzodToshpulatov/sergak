@@ -360,6 +360,8 @@ Natija: [`testbed/published/tcov-2026-12-20/`](testbed/published/tcov-2026-12-20
 (8 sintetik nginx nishoni × 3 takror = 24/24 MATCH). U `tcov-lab-2026-12` tegidagi kod
 bilan olingan (core `rules-v2.3.1`, `sergak-active` 0.12.0, `active-rules-v5`). Docker
 Engine va Docker Compose v2 kerak; skan faqat lokal konteynerga (`127.0.0.1`) yuboriladi.
+Docker'ga root bo'lmagan foydalanuvchi ulana olmasa (`permission denied … docker.sock`),
+`docker` buyruqlari uchun `sudo` yoki foydalanuvchini `docker` guruhiga qo'shish kerak.
 
 ```sh
 git clone https://github.com/SherzodToshpulatov/sergak.git && cd sergak
