@@ -1,17 +1,26 @@
 # Sergak active-scanner evaluation testbed
 
-A reproducible laboratory for measuring what `sergak active` (plugin `sergak-active`
-0.11.0, active rules `active-rules-v5`, core `sergak` 0.5.0, core rules `rules-v2.3.1`)
-detects, what it misses, and why. The testbed is evaluation infrastructure only: it
-does not modify the scanner, its rules or its detection logic, and the evaluator
-compares saved scanner output with an independent ground truth from outside the
-scanner (decision AD-19).
+A reproducible laboratory for measuring what `sergak active` detects, what it misses,
+and why. The testbed is evaluation infrastructure only: it does not modify the scanner,
+its rules or its detection logic, and the evaluator compares saved scanner output with an
+independent ground truth from outside the scanner (decision AD-19).
 
-> **No experimental results exist yet.** Everything in this directory was built and
-> validated structurally on a development machine **without Docker**. Live
-> containers, live scans and live evaluation results must be produced on a separate
-> Docker-enabled PC by following [Part B](#part-b--live-experiment-on-the-docker-pc).
-> Structural tests do not substitute for that run.
+**Current version in this repository:** plugin `sergak-active` 0.13.0
+(`active-rules-v6`), core `sergak` 0.5.0 (`rules-v2.4`). The published experiments below
+were made with the versions listed there; they are not results of any other version.
+
+## Published experiments
+
+Live runs against local Docker containers. Each directory holds the summary, the evaluator
+output, the metadata and the raw scans.
+
+| Experiment | Experiment ID | Target groups | `sergak-active` | Active rules | Core rules |
+|---|---|---|---|---|---|
+| [`tcov-2026-12-20`](published/tcov-2026-12-20/) | `exp-20261220T064614Z-5ecb28` | `synthetic` | 0.12.0 | `active-rules-v5` | `rules-v2.3.1` |
+| [`v1-baseline-2026-12-20`](published/v1-baseline-2026-12-20/) | `exp-20261220T075830Z-221a35` | `dvwa-noauth`, `juice-shop` | 0.12.0 | `active-rules-v5` | `rules-v2.3.1` |
+| [`v2-2026-12-22`](published/v2-2026-12-22/) | `exp-20261222T053203Z-7a8140` | `dvwa-noauth`, `juice-shop` | 0.13.0 | `active-rules-v6` | `rules-v2.4` |
+| [`v2-2026-12-22/synthetic-regression`](published/v2-2026-12-22/synthetic-regression/) | `exp-20261222T055020Z-c5e199` | `synthetic` | 0.13.0 | `active-rules-v6` | `rules-v2.4` |
+| [`holdout-2026-12-22`](published/holdout-2026-12-22/) | `exp-20261222T114256Z-2bc99a` | `vulnerableapp` | 0.13.0 | `active-rules-v6` | `rules-v2.4` |
 
 | Document | Content |
 |---|---|
@@ -70,14 +79,22 @@ flowchart LR
 
 ## Division of work
 
-| Step | Development machine (this repository, no Docker) | Docker PC |
+| Step | Without Docker (development machine, CI) | Docker host |
 |---|---|---|
 | Compose file, nginx configuration, ground truth, evaluator, tests | Created | Used as committed |
-| Structural tests, evaluator unit tests, scanner-contract tests | **Run** | Optional |
-| `docker compose config` | **NOT RUN — Docker unavailable** locally. Syntax check passed in CI (run on 2026-11-22, commit 9c01374); no container was started. | Run |
-| CI job `testbed` | CI passed (run on 2026-11-22, commit 9c01374). | — |
-| `docker compose up`, live targets | **NOT RUN — Docker unavailable** | Run |
-| Live scans, live evaluation, results | **NOT RUN — Docker unavailable** | Run and archive |
+| Structural tests, evaluator unit tests, scanner-contract tests | **Run** (also in the CI job `testbed`) | Optional |
+| `docker compose config` | **Run** in the CI job `testbed` (syntax only; CI starts no testbed container) | Run |
+| `docker compose up`, live scans, evaluation, results | Not possible | See the status by target group |
+
+Status of the live experiments by target group ("Run" = part of a published experiment):
+
+| Target group | Status | Published experiments |
+|---|---|---|
+| `synthetic` | Run | `tcov-2026-12-20`, `v2-2026-12-22/synthetic-regression` |
+| `dvwa-noauth` (DVWA A) | Run | `v1-baseline-2026-12-20`, `v2-2026-12-22` |
+| `juice-shop` | Run | `v1-baseline-2026-12-20`, `v2-2026-12-22` |
+| `vulnerableapp` (holdout) | Run | `holdout-2026-12-22` |
+| `dvwa-auth` (DVWA B) | **NOT RUN** | — |
 
 # Part A — development machine (no Docker)
 
@@ -88,8 +105,7 @@ python -m pytest -q testbed/tests         # evaluator, ground truth, seeds, synt
 
 `tests/test_compose.py` needs PyYAML and `tests/test_scanner_contract.py` needs the
 plugin; both are skipped when the dependency is missing, unless
-`TESTBED_REQUIRE_YAML=1` / `TESTBED_REQUIRE_PLUGIN=1` is set (the CI job is configured
-to set both; it has not been executed yet). `tests/test_legacy_renegotiation.py`
+`TESTBED_REQUIRE_YAML=1` / `TESTBED_REQUIRE_PLUGIN=1` is set (the CI job sets both). `tests/test_legacy_renegotiation.py`
 needs `tlslite-ng==0.8.2` (test-only, LGPL-2.1, not shipped): it starts a loopback
 TLS 1.2 server without RFC 5746 support and checks the rules-v2.4 legacy retry of the
 real HTTP and TLS collectors (DECISIONS.md, 103); `TESTBED_REQUIRE_TLSLITE=1` turns
@@ -106,7 +122,7 @@ runs the Sergak API or worker (they refuse to start when the plugin is present).
 | Docker Engine | 24 or newer (recommended) |
 | Docker Compose plugin | v2.20 or newer is recommended (not a verified minimum); profiles and digest-pinned images are used |
 | Python | 3.10 or newer (`sergak-active` requirement; the evaluator uses the standard library only) |
-| Sergak | core `sergak` 0.5.0 (`rules-v2.3.1`) and `sergak-active` 0.11.0 (`active-rules-v5`) from this repository |
+| Sergak | Current: core `sergak` 0.5.0 (`rules-v2.4`) and `sergak-active` 0.13.0 (`active-rules-v6`) from this repository. To repeat a published experiment, use the version listed for it under [Published experiments](#published-experiments) |
 | CPU architecture | amd64 recommended: `vulnerables/web-dvwa` (DVWA B) is amd64-only and runs under emulation elsewhere |
 | Network | Ports 3000, 3101–3102, 8081, 8083, 8111–8116, 8121–8125 and 8201–8213 free on the bind address. Internet access is needed only to pull images. |
 
@@ -367,16 +383,9 @@ re-running the runner always creates a new directory.
 Full list: [docs/methodology.md §11](docs/methodology.md#11-known-limitations-and-open-questions).
 The most important:
 
-- Only the following live runs are published (three repetitions each; CI itself starts
-  no testbed container):
-
-  | Run | Targets | Scanner |
-  |---|---|---|
-  | [`tcov-2026-12-20`](published/tcov-2026-12-20/README.md) | synthetic nginx group (T_cov(page), A0/A1) | 0.12.0, `active-rules-v5` |
-  | [`v1-baseline-2026-12-20`](published/v1-baseline-2026-12-20/README.md) | DVWA A, Juice Shop | 0.12.0, `active-rules-v5` |
-  | [`v2-2026-12-22`](published/v2-2026-12-22/README.md) | DVWA A, Juice Shop; synthetic group as a regression | 0.13.0, `active-rules-v6` |
-  | [`holdout-2026-12-22`](published/holdout-2026-12-22/README.md) | OWASP VulnerableApp (separate ground truth) | 0.13.0, `active-rules-v6` |
-
+- The published results are limited to the five runs listed under
+  [Published experiments](#published-experiments) (three repetitions each) and to the
+  scanner versions given there.
 - Not measured in any published run: DVWA B (authentication required; its five positive
   cases have no published outcome), detection behind a login, and real websites. No other
   scanner was compared.

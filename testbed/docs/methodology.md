@@ -409,9 +409,17 @@ and interpolates the file. Live scanning is a manual experiment on the Docker PC
 
 - **No live data yet.** Container startup, healthchecks, seed-proxy behaviour and all
   scanner results are unverified until the first run on the Docker PC.
+  > **Note (2026-12-23).** Live runs were made on 2026-12-20 and 2026-12-22: T_cov, v1
+  > baseline, v2 (with a synthetic regression) and the OWASP VulnerableApp holdout. The
+  > results are in [`published/`](../published/); the list with scanner versions is in the
+  > [README](../README.md#published-experiments). DVWA B is in no published run.
 - **Small ground truth.** 13 positive cases (5 of them inaccessible by design) and 26
   declared negative units; confidence intervals will be wide. Results describe these
   targets, not the web in general.
+  > **Note (2026-12-23).** Ground truth 1.2.0 (used by the v2 run) declares 28 negative
+  > units: two A2.1 negatives were added after the v1 run. The 13 positive cases are
+  > unchanged. The holdout has its own ground truth
+  > ([`published/holdout-2026-12-22/`](../published/holdout-2026-12-22/README.md)).
 - **Emulations are not evidence.** The contract tests run the real scanner against
   in-process emulations to validate the evaluation pipeline; they say nothing about
   detection on the real applications.
@@ -434,6 +442,11 @@ and interpolates the file. Live scanning is a manual experiment on the Docker PC
   `vulnerables/web-dvwa`; whether DVWA under PHP 8 displays MySQL error text. The
   Docker Compose v2.20 minimum in the README is a recommendation, not a verified
   requirement.
+  > **Note (2026-12-23).** Confirmed by the published runs: the Juice Shop healthcheck
+  > (`healthy` in the metadata of v1 and v2), the `GET /%ff` handling (status 500 with the
+  > trace page; A1.5 detected in the T_cov run and the v2 regression) and the MySQL error
+  > text of DVWA A under PHP 8 (`mysql_syntax` signature in v1 and v2). Still unverified:
+  > the source revision of `vulnerables/web-dvwa` and the Compose minimum.
 - **Legacy image architecture.** `vulnerables/web-dvwa` is amd64-only.
 - **Timing.** See §6: the per-row `SLEEP(3)` may exceed the default timeout; the
   `--timeout 30` variant is a separate sensitivity experiment. Repeated experiments
@@ -441,6 +454,8 @@ and interpolates the file. Live scanning is a manual experiment on the Docker PC
   results.
 - **Test isolation.** The testbed tests do not use a network-blocking guard like the
   other test suites; none of them opens a socket today, but this is not enforced.
+  > **Note (2026-12-23).** `tests/test_legacy_renegotiation.py`, added later, opens sockets
+  > on loopback only. There is still no guard.
 - **Diagrams.** The Mermaid diagram in the README has not been rendered or visually
   validated.
 - **No comparison scanner.** A ZAP adapter was considered and not implemented.
@@ -448,6 +463,8 @@ and interpolates the file. Live scanning is a manual experiment on the Docker PC
   inheritance rules of the four new server blocks by hand (it reads the header values
   from the real snippets). Whether the live nginx container behaves the same is only
   shown by the Docker run; see §13 for the blind spots of the metric itself.
+  > **Note (2026-12-23).** The Docker run of 2026-12-20 gave 24 of 24 `MATCH` on the live
+  > nginx container ([`published/tcov-2026-12-20/`](../published/tcov-2026-12-20/README.md)).
 
 ## 12. Output schema changes
 
