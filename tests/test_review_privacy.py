@@ -185,7 +185,7 @@ STUDIES_ALLOWLIST = ROOT / "scripts" / "studies_hosts_allowlist.txt"
     ("t.csv", "kod,domen\nF1,toqima-bank-misol.uz\n",
      "t.csv:2: ruxsat etilmagan hostname 'toqima-bank-misol.uz'"),
     ("sub/b.md", "https://www.misol.co.uz/oz/", "sub/b.md:1: ruxsat etilmagan hostname"),
-    ("c.txt", "admin@maktab.uz", "ruxsat etilmagan hostname 'maktab.uz'"),
+    ("c.txt", "admin@toqima-maktab-misol.uz", "ruxsat etilmagan hostname 'toqima-maktab-misol.uz'"),
     ("d.md", "server 10.1.2.3 javob bermadi", "d.md:1: IP manzil"),
     ("e.md", "fayl /home/user/research/x.json", "e.md:1: lokal yo'l"),
     ("f.odt", "binary", "f.odt: tekshirilmaydigan fayl turi"),
@@ -208,7 +208,7 @@ def test_text_mode_clean(priv, tmp_path):
 
 
 def test_email_domain_must_have_public_suffix(priv):
-    assert priv.hostnames("npx pkg@1.7.2 va ali@maktab.uz") == {"maktab.uz"}
+    assert priv.hostnames("npx pkg@1.7.2 va ali@toqima-maktab-misol.uz") == {"toqima-maktab-misol.uz"}
 
 
 def test_text_mode_cli(priv, tmp_path, capsys):
