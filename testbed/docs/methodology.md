@@ -10,6 +10,13 @@ Scanner under evaluation: `sergak-active` 0.11.0 (`active-rules-v5`) with core `
 `sergak-testbed-evaluation/3` (§12). The T_cov(page) stand (§13) was validated with
 `sergak-active` 0.12.0 output (in-process emulation only).
 
+> **Note (2026-12-23).** The versions above are those for which this document was first
+> written. The repository now contains `sergak-active` 0.13.0 (`active-rules-v6`) with core
+> `sergak` 0.5.0 (`rules-v2.4`). Live runs exist since 2026-12-20, also for the T_cov(page)
+> stand: T_cov and the v1 baseline were made with 0.12.0 (`active-rules-v5`,
+> `rules-v2.3.1`), v2 and the holdout with 0.13.0 (`active-rules-v6`, `rules-v2.4`). See
+> [Published experiments](../README.md#published-experiments) in the README.
+
 ## 1. Research questions and principles
 
 1. **Detection.** When a vulnerable GET parameter is supplied to the scanner, does it
