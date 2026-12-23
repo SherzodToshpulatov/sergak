@@ -155,6 +155,48 @@ Then add one line to `/etc/hosts` (administrator rights required), using that ad
 Internet. `run_experiment.py` refuses to scan a host name that does not resolve or
 that resolves to a non-private address.
 
+Wait until the container is healthy before scanning: `docker compose ... ps` must show
+`healthy`, or start it with `up -d --wait synthetic`.
+
+**systemd-resolved: use the upstream resolver for the scan.** With `systemd-resolved`
+(`nameserver 127.0.0.53` in `/etc/resolv.conf`) the `/etc/hosts` line is also served as a
+DNS answer. The passive scan then finds an A record for `split.sergak.test`, treats DNS
+as reliable and rates SPF, DMARC and CAA as `missing` instead of `not_measured`. The
+passive E of `split-www` becomes 40.0 and the evaluator reports
+`Passive E ... FAIL; distinct values [40.0, 50.0]`. T_cov(page) is not affected. This is a
+known scanner limitation
+([D20](../docs/active-scanner/discrepancies.md#d20-dns-controls-are-penalised-for-a-name-bound-to-loopback)).
+
+Run the experiment in a private mount namespace in which `/etc/resolv.conf` is the list
+of upstream servers. `/etc/hosts` still works there, and the system configuration is not
+changed:
+
+```bash
+unshare -rm sh -c 'mount --bind /run/systemd/resolve/resolv.conf /etc/resolv.conf && exec "$@"' sh \
+  python testbed/run_experiment.py --groups synthetic --modes direct --repeat 3 --evaluate
+```
+
+If unprivileged user namespaces are disabled, or Docker itself needs `sudo`, use the
+following variant (virtual environment activated; the new results directory then belongs
+to root):
+
+```bash
+sudo unshare -m sh -c 'mount --bind /run/systemd/resolve/resolv.conf /etc/resolv.conf && exec "$@"' sh \
+  env PATH="$PATH" PYTHONDONTWRITEBYTECODE=1 \
+  python testbed/run_experiment.py --groups synthetic --modes direct --repeat 3 --evaluate
+```
+
+The DNS queries for the `.test` names go to the upstream server in this setup; it must
+answer that they do not exist.
+
+**Which method the published run used.** `published/tcov-2026-12-20/` used neither of
+these. Both names were mapped to 127.0.0.1 inside the scanner process only (a
+`socket.getaddrinfo` override); `/etc/hosts` and the system resolver were not touched
+(`metadata.json` → `host_resolution`). DNS therefore had no address for the name, and the
+passive E was 50.0. A repetition from a fresh clone of `tcov-lab-2026-12` on 2026-12-23
+gave 24/24 `MATCH` with both setups: passive E `FAIL [40.0, 50.0]` with `/etc/hosts` and
+`systemd-resolved`, `PASS [50.0]` with `/etc/hosts` and the upstream resolver.
+
 ## B.4 Startup
 
 ```bash

@@ -369,9 +369,24 @@ git checkout tcov-lab-2026-12
 python3 -m venv .venv-testbed && . .venv-testbed/bin/activate
 python -m pip install -e . -e ./sergak-active
 cp testbed/.env.example testbed/.env      # compose uchun ikki parolni lokal qiymatga o'zgartiring
-docker compose -f testbed/docker-compose.yml --profile synthetic up -d synthetic
-python testbed/run_experiment.py --groups synthetic --modes direct --repeat 3 --evaluate
+echo '127.0.0.1  split.sergak.test www.split.sergak.test' | sudo tee -a /etc/hosts   # bir marta
+docker compose -f testbed/docker-compose.yml --profile synthetic up -d --wait synthetic   # "healthy" ni kutadi
+# systemd-resolved bor tizimda (sababi quyida):
+unshare -rm sh -c 'mount --bind /run/systemd/resolve/resolv.conf /etc/resolv.conf && exec "$@"' sh \
+  python testbed/run_experiment.py --groups synthetic --modes direct --repeat 3 --evaluate
+# systemd-resolved yo'q bo'lsa, faqat: python testbed/run_experiment.py ... (parametrlar o'sha)
 ```
+
+**Nega `unshare`.** `systemd-resolved` `/etc/hosts` yozuvini DNS javobi sifatida ham
+qaytaradi. Shunda `split-www` nishonida SPF, DMARC va CAA "o'lchanmagan" emas, "yo'q"
+(`missing`) deb baholanadi va passiv E 50,0 o'rniga 40,0 chiqadi (`Passive E: FAIL
+[40.0, 50.0]`); T_cov ga bu ta'sir qilmaydi (24/24 MATCH). Buyruq faqat shu jarayon uchun
+`/etc/resolv.conf` o'rniga yuqori DNS resolver ro'yxatini qo'yadi, tizim sozlamasi
+o'zgarmaydi. `unshare -rm` ga ruxsat bo'lmasa yoki Docker `sudo` talab qilsa — `sudo` li
+varianti [`testbed/README.md`](testbed/README.md#b3-hosts-configuration) B.3 da.
+Nashr qilingan tajriba boshqa usulda olingan: ikki nom faqat skaner jarayoni ichida
+127.0.0.1 ga yo'naltirilgan, `/etc/hosts` o'zgartirilmagan (`metadata.json` →
+`host_resolution`).
 
 Natija `testbed/results/<experiment-id>/` ga yoziladi; `summary.md` ni nashr qilingan
 [`summary.md`](testbed/published/tcov-2026-12-20/summary.md) bilan solishtiring.

@@ -26,6 +26,7 @@ documentation work.
 | [D17](#d17-non-2xx-root-yields-complete-scan-with-almost-nothing-measured) | Non-2xx root: `complete=True`, exit 0, almost nothing measured | high |
 | [D18](#d18-a22-postgres-signature-matches-a-posix-shell-quote-error) | A2.2 `postgres` signature matches a POSIX shell quote error | medium |
 | [D19](#d19-five-consecutive-403-responses-stop-the-scan-on-a-protected-endpoint) | Five consecutive 403 stop the scan on a protected endpoint | medium |
+| [D20](#d20-dns-controls-are-penalised-for-a-name-bound-to-loopback) | DNS controls are penalised for a name bound to loopback (passive core) | medium |
 
 ## D1. A2 opt-in does not strictly require `--i-understand`
 
@@ -324,3 +325,26 @@ in the same change as the schema version.
 - **Status:** not changed — `active-rules-v6` is frozen. **v3 candidate** (e.g. count 403
   per parameter or require the block to persist for a request that previously succeeded,
   such as the seed URL itself).
+
+## D20. DNS controls are penalised for a name bound to loopback
+
+- **Source (passive core, not the plugin):** `sergak/collectors/dnsrec.py::collect` treats
+  DNS as reliable as soon as the host has any A or AAAA answer; it does not look at the
+  address. A host given as an IP address skips DNS, a host name that resolves to loopback
+  does not.
+- **Observed** (T_cov stand, `split-www` target, fresh clone of `tcov-lab-2026-12`,
+  2026-12-23; local runs, not published): with `split.sergak.test` in `/etc/hosts`,
+  `systemd-resolved` answered the DNS query with `A 127.0.0.1` and no other record. The
+  scanner recorded `reliable = true` and rated SPF, DMARC and CAA `missing`; passive E was
+  40.0 in all three repetitions (`exp-20261223T114051Z-90af47`). With the upstream resolver
+  the name had no address, the three controls were `not_measured` and E was 50.0
+  (`exp-20261223T115903Z-ef8abb`). T_cov(page) was 24/24 `MATCH` in both runs.
+- **Effect:** the score of a local target depends on the resolver of the scanning machine,
+  and a laboratory name is penalised for mail and certificate records it cannot have. Only
+  scans that allow private addresses (`--allow-private`) are affected: by default the
+  scanner refuses a loopback target.
+- **Workaround:** scan with the upstream resolver
+  ([testbed README, B.3](../../testbed/README.md#b3-hosts-configuration)).
+- **Status:** not changed — the fix changes scores, so it belongs to the **next rules
+  version** (after `rules-v2.4`), e.g. rate the DNS controls `not_measured` when every
+  address of the host is a loopback address.
