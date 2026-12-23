@@ -3,6 +3,7 @@
 Asosiy kafolat: passiv hisobotlar o'zgarmaydi — yangi kalitlar faqat aktiv
 mazmun bo'lganda yoziladi, passiv hisobot sxema 4 bo'lib qoladi va baza tegi
 (RULES_BASELINE) yadrosi chiqargan JSON bilan bayt-bayt bir xil. Tarmoqsiz."""
+import importlib.util
 import json
 import subprocess
 import sys
@@ -213,5 +214,7 @@ def test_engine_filters_by_phase(active_plugin):
         passive.assert_passive_only()
 
 
+@pytest.mark.skipif(importlib.util.find_spec("sergak_active") is not None,
+                    reason="sergak-active o'rnatilgan: bu test plaginsiz muhit uchun")
 def test_passive_engine_passes_guard_without_plugin():
     Engine().assert_passive_only()

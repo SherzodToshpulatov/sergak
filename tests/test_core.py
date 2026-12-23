@@ -1,4 +1,6 @@
 """Yadro testlari. Tarmoqsiz: barcha dalillar qo'lda yaratiladi."""
+import importlib.util
+
 import pytest
 
 from sergak import registry
@@ -286,6 +288,8 @@ def test_evidence_roundtrip_gives_same_scores():
 
 # --- Faza cheklovi va SSRF ---------------------------------------------------
 
+@pytest.mark.skipif(importlib.util.find_spec("sergak_active") is not None,
+                    reason="sergak-active o'rnatilgan: bu test plaginsiz muhit uchun")
 def test_passive_engine_has_no_active_checks():
     assert all(c.phase == Phase.PASSIVE for c in Engine().checks())
     Engine().assert_passive_only()
