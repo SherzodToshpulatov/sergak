@@ -2,6 +2,7 @@
   "name": "sergak-uz100-observatory",
   "private": true,
   "description": "uz100: MDN HTTP Observatory, qat'iy versiya (studies/uz100/sampling.md §9, §10)",
+  "license": "Apache-2.0",
   "dependencies": {
     "@mdn/mdn-http-observatory": "1.7.2"
   }
