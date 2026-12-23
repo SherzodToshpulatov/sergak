@@ -12,8 +12,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
 
 WORKDIR /build
 COPY pyproject.toml core/pyproject.toml
+COPY LICENSE core/LICENSE
+COPY NOTICE core/NOTICE
 COPY sergak core/sergak
 COPY api/pyproject.toml api/pyproject.toml
+COPY api/LICENSE api/LICENSE
+COPY api/NOTICE api/NOTICE
 COPY api/sergak_api api/sergak_api
 RUN pip install ./core ./api && rm -rf /build
 

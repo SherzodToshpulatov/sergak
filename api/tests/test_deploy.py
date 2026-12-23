@@ -227,7 +227,8 @@ def test_heroku_yml():
 def test_dockerfile_installs_only_core_and_api():
     text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     copies = re.findall(r"^COPY (\S+)", text, re.M)
-    assert copies == ["pyproject.toml", "sergak", "api/pyproject.toml", "api/sergak_api"]
+    assert copies == ["pyproject.toml", "LICENSE", "NOTICE", "sergak",
+                      "api/pyproject.toml", "api/LICENSE", "api/NOTICE", "api/sergak_api"]
     assert "RUN sergak-api check-image" in text
     assert "ARG SERGAK_API_RESEARCH_IMPORT=true" in text
 

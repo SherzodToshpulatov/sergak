@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,8 @@ version = "0.13.0"
 description = "Sergak aktiv faza plagini (faqat lokal CLI; server muhitiga o'rnatilmaydi)"
 readme = "README.md"
 requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 # Aniq versiya: aktiv check'lar yadroning dalil tuzilmasiga (Evidence.active,
 # Finding.phase/probe_ids — sergak 0.5.0 dan) tayanadi. Yadro versiyasi
 # o'zgarsa, shu pin ham ataylab yangilanadi (tests/test_active_plugin_wiring.py).
