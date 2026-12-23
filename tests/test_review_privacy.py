@@ -212,7 +212,7 @@ def test_email_domain_must_have_public_suffix(priv):
 
 
 def test_text_mode_cli(priv, tmp_path, capsys):
-    (tmp_path / "x.md").write_text("bank.uz")
+    (tmp_path / "x.md").write_text("toqima-bank-misol.uz")
     assert priv.main(["--text", "--dir", str(tmp_path), "--allowlist",
                       str(STUDIES_ALLOWLIST)]) == 1
     assert "BUZILGAN" in capsys.readouterr().err
