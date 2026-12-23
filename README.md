@@ -409,8 +409,8 @@ iqtibos keltirganda tegni ham ko'rsating (masalan, `tcov-lab-2026-12`,
   «Sherzod Toshpo'latov, Sergak» va manba havolasi; aniq natija uchun tegni ham
   ko'rsating (yuqoridagi «Iqtibos» bo'limi).
 - **Istisnolar** — yuqoridagi litsenziyalarga kirmaydi:
-  - maqola matnlari (qo'lyozma va nashr qilingan maqola) — ular uchun alohida
-    shartlar amal qiladi;
+  - maqola matnlari (qo'lyozma va nashr qilingan maqola) va dissertatsiya matni —
+    ular uchun alohida shartlar amal qiladi;
   - begona vositalar natijalari (masalan, MDN HTTP Observatory chiqishi) — o'z
     vositasi va manbasining shartlarida qoladi;
   - begona materiallar: IBM Plex shriftlari (`frontend/public/scanner/fonts/`) —
