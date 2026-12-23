@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Sergak: passive web security configuration auditor"
+authors:
+  - family-names: "Toshpo'latov"
+    given-names: "Sherzod"
+    affiliation: "Department of Cybersecurity, Tashkent University of Information Technologies"
+version: "0.5.0"
+date-released: "2026-11-12"
+license: Apache-2.0
+url: "https://github.com/SherzodToshpulatov/sergak"
+repository-code: "https://github.com/SherzodToshpulatov/sergak"
