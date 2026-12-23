@@ -182,7 +182,8 @@ STUDIES_ALLOWLIST = ROOT / "scripts" / "studies_hosts_allowlist.txt"
 
 @pytest.mark.parametrize("name,content,needle", [
     ("a.md", "Natija: G1 — sayt-nomi.uz past ball", "ruxsat etilmagan hostname 'sayt-nomi.uz'"),
-    ("t.csv", "kod,domen\nF1,bank.uz\n", "t.csv:2: ruxsat etilmagan hostname 'bank.uz'"),
+    ("t.csv", "kod,domen\nF1,toqima-bank-misol.uz\n",
+     "t.csv:2: ruxsat etilmagan hostname 'toqima-bank-misol.uz'"),
     ("sub/b.md", "https://www.misol.co.uz/oz/", "sub/b.md:1: ruxsat etilmagan hostname"),
     ("c.txt", "admin@maktab.uz", "ruxsat etilmagan hostname 'maktab.uz'"),
     ("d.md", "server 10.1.2.3 javob bermadi", "d.md:1: IP manzil"),
